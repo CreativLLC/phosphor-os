@@ -1,0 +1,6 @@
+[Unit]
+Description=Phosphor-OS: GPU watcher (logs busy minutes, warns when the GPU is stuck)
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash %h/phosphor-os/os/gpuwatch/gpu-watch.sh
