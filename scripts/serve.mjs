@@ -6,6 +6,9 @@
 // - Crash: starts it again after 2 s (up to 30 s if it keeps crashing). Logged with the exit code.
 // - Restart on purpose: write a reason into data/restart-request (scripts/apply-when-idle.mjs does, after
 //   copying an update in, once no tab is busy). The server is stopped and started again within a second.
+// - Broken packages (node_modules empty or half-written, 2026-11-24): before each start it checks for tsx and the
+//   Claude SDK. Missing: it puts back the copy a stopped update left in data/update-backup/ (no network needed), else
+//   runs `npm ci`; if that fails too (no network) it tries again every minute instead of crashing, with one notice.
 // - One supervisor at a time (data/serve.lock holds its pid); a second one exits at once.
 // - Log: data/server.log: the supervisor's timed lines (start, stop, crash, restart and why) and the server's
 //   own output. It moves to server.log.old at 5 MB.
@@ -27,7 +30,11 @@ const LOCK = join(DATA, 'serve.lock');
 const REQUEST = join(DATA, 'restart-request');
 const LOG_MAX = 5 * 1024 * 1024;
 const STABLE_MS = 60_000; // up this long: a later crash starts over at the short wait
-const TSX = pathToFileURL(createRequire(join(ROOT, 'package.json')).resolve('tsx')).href;
+const BACKUP = join(DATA, 'update-backup');
+const NEEDED = [join(ROOT, 'node_modules', 'tsx', 'dist', 'loader.mjs'), join(ROOT, 'node_modules', '@anthropic-ai', 'claude-agent-sdk', 'package.json')];
+const depsOk = () => NEEDED.every((f) => existsSync(f));
+// Resolved at each start, not once at load: a missing tsx used to crash the supervisor itself.
+const tsx = () => pathToFileURL(createRequire(join(ROOT, 'package.json')).resolve('tsx')).href;
 
 function log(line) {
   try {
@@ -91,13 +98,69 @@ let wait = 2000;
 let restarting = '';
 let stopping = false;
 
+// npm next to this Node (the service runs Node by its full path, so npm may not be on PATH).
+function npmCli() {
+  const dir = dirname(process.execPath);
+  for (const f of [join(dir, '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js'), join(dir, 'node_modules', 'npm', 'bin', 'npm-cli.js')]) if (existsSync(f)) return f;
+  return null;
+}
+
+let warned = false;
+// Missing packages: the update's copy first (instant, offline), then npm ci. True when they are back.
+function repair() {
+  log('packages missing (node_modules is broken): repairing');
+  let running = 0;
+  try {
+    running = Number(readFileSync(join(BACKUP, 'RUNNING'), 'utf8').trim()) || 0;
+  } catch {
+    /* no update in progress */
+  }
+  if (existsSync(join(BACKUP, 'node_modules')) && !(running && alive(running))) {
+    try {
+      for (const f of ['package.json', 'package-lock.json']) if (existsSync(join(BACKUP, f))) writeFileSync(join(ROOT, f), readFileSync(join(BACKUP, f)));
+      rmSync(join(ROOT, 'node_modules'), { recursive: true, force: true });
+      renameSync(join(BACKUP, 'node_modules'), join(ROOT, 'node_modules'));
+      rmSync(BACKUP, { recursive: true, force: true });
+      log('put back the copy a stopped update left in data/update-backup');
+    } catch (e) {
+      log(`could not put the update copy back: ${e.message}`);
+    }
+    if (depsOk()) return true;
+  }
+  const npm = npmCli();
+  if (npm) {
+    try {
+      execFileSync(process.execPath, [npm, 'ci', '--no-audit', '--no-fund'], { cwd: ROOT, timeout: 15 * 60_000, stdio: ['ignore', 'ignore', 'pipe'] });
+      log('npm ci done');
+    } catch (e) {
+      log(`npm ci failed (no network?): ${String(e.stderr || e.message).split('\n').filter(Boolean).slice(-2).join(' / ').slice(0, 300)}`);
+    }
+  } else log('npm not found next to this Node');
+  if (depsOk()) return true;
+  if (!warned && process.platform === 'linux') {
+    warned = true;
+    try {
+      spawn('notify-send', ['--app-name', 'Phosphor-OS', 'Phosphor-OS cannot start', `Its packages are missing and npm could not reinstall them (no network?). It tries again every minute. Or run: cd ${ROOT} && npm ci`], { stdio: 'ignore', detached: true }).unref();
+    } catch {
+      /* the log has it */
+    }
+  }
+  return false;
+}
+
 function start() {
+  if (!depsOk() && !repair()) {
+    log('packages still missing: next try in 60 s');
+    setTimeout(start, 60_000);
+    return;
+  }
+  warned = false;
   startedAt = Date.now();
   log('server starting');
   // The server writes straight into the log file (not through a pipe here) and is detached (on Windows a
   // plain child is closed with its parent), so it keeps running even if this supervisor is closed.
   const out = openSync(LOG, 'a');
-  child = spawn(process.execPath, ['--import', TSX, 'server/index.ts'], { cwd: ROOT, detached: true, windowsHide: true, stdio: ['ignore', out, out] });
+  child = spawn(process.execPath, ['--import', tsx(), 'server/index.ts'], { cwd: ROOT, detached: true, windowsHide: true, stdio: ['ignore', out, out] });
   closeSync(out);
   log(`server started (pid ${child.pid})`);
   child.on('exit', (code, signal) => {
