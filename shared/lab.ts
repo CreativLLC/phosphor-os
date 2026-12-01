@@ -4,7 +4,11 @@
 export type LabApp = 'claude' | 'codex' | 'opencode' | 'agy' | 'local';
 export type LabState = 'queued' | 'running' | 'done' | 'failed' | 'limit' | 'stopped';
 
-export const LAB_TIME_LIMITS = [5, 10, 30, 60, 120];
+// Minutes; 0 = no time limit (2026-12-01, for long video challenges: the run ends when the model says it is done).
+export const LAB_TIME_LIMITS = [5, 10, 30, 60, 120, 0];
+// START FILES: a folder in data/lab/start/ copied into every result's files/ before its first run (and before a RUN
+// AGAIN), e.g. pictures to use or an existing project to change. '' = start empty.
+export const LAB_START_NAME = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$/;
 
 // How hard the models think, one setting for the whole test. Each app takes it in its own words, and a model that
 // lacks the asked level gets the nearest one it has (server/labrun.ts nearestEffort). 'default' = the app decides.
@@ -88,6 +92,7 @@ export interface LabTest {
   revealed: boolean;
   timeLimitMin: number;
   effort: LabEffort;
+  start: string; // START FILES folder name, '' = none
   results: LabResult[];
 }
 
@@ -104,6 +109,14 @@ export interface LabNewTest {
   timeLimitMin: number;
   blind: boolean;
   effort?: LabEffort;
+  start?: string;
+}
+
+// A START FILES folder (data/lab/start/<name>/).
+export interface LabStart {
+  name: string;
+  files: number;
+  bytes: number;
 }
 
 // A prompt used before, for the LIBRARY in NEW TEST: one per distinct prompt text.

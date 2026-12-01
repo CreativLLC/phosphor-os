@@ -4,7 +4,7 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSy
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
-import { LAB_EFFORTS, LAB_FOLLOW_UP_MAX, LAB_MAX_MODELS, LAB_TIME_LIMITS, promptLibrary, type LabEffort, type LabModel, type LabNewTest, type LabResult, type LabResultFull, type LabStorage, type LabTest, type LabTestFull } from '../shared/lab.ts';
+import { LAB_EFFORTS, LAB_FOLLOW_UP_MAX, LAB_MAX_MODELS, LAB_START_NAME, LAB_TIME_LIMITS, promptLibrary, type LabEffort, type LabStart, type LabModel, type LabNewTest, type LabResult, type LabResultFull, type LabStorage, type LabTest, type LabTestFull } from '../shared/lab.ts';
 import { followUpPrompt, labBuildDir, saveVersion, versionNumbers, versionsOf } from './labfollow.ts';
 import { buildPage, buildState, JUNK, LAB_DIR, labModels, listFiles, liveOf, markStopped, pickPage, queueRun, readJson, stopRuns, writeJson } from './labrun.ts';
 
@@ -16,6 +16,7 @@ import { buildPage, buildState, JUNK, LAB_DIR, labModels, listFiles, liveOf, mar
 const exec = promisify(execFile);
 const TESTS = join(LAB_DIR, 'tests');
 const ARCHIVE = join(LAB_DIR, 'archive');
+const START = join(LAB_DIR, 'start'); // START FILES: one folder per pack, copied into a result's files/ before it runs
 const SCHEMA = 1;
 
 type Stored = Omit<LabTest, 'results' | 'archived'> & { schema: number; key: string; results: { dir: string }[] };
@@ -27,6 +28,43 @@ const DIR = /^[a-z0-9][a-z0-9._-]{0,90}$/;
 // What new runs need from the runner: the models there are, and the queue. tests/lab-library.ts swaps in fakes, so no
 // model ever starts there.
 export const runner = { models: labModels, queue: queueRun };
+
+// START FILES packs: the folders in data/lab/start/, with their size (du counts .git and node_modules too).
+async function starts(): Promise<LabStart[]> {
+  let names: string[] = [];
+  try {
+    names = readdirSync(START, { withFileTypes: true }).filter((d) => d.isDirectory() && LAB_START_NAME.test(d.name)).map((d) => d.name).sort();
+  } catch {
+    return [];
+  }
+  return Promise.all(
+    names.map(async (name) => {
+      const dir = join(START, name);
+      let bytes = 0;
+      try {
+        bytes = Number((await exec('du', ['-sb', dir], { timeout: 60000 })).stdout.split('\t')[0]) || 0;
+      } catch {
+        /* unknown */
+      }
+      return { name, files: listFiles(dir).length, bytes };
+    }),
+  );
+}
+
+function startName(v: unknown): string {
+  const name = typeof v === 'string' ? v.trim() : '';
+  if (!name) return '';
+  if (!LAB_START_NAME.test(name) || !existsSync(join(START, name))) throw new Error(`No START FILES folder called "${name}". Reload the list.`);
+  return name;
+}
+
+// Copies a pack into a result's files/ (btrfs: --reflink makes the copy instant and shares the disk blocks until a
+// model changes a file; elsewhere it is a normal copy).
+async function copyStart(name: string, files: string): Promise<void> {
+  if (!name) return;
+  mkdirSync(files, { recursive: true });
+  await exec('cp', ['-a', '--reflink=auto', join(START, name) + '/.', files], { timeout: 15 * 60_000, maxBuffer: 1 << 20 });
+}
 
 function find(id: string): Found | null {
   if (!ID.test(id)) return null;
@@ -57,7 +95,7 @@ function load(f: Found): (LabTest & { key: string }) | null {
     const live = r?.state === 'running' ? liveOf(f.dir, dir) : null;
     return r ? { ...r, dir, rank: r.rank ?? 0, timeUp: r.timeUp ?? false, effort: r.effort ?? '', followUps: r.followUps ?? [], tokens: live?.tokens ?? r.tokens } : { ...blank(dir, dir), state: 'failed', error: 'result.json is missing.' };
   });
-  return { id: t.id, title: t.title, prompt: t.prompt, at: t.at, archived: f.archived, blind: !!t.blind, revealed: !!t.revealed, timeLimitMin: t.timeLimitMin, effort: t.effort ?? 'default', results, key: t.key };
+  return { id: t.id, title: t.title, prompt: t.prompt, at: t.at, archived: f.archived, blind: !!t.blind, revealed: !!t.revealed, timeLimitMin: t.timeLimitMin, effort: t.effort ?? 'default', start: t.start ?? '', results, key: t.key };
 }
 
 function blank(dir: string, model: string): LabResult {
@@ -124,6 +162,7 @@ async function create(input: LabNewTest): Promise<string> {
   if (!ids.length || ids.length > LAB_MAX_MODELS) throw new Error(`Pick 1 to ${LAB_MAX_MODELS} models.`);
   const limit = LAB_TIME_LIMITS.includes(Number(input.timeLimitMin)) ? Number(input.timeLimitMin) : 60;
   const effort: LabEffort = LAB_EFFORTS.includes(input.effort as LabEffort) ? (input.effort as LabEffort) : 'default';
+  const start = startName(input.start);
   const picked = pick(ids, (await runner.models()).models);
   const title = String(input.title ?? '').trim().slice(0, 120) || titleFrom(prompt);
   const at = Date.now();
@@ -136,8 +175,9 @@ async function create(input: LabNewTest): Promise<string> {
   mkdirSync(dir, { recursive: true });
   const results = makeResults(dir, picked, new Set());
   writeFileSync(join(dir, 'prompt.md'), prompt + '\n');
-  const stored: Stored = { schema: SCHEMA, id, title, prompt, at, blind: !!input.blind, revealed: false, timeLimitMin: limit, effort, key: randomBytes(18).toString('base64url'), results };
+  const stored: Stored = { schema: SCHEMA, id, title, prompt, at, blind: !!input.blind, revealed: false, timeLimitMin: limit, effort, start, key: randomBytes(18).toString('base64url'), results };
   writeJson(join(dir, 'test.json'), stored);
+  for (const r of results) await copyStart(start, join(dir, r.dir, 'files'));
   for (const r of results) runner.queue({ testDir: dir, dir: r.dir, prompt, timeLimitMin: limit, effort });
   return id;
 }
@@ -159,6 +199,7 @@ async function addModels(f: Found, ids: unknown): Promise<string[]> {
   const added = makeResults(f.dir, picked, new Set(t.results.map(({ dir }) => dir)));
   t.results.push(...added);
   writeJson(file, t);
+  for (const r of added) await copyStart(t.start ?? '', join(f.dir, r.dir, 'files'));
   for (const r of added) runner.queue({ testDir: f.dir, dir: r.dir, prompt: t.prompt, timeLimitMin: t.timeLimitMin, effort: t.effort ?? 'default' });
   return added.map(({ dir }) => dir);
 }
@@ -261,6 +302,7 @@ async function runAgain(f: Found, dir: string, minutes: unknown): Promise<number
   const file = join(rd, 'result.json');
   const r = readJson<LabResult>(file);
   if (!t || !r) throw new Error('No such result.');
+  await copyStart(t.start ?? '', join(rd, 'files'));
   writeJson(file, { ...r, ...FRESH, note: '', followUps: [] });
   unrank(f, t, dir, r.rank);
   const limit = LAB_TIME_LIMITS.includes(Number(minutes)) ? Number(minutes) : t.timeLimitMin;
@@ -375,6 +417,7 @@ export async function handleLab(req: IncomingMessage, res: ServerResponse, url: 
   try {
     if (parts[0] === 'models' && m === 'GET') return json(res, await runner.models());
     if (parts[0] === 'storage' && m === 'GET') return json(res, await storage());
+    if (parts[0] === 'starts' && m === 'GET') return json(res, { starts: await starts() });
     if (parts[0] === 'junk' && m === 'POST') return json(res, { removed: removeJunk(all().map((t) => t.dir)) });
     if (parts[0] === 'prompts' && m === 'GET') return json(res, { prompts: promptLibrary(all().map((f) => readJson<Stored>(join(f.dir, 'test.json'))).filter((t) => t !== null)) });
     if (parts[0] !== 'tests') return json(res, { error: 'not found' }, 404);

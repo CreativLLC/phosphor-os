@@ -1,5 +1,5 @@
 import './lab.css';
-import { LAB_EFFORTS, LAB_FOLLOW_UP_MAX, LAB_LETTERS, LAB_MAX_MODELS, LAB_TIME_LIMITS, type LabEffort, type LabFollowUp, type LabModel, type LabModelsResponse, type LabPrompt, type LabResult, type LabResultFull, type LabStorage, type LabTest, type LabTestFull, type LabVersion } from '../../shared/lab.ts';
+import { LAB_EFFORTS, LAB_FOLLOW_UP_MAX, LAB_LETTERS, LAB_MAX_MODELS, LAB_TIME_LIMITS, type LabEffort, type LabFollowUp, type LabModel, type LabModelsResponse, type LabPrompt, type LabResult, type LabResultFull, type LabStart, type LabStorage, type LabTest, type LabTestFull, type LabVersion } from '../../shared/lab.ts';
 import { closeDocs, isDocsOpen, onDocsToggle } from './docs.ts';
 import { demoLabApi } from './labdemo.ts';
 import { store } from './store.ts';
@@ -38,6 +38,7 @@ const draft = {
   prompt: '',
   picked: new Set<string>(JSON.parse(localStorage.getItem(PICKED_KEY) ?? '[]') as string[]),
   limit: 60,
+  start: '', // START FILES pack name, '' = none
   blind: false,
   effort: (LAB_EFFORTS.find((e) => e === localStorage.getItem(EFFORT_KEY)) ?? 'default') as LabEffort,
   filter: '',
@@ -308,7 +309,7 @@ function select(label: string, options: [string, string][], value: string, chang
 
 // ------------------------------------------------------------ NEW TEST
 
-const limitText = (n: number) => (n < 60 ? `${n} MIN` : `${n / 60} HOUR${n > 60 ? 'S' : ''}`);
+const limitText = (n: number) => (n <= 0 ? 'NONE' : n < 60 ? `${n} MIN` : `${n / 60} HOUR${n > 60 ? 'S' : ''}`);
 
 // The model list with ticks, one group per app and account. NEW TEST and + MODELS both use it. `picked` is changed in
 // place and `changed` runs after each tick. Gives the heading row (count, filter, NONE) and the groups; `text.filter`
@@ -366,7 +367,9 @@ function modelPicker(list: LabModel[], picked: Set<string>, text: { filter: stri
 }
 
 async function newView(): Promise<HTMLElement> {
-  models = await api<LabModelsResponse>('models');
+  let starts: LabStart[] = [];
+  [models, { starts }] = await Promise.all([api<LabModelsResponse>('models'), api<{ starts: LabStart[] }>('starts').catch(() => ({ starts: [] as LabStart[] }))]);
+  if (draft.start && !starts.some((x) => x.name === draft.start)) draft.start = '';
   const w = el('div', 'lab-new');
   for (const n of models.notes) w.append(el('p', 'lab-warn', n));
   const available = new Set(models.models.map((m) => m.id));
@@ -397,6 +400,12 @@ async function newView(): Promise<HTMLElement> {
 
   const opts = el('div', 'lab-row lab-opts');
   opts.append(select('TIME LIMIT', LAB_TIME_LIMITS.map((n): [string, string] => [String(n), limitText(n)]), String(draft.limit), (v) => (draft.limit = Number(v))));
+  if (starts.length) {
+    const mb = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(b / 1e6))} MB`);
+    const sf = select('START FILES', [['', 'NONE'], ...starts.map((x): [string, string] => [x.name, `${x.name} (${mb(x.bytes)})`])], draft.start, (v) => (draft.start = v));
+    sf.title = 'A folder from data/lab/start/ that every model finds in its own folder before it starts: pictures to use, or a project to change.';
+    opts.append(sf);
+  }
   const eff = select('EFFORT', LAB_EFFORTS.map((e): [string, string] => [e, EFFORT_NAME[e]]), draft.effort, (v) => {
     draft.effort = v as LabEffort;
     localStorage.setItem(EFFORT_KEY, v);
@@ -475,7 +484,7 @@ async function start(btn: HTMLButtonElement): Promise<void> {
   if (!draft.prompt.trim() || !draft.picked.size) return;
   btn.disabled = true;
   try {
-    const { id } = await api<{ id: string }>('tests', 'POST', { title: draft.title, prompt: draft.prompt, models: [...draft.picked], timeLimitMin: draft.limit, blind: draft.blind, effort: draft.effort });
+    const { id } = await api<{ id: string }>('tests', 'POST', { title: draft.title, prompt: draft.prompt, models: [...draft.picked], timeLimitMin: draft.limit, blind: draft.blind, effort: draft.effort, start: draft.start });
     draft.prompt = '';
     draft.title = '';
     go({ kind: 'test', id });
@@ -828,10 +837,10 @@ async function saveRanking(t: LabTestFull, dirs: string[]): Promise<void> {
 async function runAgain(t: LabTestFull, i: number): Promise<void> {
   const r = t.results[i];
   if (r.state === 'done' && !(await confirmBox('RUN IT AGAIN?', 'This replaces its result; the old one is kept as a version. Its stars, rank and note are cleared.', 'RUN AGAIN'))) return;
-  const limit = Math.max(60, t.timeLimitMin);
+  const limit = t.timeLimitMin <= 0 ? 0 : Math.max(60, t.timeLimitMin);
   try {
     await api(`tests/${t.id}/results/${r.dir}/again`, 'POST', { timeLimitMin: limit });
-    toast(`Running it again with a time limit of ${limitText(limit).toLowerCase()}. The old one is kept as a version.`);
+    toast(`Running it again with ${limit ? `a time limit of ${limitText(limit).toLowerCase()}` : 'no time limit'}. The old one is kept as a version.`);
     if (chat?.dir === r.dir) void loadVersions();
     render();
   } catch (e) {
@@ -865,6 +874,7 @@ function rerun(t: LabTestFull): void {
   draft.picked = new Set(t.results.map((r) => r.model));
   draft.blind = t.blind;
   draft.limit = t.timeLimitMin;
+  draft.start = t.start ?? '';
   draft.effort = t.effort;
   go({ kind: 'new' });
   toast('Same prompt and models. Change anything, then START.');
@@ -887,7 +897,7 @@ async function openAddModels(t: LabTestFull): Promise<void> {
   const have = new Set(t.results.map((r) => r.model));
   const left = list.models.filter((m) => !have.has(m.id));
   const picked = new Set<string>();
-  const intro = el('p', 'lab-dim', `The same prompt, EFFORT ${EFFORT_NAME[t.effort]}, TIME LIMIT ${limitText(t.timeLimitMin)}. The new results join this test${isBlind(t) ? ' and take the next letters' : ''}.`);
+  const intro = el('p', 'lab-dim', `The same prompt, EFFORT ${EFFORT_NAME[t.effort]}, TIME LIMIT ${limitText(t.timeLimitMin)}${t.start ? `, START FILES ${t.start}` : ''}. The new results join this test${isBlind(t) ? ' and take the next letters' : ''}.`);
   const err = el('p', 'lab-err');
   const run = button('', () => void submit(), 'primary lab-start');
   const sync = () => {

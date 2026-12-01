@@ -106,9 +106,10 @@ function findBin(name: string): Promise<Bin | null> {
 const hasBox = () => existsSync('/usr/bin/bwrap');
 
 // Node.js for the box (models build web projects with npm): its folder goes on PATH, its install tree is shown.
+// Node.js, and bun when this PC has it (2026-12-01: projects that say packageManager bun, like AncientBeast).
 async function tools(): Promise<{ path: string; roots: string[] }> {
-  const node = await findBin('node');
-  return node ? { path: `${dirname(node.path)}:/usr/bin:/bin`, roots: [node.root] } : { path: '/usr/bin:/bin', roots: [] };
+  const found = (await Promise.all([findBin('node'), findBin('bun')])).filter((b) => b !== null);
+  return { path: [...new Set(found.map((b) => dirname(b.path))), '/usr/bin', '/bin'].join(':'), roots: found.map((b) => b.root) };
 }
 
 type CatalogModel = { name?: string; reasoning_options?: { type?: string; values?: string[] }[] };
@@ -587,7 +588,7 @@ async function start(job: Job, r: LabResult): Promise<void> {
     const [cmd, ...args] = scoped ? ['systemd-run', '--user', '--scope', '--quiet', '--collect', '-p', 'MemoryMax=4G', '--', ...box] : box;
     const child = spawn(cmd, args, { stdio: ['pipe', 'pipe', 'pipe'], detached: true });
     run.child = child;
-    const timer = setTimeout(() => kill(run, 'time'), job.timeLimitMin * 60_000);
+    const timer = job.timeLimitMin > 0 ? setTimeout(() => kill(run, 'time'), job.timeLimitMin * 60_000) : undefined; // 0 = no limit
     const log = createWriteStream(join(resultDir, 'log.jsonl'));
     child.stdin.on('error', () => {});
     child.stdin.end(p.stdin);

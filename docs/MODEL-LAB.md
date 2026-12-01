@@ -48,11 +48,12 @@ Notes:
 
 Every result:
 
-- starts in a new empty folder;
+- starts in a new empty folder, or with a copy of the test's START FILES (below);
 - runs inside bubblewrap (`bwrap`, installed): a box where HOME is a fake empty folder. The app sees only its result folder, its own sign-in file and the programs it needs. It cannot see SSH keys, cloud logins, synced folders or other projects;
 - runs in its own systemd scope with a memory limit (`systemd-run --user --scope -p MemoryMax=...`), so a big build cannot take the server down with it;
 - gets no skills, no memory, no MCP servers, no CLAUDE.md or AGENTS.md: each app starts with a fresh config folder that holds only its sign-in;
-- has a time limit (set per test: 5, 10 or 30 min, 1 or 2 hours; default 1 hour since 2026-10-26, when 30 min was too short for big jobs). The runner stops it by PID after that;
+- has a time limit (set per test: 5, 10 or 30 min, 1 or 2 hours, or NONE; default 1 hour since 2026-10-26, when 30 min was too short for big jobs). The runner stops it by PID after that. NONE (2026-12-01, `timeLimitMin: 0`, for long video challenges): the run ends only when the app does, or STOP;
+- START FILES (2026-12-01): a test may name a folder in `data/lab/start/` (pictures to use, an existing project to change). It is copied into every result's `files/` before the first run, for + MODELS and before a RUN AGAIN (`cp -a --reflink=auto`: on btrfs the copies are instant and share disk blocks until a model changes a file). The box PATH also gets bun when mise has it (projects with `packageManager: bun`);
 - has network access, because the app must reach its model.
 
 Sign-in for each app (check all of this in phase 0):

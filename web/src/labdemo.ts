@@ -68,7 +68,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 const stamp = (at: number) => new Date(at).toISOString().slice(0, 10);
 
 function build(id: string, f: Pick<LabTestFull, 'title' | 'prompt' | 'at' | 'archived' | 'blind' | 'timeLimitMin' | 'effort' | 'results'>): LabTestFull {
-  return { id, revealed: false, ...f, folder: `data/lab/${f.archived ? 'archive' : 'tests'}/${id.slice(0, 4)}/${id}`, view: `/lab/v/demo/${id}/` };
+  return { id, revealed: false, start: '', ...f, folder: `data/lab/${f.archived ? 'archive' : 'tests'}/${id.slice(0, 4)}/${id}`, view: `/lab/v/demo/${id}/` };
 }
 
 const tests: LabTestFull[] = SEEDS.map((s) => {

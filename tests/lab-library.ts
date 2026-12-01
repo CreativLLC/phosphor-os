@@ -2,7 +2,7 @@
 // GET /api/lab/prompts) and POST /api/lab/tests/<id>/models (duplicates refused, blind letters, test.json kept intact).
 // A fake model list and a fake queue stand in for the runner (server/lab.ts `runner`), in a throwaway lab folder.
 // npx tsx tests/lab-library.ts
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -159,6 +159,27 @@ const again = await make(P1, ids(7));
 const lib2: LabPrompt[] = (await api('prompts')).data.prompts;
 check(lib2.find((p) => p.prompt === P1)?.tests === 3 && lib2[0].prompt === P1, 'a new test with a library prompt: its count goes up and it moves to the top');
 check((await test(again)).results.length === 1, '  and it is its own test, not a change to the old ones');
+
+// ------------------------------------------------------------ START FILES and no time limit (2026-12-01)
+
+mkdirSync(join(dir, 'start', 'fire-pack', 'pictures'), { recursive: true });
+writeFileSync(join(dir, 'start', 'fire-pack', 'pictures', 'a.txt'), 'one');
+writeFileSync(join(dir, 'start', 'fire-pack', 'README.md'), 'two');
+mkdirSync(join(dir, 'start', '.hidden'), { recursive: true });
+const st = (await api('starts')).data.starts as { name: string; files: number; bytes: number }[];
+check(st.length === 1 && st[0].name === 'fire-pack' && st[0].files === 2 && st[0].bytes > 0, 'GET /starts lists the packs (a dot folder is not one)');
+queued.length = 0;
+const sid = await make('Use the pictures.', ids(1, 2), { start: 'fire-pack', timeLimitMin: 0 });
+const s1 = await test(sid);
+check(s1.start === 'fire-pack' && s1.timeLimitMin === 0, 'the test keeps its START FILES and NONE as its time limit');
+check(s1.results.every((r) => readFileSync(join(s1.folder, r.dir, 'files', 'pictures', 'a.txt'), 'utf8') === 'one' && existsSync(join(s1.folder, r.dir, 'files', 'README.md'))), 'every result folder starts with a copy of the pack');
+check(queued.length === 2 && queued.every((j) => j.timeLimitMin === 0), 'its runs are queued with no time limit');
+writeFileSync(join(s1.folder, s1.results[0].dir, 'files', 'pictures', 'a.txt'), 'changed');
+check(readFileSync(join(dir, 'start', 'fire-pack', 'pictures', 'a.txt'), 'utf8') === 'one' && readFileSync(join(s1.folder, s1.results[1].dir, 'files', 'pictures', 'a.txt'), 'utf8') === 'one', 'a model changing its copy changes neither the pack nor the others');
+const bad = await api('tests', 'POST', { prompt: 'x', models: ids(1), timeLimitMin: 30, blind: false, start: '../tests' });
+check(bad.status !== 200, 'a START FILES name that is not a pack is refused');
+const plus = await api(`tests/${sid}/models`, 'POST', { models: ids(3) });
+check(plus.status === 200 && existsSync(join(s1.folder, plus.data.added[0], 'files', 'README.md')), '+ MODELS copies the pack too');
 
 server.close();
 rmSync(dir, { recursive: true, force: true });
