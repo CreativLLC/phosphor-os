@@ -1,25 +1,53 @@
-// Clickable paths in replies (desktop app only): file and folder paths in a message become links when they exist on
-// this PC. A click opens a folder in the file manager and a file in its default app (a file that could run code is
-// only shown in its folder); a small folder icon next to a file shows it in its folder. Which words count as paths
-// and the open rule are in shared/pathlinks.mjs; the desktop app answers which exist (shell/pathlinks.mjs), one call
-// for each message. In a browser or on the phone there is no bridge and the text stays as it is.
+// Clickable paths in replies: file and folder paths in a message become links when they exist on this PC. Which
+// words count as paths and the open rule are in shared/pathlinks.mjs; one call per message asks which exist.
+// - Desktop app: a click opens a folder in the file manager and a file in its default app (a file that could run
+//   code is only shown in its folder); a small folder icon next to a file shows it in its folder (shell/pathlinks.mjs).
+// - Browser or phone (2026-11-30): the server answers (server/localfiles.ts). Only files it may send become links:
+//   pictures, video, audio, PDFs and text, not secrets, inside the home folder or a mounted drive. A tap shows the
+//   file over the chat (video and audio play with seeking; text as plain text); a PDF opens in a new tab.
 
 import { MAX_CANDIDATES, inlineCodePath, linkTargetPath, scanPaths } from '../../shared/pathlinks.mjs';
 import { shellApi } from './shellapi.ts';
 import { store } from './store.ts';
-import { toast } from './ui.ts';
+import { button, el, toast } from './ui.ts';
 
-type Hit = { path: string; kind: 'file' | 'dir' };
+type DeskHit = { path: string; kind: 'file' | 'dir' };
+type WebHit = { path: string; name: string; size: number; type: 'image' | 'video' | 'audio' | 'pdf' | 'text' };
+type Hit = DeskHit | WebHit;
 type Found = { raw: string; line: number; col: number };
 
 const TAG = '#phosphor-path:';
 
-export const pathLinksOn = (): boolean => !!(shellApi?.statPaths && shellApi.openPath && shellApi.platform);
+const desktop = (): boolean => !!(shellApi?.statPaths && shellApi.openPath && shellApi.platform);
+// The PC's platform for the page outside the desktop app: asked once when the page loads, and kept for the next
+// load (the first replies are drawn before the answer comes).
+const PLATFORM_KEY = 'phosphor.pc-platform';
+let webPlatform: string | null = null;
+try {
+  webPlatform = localStorage.getItem(PLATFORM_KEY);
+} catch {}
+const webReady: Promise<void> | null = desktop()
+  ? null
+  : fetch('/api/localfile/platform')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { platform?: string } | null) => {
+        webPlatform = d?.platform ?? null;
+        try {
+          if (webPlatform) localStorage.setItem(PLATFORM_KEY, webPlatform);
+          else localStorage.removeItem(PLATFORM_KEY);
+        } catch {}
+      })
+      .catch(() => {});
+const platformNow = (): string | null => (desktop() ? shellApi!.platform! : webPlatform);
+
+export const pathLinksOn = (): boolean => !!platformNow();
 
 // A markdown link whose target is a path (or file:// address) gets a marker address, so it survives the sanitizer
 // (which drops file: addresses); linkPaths then makes it a path link, or plain text when nothing is there.
 export function markPathHref(href: string): string | null {
-  const found = pathLinksOn() ? linkTargetPath(href, shellApi!.platform!) : null;
+  // Not known yet on a first load: guess from the link; linkPaths checks it with the PC later.
+  const platform = platformNow() ?? (!desktop() && webReady ? (/^(file:\/*)?[a-z]:[\\/]/i.test(href) ? 'win32' : 'linux') : null);
+  const found = platform ? linkTargetPath(href, platform) : null;
   return found ? TAG + encodeURIComponent(JSON.stringify(found)) : null;
 }
 
@@ -39,10 +67,25 @@ type Job =
   | { kind: 'code'; el: HTMLElement; found: Found }
   | { kind: 'text'; node: Text; found: (Found & { start: number; end: number })[] };
 
+async function webStat(cwd: string, raws: string[]): Promise<(WebHit | null)[]> {
+  const r = await fetch('/api/localfile/stat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cwd, raws }) });
+  if (!r.ok) throw new Error(String(r.status));
+  return ((await r.json()) as { hits: (WebHit | null)[] }).hits;
+}
+
 export function linkPaths(body: HTMLElement): void {
-  const api = shellApi;
-  if (!api?.statPaths || !api.openPath || !api.platform) return;
-  const platform = api.platform;
+  const platform = platformNow();
+  if (!platform) {
+    // The page's first replies can be drawn before the platform is known: link them once it is.
+    if (webReady && !desktop())
+      void webReady.then(() => {
+        if (!body.isConnected) return;
+        if (webPlatform) linkPaths(body);
+        else body.querySelectorAll<HTMLAnchorElement>(`a[href^="${TAG}"]`).forEach(unwrap); // an older server: plain text
+      });
+    return;
+  }
+  const statFn: (cwd: string, raws: string[]) => Promise<(Hit | null)[] | null | undefined> = desktop() ? (cwd, raws) => shellApi!.statPaths!(cwd, raws) : webStat;
   const jobs: Job[] = [];
   for (const a of body.querySelectorAll<HTMLAnchorElement>(`a[href^="${TAG}"]`)) {
     let found: Found | null = null;
@@ -82,7 +125,7 @@ export function linkPaths(body: HTMLElement): void {
     else known.set(r, c);
   }
   if (!need.length) return done(known);
-  api.statPaths(cwd, need).then(
+  statFn(cwd, need).then(
     (res) => {
       need.forEach((r, i) => {
         const hit = res?.[i] ?? null;
@@ -133,6 +176,7 @@ const svg = (d: string) =>
 const FOLDER_ICON = svg('<path d="M1.5 3.5H6.5L8 5.5H14.5V12.5H1.5Z"/>');
 
 function makeLink(el: HTMLElement, hit: Hit, line: number): void {
+  if ('type' in hit) return makeWebLink(el, hit);
   const api = shellApi!;
   const name = hit.path.split(/[\\/]/).filter(Boolean).pop() ?? hit.path;
   el.classList.add('path-link');
@@ -169,4 +213,68 @@ async function open(path: string): Promise<void> {
   } catch {}
   if (res === 'shown') toast('Not opened: this kind of file can run code. Shown in its folder.');
   else if (!res) toast("Couldn't open it. It may have moved.");
+}
+
+// Browser or phone: a tap shows the file, sent by the server.
+const sizeText = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
+
+function makeWebLink(node: HTMLElement, hit: WebHit): void {
+  node.classList.add('path-link');
+  node.dataset.kind = 'file';
+  node.setAttribute('role', 'link');
+  node.tabIndex = 0;
+  node.title = `Show ${hit.name} (${sizeText(hit.size)}, from the PC)`;
+  const go = () => void showOnPhone(hit);
+  node.onclick = (e) => {
+    e.preventDefault();
+    go();
+  };
+  node.onkeydown = (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    go();
+  };
+}
+
+export async function showOnPhone(hit: WebHit): Promise<void> {
+  const url = `/api/localfile/raw?path=${encodeURIComponent(hit.path)}`;
+  if (hit.type === 'pdf') {
+    if (!window.open(url, '_blank', 'noopener')) toast("Couldn't open a new tab for the PDF.");
+    return;
+  }
+  const dlg = el('dialog', 'img-view lf-view');
+  const close = () => dlg.close();
+  dlg.onclick = (e) => e.target === dlg && close(); // the dark area around it
+  dlg.onclose = () => dlg.remove(); // also stops a playing video
+  let media: HTMLElement;
+  if (hit.type === 'image') {
+    const img = el('img');
+    img.src = url;
+    img.alt = hit.name;
+    img.onclick = close;
+    media = img;
+  } else if (hit.type === 'video' || hit.type === 'audio') {
+    const m = el(hit.type);
+    m.src = url;
+    m.controls = true;
+    m.autoplay = true;
+    m.preload = 'metadata';
+    if (m instanceof HTMLVideoElement) m.playsInline = true;
+    m.onerror = () => toast("This phone can't play that file type.");
+    media = m;
+  } else {
+    const pre = el('pre', 'lf-text', 'Loading…');
+    fetch(url)
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+      .then(
+        (t) => (pre.textContent = t),
+        () => (pre.textContent = "Couldn't load the file. It may have moved."),
+      );
+    media = pre;
+  }
+  const row = el('div', 'img-row');
+  row.append(el('span', 'lf-name', `${hit.name} · ${sizeText(hit.size)}`), button('CLOSE', close, 'img-btn'));
+  dlg.append(media, row);
+  document.body.append(dlg);
+  dlg.showModal();
 }

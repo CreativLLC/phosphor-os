@@ -1148,6 +1148,33 @@ dialog.img-view img {
   cursor: zoom-out;
 }
 
+/* A file from the PC shown on the phone (web/src/pathlinks.ts showOnPhone): video, audio or text. */
+dialog.lf-view video {
+  max-width: calc(96vw - 18px);
+  max-height: calc(96dvh - 60px);
+  background: #000;
+}
+
+dialog.lf-view audio {
+  width: min(480px, calc(96vw - 18px));
+}
+
+dialog.lf-view pre.lf-text {
+  width: min(900px, calc(96vw - 18px));
+  max-height: calc(96dvh - 60px);
+  margin: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-sm, 0.88em);
+}
+
+dialog.lf-view .lf-name {
+  color: var(--ph-dim);
+  font-size: var(--fs-sm, 0.88em);
+  overflow-wrap: anywhere;
+}
+
 /* BIG CHAT bar above the message box (web/src/context.ts mountBigChat). */
 .bigchat {
   display: flex;

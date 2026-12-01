@@ -15,6 +15,7 @@ import { WEB_DIST, config } from './config.ts';
 import { handleDocs, handleOpenLocal, localKey } from './docs.ts';
 import { ledger, routerOn } from './delegate.ts';
 import { handleFiles } from './files.ts';
+import { handleLocalFile } from './localfiles.ts';
 import { serveImage } from './imagegen.ts';
 import { startLocalRelay } from './localrelay.ts';
 import { handleMcp } from './mcp.ts';
@@ -267,6 +268,7 @@ const server = createServer(async (req, res) => {
     const image = url.pathname.match(/^\/api\/images\/([^/]+)$/);
     if (image) return serveImage(res, decodeURIComponent(image[1]), req.headers.range);
     if (url.pathname.startsWith('/api/files/')) return await handleFiles(req, res, url, tabs);
+    if (url.pathname.startsWith('/api/localfile/')) return await handleLocalFile(req, res, url);
     if (url.pathname === '/api/mcp' || url.pathname === '/api/commands') return await handleMcp(req, res, url, tabs);
     if (url.pathname === '/api/voice/cleanup') return await handleCleanup(req, res);
     if (url.pathname === '/api/voice/keyboard' || url.pathname === '/api/voice/keyboard/new') return await handleKeyboardToken(req, res, url);
