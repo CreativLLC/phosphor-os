@@ -180,6 +180,13 @@ const slowCheck = (model?: string) => {
   const local = localChoice(model);
   return !!local && !!localModel?.urls[local.name];
 };
+// The CTX gauge's window for a local model: its own context size (llama.cpp ctx-size), not what Claude Code assumes
+// (Claude Code reports a Claude-sized window for any model name it does not know).
+const localWindow = (model?: string): number | null => {
+  const local = localChoice(model);
+  return local && localModel ? (localModel.contexts[local.name] ?? localModel.context) : null;
+};
+
 const sdkMode = (mode: Mode | undefined, model?: string): Mode | undefined => (mode === 'auto' && slowCheck(model) ? 'acceptEdits' : mode);
 
 // A picture model in the picker: who paints, and what the chat says about it.
@@ -245,6 +252,7 @@ export class Tab {
     this.state.stats.delegate = ledger.forChat(this.state.meta.id); // ROUTER counts survive a restart
     this.pendingMode = init.mode;
     this.pendingModel = init.model;
+    this.state.stats.contextWindow = localWindow(init.model) ?? 0;
     this.pendingEffort = init.effort;
     this.auto = init.auto ?? false;
     if (isGeminiModel(init.model) || init.gemini) this.useGemini(init.gemini);
@@ -797,6 +805,7 @@ export class Tab {
       this.state.info.effort = this.pendingEffort ?? '';
     }
     if (!byRouter) this.auto = false;
+    const wasLocal = localWindow(this.pendingModel) !== null;
     // Each local model is its own Claude Code process too: its model name is fixed in that process's environment.
     const switching = !!this.q && localChoice(this.pendingModel)?.name !== localChoice(model)?.name;
     this.pendingModel = model;
@@ -808,6 +817,12 @@ export class Tab {
     } else if (this.q && !isImageModel(model)) await this.q.setModel(model).catch(() => {}); // pictures do not use Claude's process
     this.state.info.model = model;
     this.state.info.auto = this.auto;
+    // The gauge follows the model: a local model's own size now, Claude's after its next reply (unknown till then).
+    const win = localWindow(model) ?? (wasLocal ? 0 : this.state.stats.contextWindow);
+    if (win !== this.state.stats.contextWindow) {
+      this.state.stats.contextWindow = win;
+      this.patch('stats');
+    }
     this.patch('info');
     this.onPersist?.();
   }
@@ -1171,7 +1186,8 @@ export class Tab {
         s.turns++;
         s.lastTurnMs = s.turnStartedAt ? Date.now() - s.turnStartedAt : m.duration_ms;
         s.turnStartedAt = null;
-        for (const mu of Object.values(m.modelUsage ?? {})) s.contextWindow = Math.max(s.contextWindow, mu.contextWindow ?? 0);
+        // The window of the model this chat uses now (a chat can move between Claude and a local model).
+        s.contextWindow = localWindow(this.pendingModel) ?? (Math.max(0, ...Object.values(m.modelUsage ?? {}).map((mu) => mu.contextWindow ?? 0)) || s.contextWindow);
         if (m.subtype !== 'success') this.note(`Stopped (${m.subtype.replaceAll('_', ' ')}).`);
         this.patch('stats');
         // Only idle once every message you sent has its answer.
