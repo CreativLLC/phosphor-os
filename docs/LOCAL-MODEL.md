@@ -57,12 +57,16 @@ local model turns AUTO off for that tab.
 
 ## Thinking levels
 
-The picker shows THINK: LOW, MEDIUM, XHIGH for both local models (Qwen's own levels; the default is XHIGH, the slowest).
-The levels are a line the chat template puts in the system prompt; Qwen3.8 is trained for it, Qwen3.6 follows it as a
-plain instruction (it gets the same template), so its levels may differ less.
-Claude Code sends the level on every request (`output_config.effort`). `server/localrelay.ts` (127.0.0.1, server
-port + 1) turns it into the chat template's `reasoning_effort` and forwards the request. HIGH and MAX count as XHIGH.
-Changing the level needs no restart. Tested live: the Qwen3.6 answer to the same question took 412 tokens at LOW and 873 at XHIGH, so the level reaches the template.
+The picker shows THINK: LOW, HIGH, XHIGH for local models (Qwen4's own levels are off, low, high and xhigh; its default is high).
+The level goes into the chat template as `reasoning_effort`. Qwen4's template refuses any other value with an error, so `server/localrelay.ts` maps Claude Code's levels: MEDIUM (older saved chats) counts as HIGH, MAX as XHIGH.
+Claude Code sends the level on every request (`output_config.effort`). `server/localrelay.ts` (127.0.0.1, server port + 1) turns it into the chat template's `reasoning_effort` and forwards the request. Changing the level needs no restart.
+
+## Qwen4 35B on this PC (2026-12-04)
+
+- Qwen4 (`qwen4_moe`) needs llama.cpp b12969 or newer; the Arch package (0.6.0) is older. On this PC llama.cpp is built from source (tag b12992, ROCm, gfx1100) in `/mnt/c/models/qwen4/llama.cpp`, and a systemd drop-in (`~/.config/systemd/user/phosphor-local-model.service.d/qwen4-llama.conf`) points the router at it. Undo: delete the drop-in, `systemctl --user daemon-reload`, restart the unit. Gemma 4 runs on the same build (tested).
+- Quant: Unsloth `UD-IQ3_XXS` (17.2 GB of weights + an 11.5 GB "engram" n-gram table). The engram stays in RAM (`override-tensor = per_layer_token_embd=CPU`).
+- **The GPU also draws the desktop.** With all weights on a 20 GB card, about 1 GB was left and Hyprland crashed when the GPU filled. The preset keeps about 3.5 GB free: `n-cpu-moe = 11` (11 of 40 layers' experts in RAM), `no-mmproj-offload` (picture reading on the CPU, about 1 s per picture), q8_0 KV cache, one slot. Cost: about 78 tokens/s instead of 116 on short answers; 59 tokens/s at a 36K-token prompt.
+- MTP speed-up: `spec-type = draft-mtp`, `spec-draft-n-max = 2` (the draft head is inside every Qwen4 GGUF; about 0.85 of drafts accepted in a code test).
 
 ## On and off
 

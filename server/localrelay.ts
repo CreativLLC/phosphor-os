@@ -6,9 +6,10 @@ import { config, localModel } from './config.ts';
 import { Meter, meterOn } from './localmeter.ts';
 
 // Claude Code asks for a thinking level on every request (output_config.effort). Qwen takes its level through the
-// chat template (reasoning_effort: low, medium, xhigh). This relay turns one into the other and passes the rest on
-// untouched. It adds no key: the caller's own key goes to llama.cpp, which refuses a wrong one.
-const QWEN_LEVEL: Record<string, string> = { low: 'low', medium: 'medium', high: 'xhigh', xhigh: 'xhigh', max: 'xhigh' };
+// chat template (Qwen4: reasoning_effort off, low, high, xhigh; any other value is an error). This relay turns one
+// into the other and passes the rest on untouched. It adds no key: the caller's own key goes to llama.cpp, which
+// refuses a wrong one.
+const QWEN_LEVEL: Record<string, string> = { low: 'low', medium: 'high', high: 'high', xhigh: 'xhigh', max: 'xhigh' };
 // A model on its own server (Strata) reads Claude's levels itself, up to high.
 const OWN_LEVEL: Record<string, string> = { low: 'low', medium: 'medium', high: 'high', xhigh: 'high', max: 'high' };
 
