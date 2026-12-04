@@ -1,7 +1,7 @@
 // Local model relay: one model on the GPU at a time. Fake servers (a fetch stub), nothing real is started or called.
 //   npx tsx tests/localrelay.ts
 
-import { IMAGE_NOTE, makeRoom, NO_VISION, swapNeeded, withoutImages } from '../server/localrelay.ts';
+import { IMAGE_NOTE, makeRoom, NO_VISION, plainToolRefs, swapNeeded, withoutImages } from '../server/localrelay.ts';
 
 let fail = 0;
 const check = (what: string, cond: boolean, detail = '') => {
@@ -152,6 +152,16 @@ function world(o: { router: Record<string, string>; ownUp: boolean; ownLoaded: b
   const strata = world({ router: { qwen: 'sleeping' }, ownUp: true, ownLoaded: true });
   check('no swap: the own server holds the card: the reason', /own server has the GPU/.test(await swapNeeded(m, 'qwen', strata.f)));
   check('no swap: nothing unloaded or started', ![...idle.calls, ...strata.calls].some((c) => c.startsWith('POST')) && !idle.started.length && !strata.started.length, [...idle.calls, ...strata.calls].join(' | '));
+}
+
+// ToolSearch answers: tool_reference parts become text, the rest stays.
+{
+  const j = { messages: [{ role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: [{ type: 'tool_reference', tool_name: 'WebSearch' }] }, { type: 'text', text: 'hi' }] }] };
+  const out = plainToolRefs(j) as typeof j | null;
+  const part = (out?.messages[0].content[0] as { content: { type: string; text?: string }[] }).content[0];
+  check('tool_reference becomes text', part.type === 'text' && part.text === 'Tool loaded: WebSearch', JSON.stringify(part));
+  check('other parts kept', (out?.messages[0].content[1] as { text: string }).text === 'hi');
+  check('nothing to change: null', plainToolRefs({ messages: [{ role: 'user', content: 'plain' }] }) === null);
 }
 
 console.log(fail ? `\n${fail} failed` : '\nall passed');

@@ -161,6 +161,25 @@ export function withoutImages(j: { messages?: unknown }): object | null {
   return found ? { ...j, messages } : null;
 }
 
+// Claude Code loads some tools only when needed (ToolSearch): the answer to that search is a tool_result holding
+// tool_reference parts. Local chat templates know only text and media parts; Qwen4's raises an error on any other
+// type, so the chat stalled in retries (2026-12-04). Each reference becomes a line of text.
+export function plainToolRefs(j: { messages?: unknown }): object | null {
+  let found = false;
+  const swap = (blocks: unknown): unknown =>
+    Array.isArray(blocks)
+      ? blocks.map((b) => {
+          if (b?.type === 'tool_reference') {
+            found = true;
+            return { type: 'text', text: `Tool loaded: ${typeof b.tool_name === 'string' ? b.tool_name : 'unknown'}` };
+          }
+          return b?.type === 'tool_result' && Array.isArray(b.content) ? { ...b, content: swap(b.content) } : b;
+        })
+      : blocks;
+  const messages = Array.isArray(j.messages) ? j.messages.map((msg) => (msg && typeof msg === 'object' ? { ...msg, content: swap((msg as { content?: unknown }).content) } : msg)) : j.messages;
+  return found ? { ...j, messages } : null;
+}
+
 export function startLocalRelay(): void {
   if (!localModel) return;
   const m = localModel;
@@ -195,6 +214,11 @@ export function startLocalRelay(): void {
               res.writeHead(409, json).end(JSON.stringify({ type: 'error', error: { type: 'overloaded_error', message: busy } }));
               return;
             }
+          }
+          const plain = req.url?.startsWith('/v1/messages') ? plainToolRefs(j) : null;
+          if (plain) {
+            Object.assign(j, plain);
+            body = Buffer.from(JSON.stringify(j));
           }
           const effort = j?.output_config?.effort;
           if (req.url?.startsWith('/v1/messages')) blind = withoutImages(j);
