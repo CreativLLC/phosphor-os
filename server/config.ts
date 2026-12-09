@@ -120,7 +120,7 @@ export const imagesDir = imageModel?.dir ?? resolve(process.env.PHOSPHOR_IMAGE_D
 // entries as "Label=model,Label=model" (`agy models` lists the models; the model runs the job, the picture tool is
 // the same), or "off".
 const agyBin = process.env.PHOSPHOR_AGY || join(homedir(), '.local', 'bin', 'agy');
-const geminiList = process.env.PHOSPHOR_GEMINI_IMAGE || 'Gemini Image (Argon)=gemini-4-argon-medium,Gemini Image (Flash)=gemini-3.8-flash-medium';
+const geminiList = process.env.PHOSPHOR_GEMINI_IMAGE || 'Gemini Image (Neon)=gemini-4-neon-medium,Gemini Image (Hydrogen)=gemini-4-hydrogen-medium';
 export const geminiImage = {
   bin: agyBin,
   models:

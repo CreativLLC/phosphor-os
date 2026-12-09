@@ -9,7 +9,7 @@ import type { ImageItem, Item, ServerEvent } from '../shared/protocol.ts';
 import { Gpu } from '../server/gpu.ts';
 import { fileName, Painter, type Engine } from '../server/imagegen.ts';
 import { STEPS, editSize, fitSize, imageSize, parseImageOptions } from '../server/imageopts.ts';
-import { geminiAsk, pictureFrom } from '../server/geminiimage.ts';
+import { geminiAsk, pictureArgs, pictureFrom } from '../server/geminiimage.ts';
 import { mergeImages, Tab, type SavedImage } from '../server/tab.ts';
 
 let fail = 0;
@@ -375,6 +375,8 @@ const cfg = { url: 'http://img.test', label: 'Fake Image (local)', dir, idleMs: 
 {
   const ask = geminiAsk('a red kite over a beach', 1024, 576, true);
   check('gemini: asks for one picture, the shape, the user\'s words and only the path back', /exactly one picture/.test(ask) && /landscape, aspect ratio 16:9/.test(ask) && ask.includes('a red kite over a beach') && /only the full path/.test(ask) && /ref-1\.png/.test(ask), ask);
+  check('gemini: agy checks skipped only under the command guards', pictureArgs('').join(' ') === '--dangerously-skip-permissions' && pictureArgs('the command guards are not set up').join(' ') === '--mode accept-edits');
+  check('gemini: the image-generator helper is named for agy 1.5', /image-generator helper agent/.test(ask));
   check('gemini: no attached picture, no ref file named', !/ref-1/.test(geminiAsk('x', 896, 1120, false)) && /portrait, aspect ratio 4:5/.test(geminiAsk('x', 896, 1120, false)));
   const home = homedir();
   const pic = `${home}/.gemini/antigravity-cli/brain/abc/kite_1.jpg`;
