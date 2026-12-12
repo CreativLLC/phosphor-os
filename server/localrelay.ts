@@ -216,7 +216,9 @@ export function startLocalRelay(): void {
             const release = await chatTurn();
             if (abort.signal.aborted) release(); // the caller left while it waited
             else res.on('close', release);
-            const busy = req.headers[NO_SWAP] ? await swapNeeded(m, name) : await makeRoom(m, name).then(() => '');
+            // NO_SWAP: nothing else holds the card when swapNeeded says ''; makeRoom then only starts a stopped own server.
+            const busy = req.headers[NO_SWAP] ? await swapNeeded(m, name) : '';
+            if (!busy) await makeRoom(m, name);
             if (busy) {
               meter?.drop();
               res.writeHead(409, json).end(JSON.stringify({ type: 'error', error: { type: 'overloaded_error', message: busy } }));
