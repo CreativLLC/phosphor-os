@@ -1,7 +1,7 @@
 // Local model relay: one model on the GPU at a time. Fake servers (a fetch stub), nothing real is started or called.
 //   npx tsx tests/localrelay.ts
 
-import { IMAGE_NOTE, makeRoom, NO_VISION, plainToolRefs, swapNeeded, withoutImages } from '../server/localrelay.ts';
+import { IMAGE_NOTE, makeRoom, NO_VISION, ownLevel, ownNoThinking, plainToolRefs, swapNeeded, withoutImages } from '../server/localrelay.ts';
 
 let fail = 0;
 const check = (what: string, cond: boolean, detail = '') => {
@@ -148,10 +148,21 @@ function world(o: { router: Record<string, string>; ownUp: boolean; ownLoaded: b
   const idle = world({ router: { qwen: 'loaded', gemma: 'unloaded' }, ownUp: true, ownLoaded: false });
   check('no swap: the loaded router model runs', (await swapNeeded(m, 'qwen', idle.f)) === '');
   check('no swap: another router model would push it out: the reason', (await swapNeeded(m, 'gemma', idle.f)) === 'qwen has the GPU');
-  check('no swap: a model on its own server: the reason', /own server/.test(await swapNeeded(m, 'big', idle.f)));
+  check('no swap: a model on its own server while a router model holds the card: the reason', (await swapNeeded(m, 'big', idle.f)) === 'qwen has the GPU');
+  check('no swap: a model on its own server that holds the card runs', (await swapNeeded(m, 'big', world({ router: { qwen: 'sleeping' }, ownUp: true, ownLoaded: true }).f)) === '');
+  check('no swap: a model on its own server loads when the card is free', (await swapNeeded(m, 'big', world({ router: { qwen: 'unloaded' }, ownUp: true, ownLoaded: false }).f)) === '');
   const strata = world({ router: { qwen: 'sleeping' }, ownUp: true, ownLoaded: true });
   check('no swap: the own server holds the card: the reason', /own server has the GPU/.test(await swapNeeded(m, 'qwen', strata.f)));
   check('no swap: nothing unloaded or started', ![...idle.calls, ...strata.calls].some((c) => c.startsWith('POST')) && !idle.started.length && !strata.started.length, [...idle.calls, ...strata.calls].join(' | '));
+}
+
+// Qwen4 on its own server: Claude's levels mapped to Qwen4's; a job that turns thinking off gets the Messages API's switch.
+{
+  check('own level: Qwen4 keeps xhigh, medium becomes high', ownLevel('qwen4-35b-strata').xhigh === 'xhigh' && ownLevel('qwen4-35b-strata').medium === 'high' && ownLevel('qwen4-35b-strata').max === 'xhigh');
+  check('own level: other Strata models stop at high', ownLevel('strata-flash-next-iq3_xxs').xhigh === 'high' && ownLevel('strata-flash-next-iq3_xxs').medium === 'medium');
+  const q = ownNoThinking({ chat_template_kwargs: { enable_thinking: false } }) as { thinking?: { type: string } } | null;
+  check('no thinking: the template switch becomes thinking disabled', q?.thinking?.type === 'disabled');
+  check('no thinking: nothing to do without the switch, or with thinking already set', ownNoThinking({}) === null && ownNoThinking({ chat_template_kwargs: { enable_thinking: false }, thinking: { type: 'enabled' } }) === null);
 }
 
 // ToolSearch answers: tool_reference parts become text, the rest stays.

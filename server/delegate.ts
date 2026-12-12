@@ -169,11 +169,12 @@ export type Pick = { ok: true; name: string; label: string; value?: string; cont
 
 type ModelRow = { id?: string; status?: { value?: string } };
 
-// The model a local job runs on: the router model that holds the card now (loaded, loading, or sleeping after its
-// idle time; waking it is quick), else the first router model in PHOSPHOR_LOCAL_MODELS. Never a model on its own
-// server (Strata): asking for one swaps servers. BUSY when the image engine or such a server holds the card, since a
-// router model would push it out, also while such a server loads or answers for another chat (its /health may not say
-// loaded yet). The relay checks again in its switch line (NO_SWAP), so a switch that starts meanwhile is no swap either.
+// The model a local job runs on: the model that holds the card now (a model on its own server, Strata, that is
+// loaded; or a router model loaded, loading, or sleeping after its idle time; waking it is quick), else the first
+// model in PHOSPHOR_LOCAL_MODELS (the picker's default, which may be on its own server: it loads, the card being
+// free). BUSY when the image engine holds the card, and while a model on its own server loads or answers for another
+// chat (its /health may not say loaded yet). The relay checks again in its switch line (NO_SWAP), so a switch that
+// starts meanwhile is no swap either.
 export async function pickLocal(m: Local | undefined, f: Fetch = fetch, imageBusy: () => Promise<boolean> = () => painter?.holdsGpu() ?? Promise.resolve(false), ownServerBusy: () => boolean = ownBusy): Promise<Pick> {
   if (!m) return { ok: false, why: 'DOWN', text: 'no local model is set up' };
   if (await imageBusy()) return { ok: false, why: 'BUSY', text: 'the image model has the GPU' };
@@ -182,7 +183,10 @@ export async function pickLocal(m: Local | undefined, f: Fetch = fetch, imageBus
     const h = await f(new URL('/health', url), { signal: AbortSignal.timeout(2000) })
       .then((r) => (r.ok ? (r.json() as Promise<{ loaded?: boolean }>) : undefined))
       .catch(() => undefined);
-    if (h?.loaded) return { ok: false, why: 'BUSY', text: `${m.models.find((x) => x.name === name)?.label ?? name} has the GPU` };
+    if (h?.loaded) {
+      const known = m.models.find((x) => x.name === name);
+      return { ok: true, name, label: (known?.label ?? name).replace(/\s*\(local\)\s*$/i, ''), value: known?.value, context: m.contexts[name] ?? m.context };
+    }
   }
   let rows: ModelRow[];
   try {
@@ -194,8 +198,7 @@ export async function pickLocal(m: Local | undefined, f: Fetch = fetch, imageBus
   }
   const own = (id: string) => !!m.urls[id];
   const held = ['loaded', 'loading', 'sleeping'].map((s) => rows.find((x) => x.id && !own(x.id) && x.status?.value === s)).find(Boolean)?.id;
-  const first = m.models.find((x) => !own(x.name));
-  const name = held ?? first?.name;
+  const name = held ?? m.models[0]?.name;
   if (!name) return { ok: false, why: 'DOWN', text: 'no local model runs on the model server' };
   const known = m.models.find((x) => x.name === name);
   return { ok: true, name, label: (known?.label ?? name).replace(/\s*\(local\)\s*$/i, ''), value: known?.value, context: m.contexts[name] ?? m.context };

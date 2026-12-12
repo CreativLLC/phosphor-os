@@ -61,7 +61,19 @@ The picker shows THINK: LOW, HIGH, XHIGH for local models (Qwen4's own levels ar
 The level goes into the chat template as `reasoning_effort`. Qwen4's template refuses any other value with an error, so `server/localrelay.ts` maps Claude Code's levels: MEDIUM (older saved chats) counts as HIGH, MAX as XHIGH.
 Claude Code sends the level on every request (`output_config.effort`). `server/localrelay.ts` (127.0.0.1, server port + 1) turns it into the chat template's `reasoning_effort` and forwards the request. Changing the level needs no restart.
 
-## Qwen4 35B on this PC (2026-12-04)
+## Qwen4 35B on Strata, this PC's default (2026-12-12)
+
+Since 2026-12-12 the picker's default local model is Qwen4 35B on [Strata](https://github.com/Niko1221/Strata) 0.2.29, not on the router: `qwen4-35b-strata` in `.env` (`PHOSPHOR_LOCAL_MODELS` first, `_URLS` http://127.0.0.1:8085, `_UNITS` `phosphor-strata-qwen4.service`, `_CONTEXTS` 524288). The router keeps the Gemma models. The section below (llama.cpp) is how it ran before.
+
+- Files: Strata's Terminal in its own folder (`~/projects/strata-q4`, `env.sh` sets its own XDG folders), models in `/mnt/c/strata-q4-data` (NVMe). Model: Unsloth `UD-Q4_K_XL` GGUF (24.7 GB + the 11.5 GB n-gram table), run by Strata's GGUF engine with the MTP draft layer (`mtp-rt`) and the CPU picture reader (`mmproj-BF16`). Start script `run-qwen4-strata.sh`, settings `qwen4-strata.json`.
+- Settings by hand in `qwen4-strata.json` (`strata install` writes 256K and a 512 MiB reserve): `--max-context 524288` (the GGUF says 1,048,576; Strata's setup still thinks 262,144 and would add YaRN), `--vram-reserve-mib 3584`, `STRATA_HIPBLASLT_TABLE=on`, `idle_unload_s` 900, `before_load` = `local-model.sh unload --keep` (callers that skip the relay). Older chat memory past 32K lives in RAM (`--kv-resident 32768`), so card memory stays flat as a chat grows.
+- Measured (RX 7900 XT 20 GB, i7-12700K, 54 GB RAM; same prompts as llama.cpp): writing 78-118 tokens/s (llama.cpp UD-IQ3_XXS: 58-70), a 10K prompt read at 2,600-3,400 tokens/s (1,752), a repeated prompt reused at once; 1.42 GB card memory free and steady. A 514K-token prompt with 3 hidden codes: read in 204 s, all 3 found. 1M also passed (987K tokens in 522 s) but writes 76-80 tokens/s and leaves about 8 GB of RAM, so 512K.
+- Strata's own packs (Compact, Balanced, Ultra) run slower here: on gfx1100 they take another engine path (Balanced 58-62 tokens/s writing, prompts 830-1,600 with `--chunk 1024`). Their chat memory grows on the card down to a fixed 1 GiB free, too little next to the desktop; `--elastic off` (not passed by Strata's server) fixes that.
+- Thinking: Strata takes Qwen4's off, low, high, xhigh in `output_config.effort` (medium and max read as high), so `server/localrelay.ts` maps Claude Code's levels like for llama.cpp (`ownLevel`). It ignores `chat_template_kwargs.enable_thinking`; the relay turns that switch into `thinking: {type: "disabled"}` (`ownNoThinking`), and CLEAN UP sends that itself.
+- ask_local runs on a Strata model that holds the card, and loads the default when the card is free; CLEAN UP uses it when its `/health` says loaded.
+- Undo: `systemctl --user disable --now phosphor-strata-qwen4.service`, restore `.env` from `~/.config/phosphor-os/phosphor-env.bak-20261212-1301-strata-qwen4` and the preset from `local-models.ini.bak-20261212-1301-strata-qwen4` (the old GGUF was deleted: download Unsloth `UD-IQ3_XXS` again).
+
+## Qwen4 35B on this PC (2026-12-04, replaced by Strata on 2026-12-12)
 
 - Qwen4 (`qwen4_moe`) needs llama.cpp b12969 or newer; the Arch package (0.6.0) is older. On this PC llama.cpp is built from source (tag b12992, ROCm, gfx1100) in `/mnt/c/models/qwen4/llama.cpp`, and a systemd drop-in (`~/.config/systemd/user/phosphor-local-model.service.d/qwen4-llama.conf`) points the router at it. Undo: delete the drop-in, `systemctl --user daemon-reload`, restart the unit. Gemma 4 runs on the same build (tested).
 - Quant: Unsloth `UD-IQ3_XXS` (17.2 GB of weights + an 11.5 GB "engram" n-gram table). The engram stays in RAM (`override-tensor = per_layer_token_embd=CPU`).

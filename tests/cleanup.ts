@@ -139,7 +139,20 @@ check('local: nothing configured is not ready', (await readyLocal(null, router({
 {
   const own = { ...cfg, urls: { qwen: 'http://own.test' } };
   const r = router({ qwen: 'loaded' });
-  check('local: a model on its own server (Strata) is never used', (await readyLocal(own, r.f)) === null && r.seen.length === 0);
+  check('local: a default model on its own server that is not loaded is not used', (await readyLocal(own, r.f)) === null && r.seen.every((x) => x.url.endsWith('/health')));
+  const seen: Seen[] = [];
+  const f = (async (input: URL | string, init?: RequestInit) => {
+    seen.push({ url: String(input), init });
+    const u = new URL(String(input));
+    if (u.pathname === '/health') return new Response(JSON.stringify({ loaded: true }), { status: 200 });
+    if (u.pathname === '/v1/messages') return new Response(JSON.stringify({ content: [{ type: 'text', text: 'Add a button.' }], stop_reason: 'end_turn' }), { status: 200 });
+    throw new Error(`unexpected ${u}`);
+  }) as typeof fetch;
+  const loaded = await readyLocal(own, f);
+  const text = await loaded?.ask(args);
+  const post = seen.find((x) => x.init?.method === 'POST');
+  const body = JSON.parse(String(post?.init?.body ?? '{}'));
+  check('local: a loaded default model on its own server is used, on its own server, thinking off its way', text === 'Add a button.' && post?.url === 'http://own.test/v1/messages' && body.thinking?.type === 'disabled' && !body.chat_template_kwargs, JSON.stringify(seen.map((x) => x.url)));
 }
 {
   const m = (await readyLocal(cfg, router({ qwen: 'loaded' }, () => new Response('{}', { status: 500 })).f))!;

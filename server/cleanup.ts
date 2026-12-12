@@ -9,8 +9,9 @@ import { localModel } from './config.ts';
 //
 // 1. The local text model, when one is set up AND already in memory (GET /v1/models says loaded): a small request
 //    with no thinking and a short timeout. Never a model that sleeps or is unloaded (waking one takes ~17 s and the
-//    GPU holds one model at a time), and never a Strata model (it lives on its own server). It is called on the
-//    router directly, not through the relay: the relay would unload other models to make room.
+//    GPU holds one model at a time). A default model on its own server (Strata) counts when its /health says loaded;
+//    it gets the Messages API's own no-thinking switch (Strata ignores the chat template's). It is called on the
+//    server directly, not through the relay: the relay would unload other models to make room.
 // 2. Claude Haiku through the Agent SDK, like server/router.ts.
 
 const MAX_BODY = 64 * 1024; // 8000 characters is at most 32 KB of UTF-8, and JSON escapes add some
@@ -32,19 +33,30 @@ async function inMemory(m: Local, name: string, f: Fetch): Promise<boolean> {
   }
 }
 
+// Is the model on this own server (Strata) in memory? Its /health says loaded; an idle unload makes it false.
+async function ownLoaded(url: string, f: Fetch): Promise<boolean> {
+  try {
+    const r = await f(new URL('/health', url), { signal: AbortSignal.timeout(1500) });
+    return r.ok && ((await r.json()) as { loaded?: boolean }).loaded === true;
+  } catch {
+    return false;
+  }
+}
+
 // The default local model as a clean-up model, or null (see the top of the file). m and f are for tests/cleanup.ts.
 export async function readyLocal(m: Local | null | undefined = localModel, f: Fetch = fetch): Promise<CleanupModel | null> {
   const first = m?.models[0]; // the picker's default model ("local")
-  if (!m || !first || m.urls[first.name]) return null;
-  if (!(await inMemory(m, first.name, f))) return null;
+  if (!m || !first) return null;
+  const own = m.urls[first.name];
+  if (own ? !(await ownLoaded(own, f)) : !(await inMemory(m, first.name, f))) return null;
   const ask: Ask = async (a) => {
     // autoload=false: a model unloaded since the check above (a picture job or a Strata model freeing the GPU) is not
     // loaded back for this; the router answers "model is not loaded" and Haiku takes over.
-    const r = await f(new URL('/v1/messages?autoload=false', m.url), {
+    const r = await f(new URL(own ? '/v1/messages' : '/v1/messages?autoload=false', own ?? m.url), {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${m.key}`, 'anthropic-version': '2023-06-01' },
       // temperature 0: the same words give the same clean-up. enable_thinking is the chat template's own switch.
-      body: JSON.stringify({ model: first.name, max_tokens: a.maxTokens, temperature: 0, system: a.system, messages: [{ role: 'user', content: a.user }], chat_template_kwargs: { enable_thinking: false } }),
+      body: JSON.stringify({ model: first.name, max_tokens: a.maxTokens, temperature: 0, system: a.system, messages: [{ role: 'user', content: a.user }], ...(own ? { thinking: { type: 'disabled' } } : { chat_template_kwargs: { enable_thinking: false } }) }),
       signal: AbortSignal.timeout(a.timeoutMs),
     });
     if (!r.ok) throw new Error(`the local model answered ${r.status}`);

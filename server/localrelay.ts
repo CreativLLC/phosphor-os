@@ -10,8 +10,15 @@ import { Meter, meterOn } from './localmeter.ts';
 // into the other and passes the rest on untouched. It adds no key: the caller's own key goes to llama.cpp, which
 // refuses a wrong one.
 const QWEN_LEVEL: Record<string, string> = { low: 'low', medium: 'high', high: 'high', xhigh: 'xhigh', max: 'xhigh' };
-// A model on its own server (Strata) reads Claude's levels itself, up to high.
+// A model on its own server (Strata) reads Claude's levels itself: Qwen3.8 Flash-Next up to high; Qwen4 takes
+// low, high and xhigh (Strata reads medium and max as its default, high), so a Qwen4 name gets QWEN_LEVEL.
 const OWN_LEVEL: Record<string, string> = { low: 'low', medium: 'medium', high: 'high', xhigh: 'high', max: 'high' };
+export const ownLevel = (name: string): Record<string, string> => (/qwen4/i.test(name) ? QWEN_LEVEL : OWN_LEVEL);
+// Callers that turn thinking off for a job (ask_local, CLEAN UP) send the chat template's switch
+// (chat_template_kwargs.enable_thinking=false). Strata ignores it and reads the Messages API's own switch.
+export function ownNoThinking(j: { chat_template_kwargs?: { enable_thinking?: unknown }; thinking?: unknown }): object | null {
+  return j.chat_template_kwargs?.enable_thinking === false && !j.thinking ? { ...j, thinking: { type: 'disabled' } } : null;
+}
 
 export const LOCAL_RELAY_PORT = config.port + 1;
 
@@ -35,15 +42,16 @@ export function makeRoom(m: Local, name: string, f: Fetch = fetch, start = start
 let ownRequests = 0;
 export const ownBusy = (): boolean => ownRequests > 0;
 
-// ask_local's requests carry NO_SWAP: they run only on the model that holds the card now. Checked in the switch line,
-// after a switch already on its way: a model on its own server loaded or busy, or another router model loaded or
-// loading, is the reason given (the relay answers 409) instead of a swap. '' = it can run without one.
+// ask_local's requests carry NO_SWAP: they run only on the model that holds the card now, or load one when the card
+// is free. Checked in the switch line, after a switch already on its way: another model loaded or busy is the reason
+// given (the relay answers 409) instead of a swap. '' = it can run without one. A request to a model on its own
+// server is already counted in ownRequests when it gets here (mine = 1).
 export const NO_SWAP = 'x-phosphor-no-swap';
 export function swapNeeded(m: Local, name: string, f: Fetch = fetch): Promise<string> {
   const next = switching.then(async () => {
-    if (m.urls[name]) return `${name} runs on its own server`;
-    if (ownRequests > 0) return 'a model on its own server is loading or answering';
-    for (const url of new Set(Object.values(m.urls))) if ((await health(url, f))?.loaded) return 'a model on its own server has the GPU';
+    const mine = m.urls[name];
+    if (ownRequests > (mine ? 1 : 0)) return 'a model on its own server is loading or answering';
+    for (const url of new Set(Object.values(m.urls))) if (url !== mine && (await health(url, f))?.loaded) return 'a model on its own server has the GPU';
     try {
       const r = await f(new URL('/v1/models', m.url), { headers: { authorization: `Bearer ${m.key}` }, signal: AbortSignal.timeout(3000) });
       const list = ((await r.json()) as { data?: { id?: string; status?: { value?: string } }[] }).data ?? [];
@@ -222,9 +230,15 @@ export function startLocalRelay(): void {
           }
           const effort = j?.output_config?.effort;
           if (req.url?.startsWith('/v1/messages')) blind = withoutImages(j);
+          const quiet = req.url?.startsWith('/v1/messages') && m.urls[name] ? ownNoThinking(j) : null;
+          if (quiet) {
+            Object.assign(j, quiet);
+            body = Buffer.from(JSON.stringify(j));
+          }
           if (req.url?.startsWith('/v1/messages') && effort) {
             if (m.urls[name]) {
-              if (OWN_LEVEL[effort] && OWN_LEVEL[effort] !== effort) body = Buffer.from(JSON.stringify({ ...j, output_config: { ...j.output_config, effort: OWN_LEVEL[effort] } }));
+              const lv = ownLevel(name)[effort];
+              if (lv && lv !== effort) body = Buffer.from(JSON.stringify({ ...j, output_config: { ...j.output_config, effort: lv } }));
             } else if (QWEN_LEVEL[effort]) {
               body = Buffer.from(JSON.stringify({ ...j, chat_template_kwargs: { ...j.chat_template_kwargs, reasoning_effort: QWEN_LEVEL[effort] } }));
             }
