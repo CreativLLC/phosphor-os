@@ -54,13 +54,13 @@ export const DONE_MS = 6000;
 
 // A turn that ended with an error note (server/tab.ts pump: "Error: ...").
 export function endedInError(items: readonly Item[]): boolean {
-  const last = items[items.length - 1];
+  const last = items.findLast((i) => i.kind !== 'thinking');
   return last?.kind === 'note' && /^Error\b/.test(last.text);
 }
 
 // The newest item is a failed tool and the activity line still names it: Claude is looking at the failure.
 function toolFailedNow(t: TabState): boolean {
-  const last = t.items[t.items.length - 1];
+  const last = t.items.findLast((i) => i.kind !== 'thinking'); // thinking about the failure still counts
   return last?.kind === 'tool' && !!last.error && t.activity.startsWith(`${last.name}: `);
 }
 

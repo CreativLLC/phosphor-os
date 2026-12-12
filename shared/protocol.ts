@@ -29,12 +29,17 @@ export type Item =
   // who: the speaker's name: the Claude model ("Claude Sonnet 5.5") or a local model's label ("Qwen3.6 35B MoE").
   // at: when the reply came (ms since 1970). Old saved items have none.
   | { id: string; kind: 'claude'; text: string; who?: string; at?: number }
+  // The model's thinking before a reply or a step, folded in the chat (tap to read). text keeps only the newest
+  // THINK_KEEP characters (appendThinking); total counts every character; done once the thinking block ends.
+  | ThinkingItem
   // body: longer text shown when the line is expanded (full command, diff).
   | { id: string; kind: 'tool'; name: string; detail: string; body?: string; error?: boolean }
   | { id: string; kind: 'note'; text: string }
   | { id: string; kind: 'perm'; tool: string; title: string; detail: string; status: 'pending' | 'allowed' | 'denied' | 'cancelled' }
   | { id: string; kind: 'ask'; questions: AskQuestion[]; status: 'pending' | 'answered' | 'cancelled'; answers?: Record<string, string> }
   | ImageItem;
+
+export type ThinkingItem = { id: string; kind: 'thinking'; text: string; total: number; who?: string; done?: boolean };
 
 // A picture from the local image model (server/imagegen.ts). file: its name in the images folder, served at
 // /api/images/<file>; path: where it is on the PC. step/steps while painting; ms: time from start to the saved file.
@@ -130,6 +135,13 @@ export type TabMeta = {
 // own: a thread the user opened with + CHAT (not started by the lead).
 export type ProjectRef = { id: string; name: string; main: boolean; parent?: string; own?: boolean };
 // How the messages between a lead and its threads start (the chat labels them by this).
+// A long think (Qwen on high: 14K tokens) stays light to save and to send: only its newest part is kept.
+export const THINK_KEEP = 16_000;
+export const appendThinking = (text: string, delta: string): string => {
+  const all = text + delta;
+  return all.length > THINK_KEEP ? `…${all.slice(-THINK_KEEP)}` : all;
+};
+
 export const LEAD_PREFIX = '[From the project lead] ';
 export const REPORT_PREFIX = '[Thread report] ';
 

@@ -19,7 +19,7 @@ import { randomUUID } from 'node:crypto';
 import { appendFile, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { IMAGE_MODEL, VIDEO_MODEL, isGeminiModel, isHermesModel, isImageModel, LEAD_PREFIX, REPORT_PREFIX, type Agent, type ProjectRef, type AskQuestion, type Attachment, type Connector, type Effort, type ImageItem, type Item, type McpAction, type McpServer, type Mission, type Mode, type ModelsResponse, type PatchKey, type Resume, type ServerEvent, type SlashCommandInfo, type Stats, type TabState } from '../shared/protocol.ts';
+import { IMAGE_MODEL, VIDEO_MODEL, isGeminiModel, isHermesModel, isImageModel, appendThinking, LEAD_PREFIX, REPORT_PREFIX, type Agent, type ProjectRef, type AskQuestion, type Attachment, type Connector, type Effort, type ImageItem, type Item, type McpAction, type McpServer, type Mission, type Mode, type ModelsResponse, type PatchKey, type Resume, type ServerEvent, type SlashCommandInfo, type Stats, type TabState } from '../shared/protocol.ts';
 import { ttlFromUsage } from '../shared/cache.ts';
 import { clampEffort, decide, type RouteDecision } from '../shared/router.ts';
 import { DATA_DIR, geminiImage, imageModel, localChoice, localModel, videoModel } from './config.ts';
@@ -199,6 +199,7 @@ export class Tab {
   private run?: Run;
   private waiters = new Map<string, Waiter>();
   private textId?: string;
+  private thinkId?: string; // the thinking item being streamed: made at the first thinking words
   private textWho?: string; // the speaker of the message being streamed (speakerFor)
   // Messages you sent that Claude has not finished answering. Busy = any left, or Claude working on
   // its own (e.g. a background agent reported back). One reply ending doesn't mean all are done.
@@ -1128,9 +1129,25 @@ export class Tab {
         if (m.parent_tool_use_id) return;
         const ev = m.event;
         if (ev.type === 'message_start') {
+          this.endThinking();
           this.textId = undefined;
           this.textWho = speakerFor(ev.message.model);
           this.streamedMsgs.add(ev.message.id);
+        } else if (ev.type === 'content_block_start' && ev.content_block.type === 'thinking') {
+          this.endThinking();
+        } else if (ev.type === 'content_block_delta' && ev.delta.type === 'thinking_delta' && ev.delta.thinking) {
+          if (!this.thinkId) {
+            this.thinkId = randomUUID();
+            this.add({ id: this.thinkId, kind: 'thinking', text: '', total: 0, ...(this.textWho ? { who: this.textWho } : {}) });
+          }
+          const item = this.state.items.find((i) => i.id === this.thinkId);
+          if (item?.kind === 'thinking') {
+            item.text = appendThinking(item.text, ev.delta.thinking);
+            item.total += ev.delta.thinking.length;
+          }
+          this.emit({ t: 'delta', tab: this.id, id: this.thinkId, text: ev.delta.thinking });
+        } else if (ev.type === 'content_block_stop' || ev.type === 'message_stop') {
+          this.endThinking();
         } else if (ev.type === 'content_block_start' && ev.content_block.type === 'text') {
           this.textId = randomUUID();
           this.add({ id: this.textId, kind: 'claude', text: '', at: Date.now(), ...(this.textWho ? { who: this.textWho } : {}) });
@@ -1182,6 +1199,7 @@ export class Tab {
         return;
       }
       case 'result': {
+        this.endThinking(); // a stopped turn sends no block end
         const s = this.state.stats;
         s.turns++;
         s.lastTurnMs = s.turnStartedAt ? Date.now() - s.turnStartedAt : m.duration_ms;
@@ -1379,6 +1397,14 @@ export class Tab {
   private setMission(mission: Mission): void {
     this.state.mission = mission;
     this.patch('mission');
+  }
+
+  // The thinking block ended (or a new one starts): its line stops showing as live.
+  private endThinking(): void {
+    if (!this.thinkId) return;
+    const id = this.thinkId;
+    this.thinkId = undefined;
+    this.patchItem(id, { done: true });
   }
 
   private add(item: Item): void {

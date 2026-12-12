@@ -1195,3 +1195,83 @@ dialog.lf-view .lf-name {
   flex: 1 1 260px;
   color: var(--ph-bright);
 }
+
+/* Thinking: a quiet line like a tool step. [+] opens the words; live ones pulse and show their newest words. */
+.item.thinking {
+  margin: 0 0 4px;
+  color: var(--ph-dim);
+  font-size: var(--fs-sm);
+  line-height: 1.2;
+  text-shadow: none;
+}
+.item.thinking .line {
+  display: flex;
+  gap: 0.5em;
+  align-items: baseline;
+  width: 100%;
+  min-width: 0;
+  padding: 1px 4px 1px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.item.thinking .line::before {
+  content: '[+]';
+  flex: 0 0 3ch;
+  color: var(--ph);
+}
+.item.thinking.open .line::before {
+  content: '[-]';
+  color: var(--ph-bright);
+}
+.item.thinking .name {
+  flex: 0 0 auto;
+  color: var(--ph);
+  opacity: 0.85;
+  letter-spacing: 1px;
+}
+.item.thinking.live .name {
+  animation: think-pulse 1.4s ease-in-out infinite;
+}
+@keyframes think-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.item.thinking .detail {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-style: italic;
+}
+.item.thinking > pre.think {
+  margin: 2px 0 8px 3.5ch;
+  max-height: 40vh;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-sm);
+  color: var(--ph-dim);
+  border-left: 1px solid rgb(var(--ph-rgb) / 0.3);
+  padding-left: 8px;
+}
+@media (hover: hover) {
+  .item.thinking .line:hover {
+    background: rgb(var(--ph-rgb) / 0.1);
+  }
+}
+@media (pointer: coarse) {
+  .item.thinking .line {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .item.thinking.live .name {
+    animation: none;
+  }
+}

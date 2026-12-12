@@ -1,4 +1,4 @@
-import { IMAGE_MODEL, VIDEO_MODEL, isImageModel, LEAD_PREFIX, MODES, REPORT_PREFIX, type Attachment, type ImageItem, type Item, type Mode } from '../../shared/protocol.ts';
+import { IMAGE_MODEL, type ThinkingItem, VIDEO_MODEL, isImageModel, LEAD_PREFIX, MODES, REPORT_PREFIX, type Attachment, type ImageItem, type Item, type Mode } from '../../shared/protocol.ts';
 import { takeAttachments } from './attach.ts';
 import { runAppCommand } from './slash.ts';
 import { askUndo } from './undo.ts';
@@ -248,6 +248,8 @@ function scheduleMarkdown(id: string): void {
     const item = store.current()?.items.find((i) => i.id === id);
     const body = document.getElementById(domId(id))?.querySelector('.body');
     if (item?.kind === 'claude' && body) setMarkdown(body as HTMLElement, item.text);
+    const box = document.getElementById(domId(id));
+    if (item?.kind === 'thinking' && box) fillThinking(box, item);
     stick();
   }, STREAM_MS);
 }
@@ -277,6 +279,35 @@ function autoGrow(): void {
 }
 
 const domId = (id: string) => `item-${id}`;
+
+// ---- Thinking: one quiet line. Live: "THINKING... ~2.1K TOK" and its newest words; tap to read it all. ----
+
+const openThinks = new Set<string>(); // ids of open thinking lines, so a redraw keeps them open
+const kTok = (chars: number) => {
+  const t = Math.round(chars / 4); // about 4 characters a token
+  return t >= 1000 ? `${(t / 1000).toFixed(1)}K` : String(t);
+};
+
+function fillThinking(box: HTMLElement, item: ThinkingItem): void {
+  const open = openThinks.has(item.id);
+  box.classList.toggle('live', !item.done);
+  box.classList.toggle('open', open);
+  const line = box.querySelector(':scope > .line') as HTMLElement;
+  const tail = item.done || open ? '' : item.text.slice(-160).replace(/\s+/g, ' ').trim();
+  line.replaceChildren(
+    el('span', 'name', `${item.done ? 'THOUGHT' : 'THINKING...'} ~${kTok(item.total)} TOK`),
+    el('span', 'detail', tail ? ` ${tail}` : ''),
+  );
+  let pre = box.querySelector(':scope > pre') as HTMLElement | null;
+  if (!open) return void pre?.remove();
+  if (!pre) {
+    pre = el('pre', 'think');
+    box.append(pre);
+  }
+  const atEnd = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 30;
+  pre.textContent = item.text;
+  if (atEnd) pre.scrollTop = pre.scrollHeight;
+}
 
 function render(item: Item): HTMLElement {
   const box = el('div', `item ${item.kind}`);
@@ -312,6 +343,20 @@ function render(item: Item): HTMLElement {
         who.append(when);
       }
       box.append(who, body);
+      break;
+    }
+    case 'thinking': {
+      const line = el('button', 'line');
+      line.type = 'button';
+      line.title = 'Show what the model thought';
+      line.onclick = () => {
+        if (openThinks.has(item.id)) openThinks.delete(item.id);
+        else openThinks.add(item.id);
+        const now = store.current()?.items.find((i) => i.id === item.id);
+        if (now?.kind === 'thinking') fillThinking(box, now);
+      };
+      box.append(line);
+      fillThinking(box, item);
       break;
     }
     case 'tool': {

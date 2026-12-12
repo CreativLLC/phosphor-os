@@ -1,4 +1,4 @@
-import type { ClientEvent, ServerEvent } from '../../shared/protocol.ts';
+import { appendThinking, type ClientEvent, type ServerEvent } from '../../shared/protocol.ts';
 import { store } from './store.ts';
 import { toast } from './ui.ts';
 
@@ -156,8 +156,11 @@ export function apply(ev: ServerEvent): void {
     }
     case 'delta': {
       const item = store.tabs.get(ev.tab)?.items.find((x) => x.id === ev.id);
-      if (item?.kind !== 'claude') return;
-      item.text += ev.text;
+      if (item?.kind === 'claude') item.text += ev.text;
+      else if (item?.kind === 'thinking') {
+        item.text = appendThinking(item.text, ev.text);
+        item.total += ev.text.length;
+      } else return;
       store.emit({ kind: 'delta', tab: ev.tab, id: ev.id, text: ev.text });
       return;
     }
