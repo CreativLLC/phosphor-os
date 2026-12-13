@@ -19,13 +19,14 @@ import { randomUUID } from 'node:crypto';
 import { appendFile, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { IMAGE_MODEL, VIDEO_MODEL, isGeminiModel, isHermesModel, isImageModel, appendThinking, LEAD_PREFIX, REPORT_PREFIX, type Agent, type ProjectRef, type AskQuestion, type Attachment, type Connector, type Effort, type ImageItem, type Item, type McpAction, type McpServer, type Mission, type Mode, type ModelsResponse, type PatchKey, type Resume, type ServerEvent, type SlashCommandInfo, type Stats, type TabState } from '../shared/protocol.ts';
+import { IMAGE_MODEL, VIDEO_MODEL, isGeminiModel, isGptModel, isHermesModel, isImageModel, appendThinking, LEAD_PREFIX, REPORT_PREFIX, type Agent, type ProjectRef, type AskQuestion, type Attachment, type Connector, type Effort, type ImageItem, type Item, type McpAction, type McpServer, type Mission, type Mode, type ModelsResponse, type PatchKey, type Resume, type ServerEvent, type SlashCommandInfo, type Stats, type TabState } from '../shared/protocol.ts';
 import { ttlFromUsage } from '../shared/cache.ts';
 import { clampEffort, decide, type RouteDecision } from '../shared/router.ts';
 import { DATA_DIR, geminiImage, imageModel, localChoice, localModel, videoModel } from './config.ts';
 import { askLocalTool, DELEGATE_HELP, DELEGATE_TOOLS, ledger, routerOn, threadModel, threadWorkers, WORKER_HELP, type ThreadModel } from './delegate.ts';
 import { GeminiPainter } from './geminiimage.ts';
 import { fitEffort, GEMINI_MCP, GeminiChat, geminiGuards, noBypass } from './geminitab.ts';
+import { fitGptEffort, GPT_MCP, GptChat, gptGuards, noGptBypass } from './gpttab.ts';
 import { HERMES_MCP, HermesChat } from './hermestab.ts';
 import { painter, videoEngines, type PaintJob, type Painter, type VideoEngine, type VideoJob } from './imagegen.ts';
 import { editSize, imageSize, parseImageOptions, STEPS } from './imageopts.ts';
@@ -92,7 +93,8 @@ const RESUME_RETRY_MS = 30 * 60_000; // reset time unknown: try again this much 
 type Waiter = { resolve: (r: PermissionResult) => void; input: Record<string, unknown>; title: string };
 
 // gemini: the agy conversation of a Gemini chat (server/geminitab.ts). hermes: the Hermes session of a Hermes chat.
-export type TabInit = { id?: string; cwd: string; title?: string; sessionId?: string; createdAt?: number; mode?: Mode; model?: string; effort?: Effort; auto?: boolean; agents?: Agent[]; resume?: Resume | null; images?: SavedImage[]; project?: ProjectRef; gemini?: string; hermes?: string };
+// gpt: the Codex thread of a GPT chat (server/gpttab.ts).
+export type TabInit = { id?: string; cwd: string; title?: string; sessionId?: string; createdAt?: number; mode?: Mode; model?: string; effort?: Effort; auto?: boolean; agents?: Agent[]; resume?: Resume | null; images?: SavedImage[]; project?: ProjectRef; gemini?: string; hermes?: string; gpt?: string };
 
 // A project's folder (its shared memory file), outside the workspace: no sync clutter, and every chat may edit it.
 export const projectDir = (id: string) => join(DATA_DIR, 'projects', id);
@@ -227,6 +229,7 @@ export class Tab {
   private paintNote: string[] = []; // pictures made since Claude last heard: told with the next message to Claude
   private geminiChat?: GeminiChat; // a Gemini chat: its messages go to agy instead of Claude (server/geminitab.ts)
   private hermesChat?: HermesChat; // a Hermes chat: its messages go to Hermes Agent (server/hermestab.ts)
+  private gptChat?: GptChat; // a GPT chat: its messages go to Codex (server/gpttab.ts)
 
   constructor(private emit: (ev: ServerEvent) => void, init: TabInit) {
     this.autoTitle = !init.title || init.title === 'New chat';
@@ -258,11 +261,42 @@ export class Tab {
     this.auto = init.auto ?? false;
     if (isGeminiModel(init.model) || init.gemini) this.useGemini(init.gemini);
     else if (isHermesModel(init.model) || init.hermes) this.useHermes(init.hermes);
+    else if (isGptModel(init.model) || init.gpt) this.useGpt(init.gpt);
   }
 
   // The chat with another agent than Claude, if this is one.
-  private get side(): GeminiChat | HermesChat | undefined {
-    return this.geminiChat ?? this.hermesChat;
+  private get side(): GeminiChat | HermesChat | GptChat | undefined {
+    return this.geminiChat ?? this.hermesChat ?? this.gptChat;
+  }
+
+  // More words for a reply or a thinking line of another agent's chat.
+  private sideDelta(id: string, text: string): void {
+    const item = this.state.items.find((i) => i.id === id);
+    if (item?.kind === 'claude') item.text += text;
+    else if (item?.kind === 'thinking') {
+      item.text = appendThinking(item.text, text);
+      item.total += text.length;
+    }
+    this.emit({ t: 'delta', tab: this.id, id, text });
+  }
+
+  // An OK card for another agent's request (Hermes, GPT): true = allowed. The signal withdraws it.
+  private askCard(tool: string, title: string, detail: string, signal: AbortSignal): Promise<boolean> {
+    return new Promise<boolean>((done) => {
+      const id = randomUUID();
+      this.waiters.set(id, { resolve: (r) => done(r.behavior === 'allow'), input: {}, title });
+      const cancel = () => {
+        if (!this.waiters.delete(id)) return;
+        this.patchItem(id, { status: 'cancelled' });
+        this.updateAttention();
+        done(false);
+      };
+      if (signal.aborted) return cancel();
+      signal.addEventListener('abort', cancel);
+      this.add({ id, kind: 'perm', tool, title, detail, status: 'pending' });
+      this.setActivity(`Waiting for your OK: ${title}`);
+      this.updateAttention();
+    });
   }
 
   // The tab becomes a Gemini chat. Its info says so (the page hides what only Claude has), and BYPASS turns into AUTO.
@@ -273,11 +307,7 @@ export class Tab {
         settings: () => ({ model: this.pendingModel, mode: this.pendingMode ?? this.state.info.permissionMode, effort: this.pendingEffort }),
         add: (item) => this.add(item),
         update: (id, fields) => this.patchItem(id, fields),
-        delta: (id, text) => {
-          const item = this.state.items.find((i) => i.id === id);
-          if (item?.kind === 'claude') item.text += text;
-          this.emit({ t: 'delta', tab: this.id, id, text });
-        },
+        delta: (id, text) => this.sideDelta(id, text),
         busy: (on) => this.setBusy(on),
         activity: (text) => this.setActivity(text),
         patch: (key) => this.patch(key),
@@ -297,56 +327,59 @@ export class Tab {
         settings: () => ({ model: this.pendingModel, mode: this.pendingMode ?? this.state.info.permissionMode }),
         add: (item) => this.add(item),
         update: (id, fields) => this.patchItem(id, fields),
-        delta: (id, text) => {
-          const item = this.state.items.find((i) => i.id === id);
-          if (item?.kind === 'claude') item.text += text;
-          this.emit({ t: 'delta', tab: this.id, id, text });
-        },
+        delta: (id, text) => this.sideDelta(id, text),
         busy: (on) => this.setBusy(on),
         activity: (text) => this.setActivity(text),
         patch: (key) => this.patch(key),
         persist: () => this.onPersist?.(),
-        ask: (tool, title, detail, signal) =>
-          new Promise<boolean>((done) => {
-            const id = randomUUID();
-            this.waiters.set(id, { resolve: (r) => done(r.behavior === 'allow'), input: {}, title });
-            const cancel = () => {
-              if (!this.waiters.delete(id)) return;
-              this.patchItem(id, { status: 'cancelled' });
-              this.updateAttention();
-              done(false);
-            };
-            if (signal.aborted) return cancel();
-            signal.addEventListener('abort', cancel);
-            this.add({ id, kind: 'perm', tool, title, detail, status: 'pending' });
-            this.setActivity(`Waiting for your OK: ${title}`);
-            this.updateAttention();
-          }),
+        ask: (tool, title, detail, signal) => this.askCard(tool, title, detail, signal),
       },
       session,
     );
     this.state.info.agent = 'hermes';
   }
 
-  // A chat stays with the one it started with: Claude Code, agy and Hermes each keep their own conversation, and none
+  // The tab becomes a GPT chat. Codex's OK requests show as the same cards as Claude's; BYPASS only when picked.
+  private useGpt(thread?: string): void {
+    this.gptChat = new GptChat(
+      {
+        state: this.state,
+        settings: () => ({ model: this.pendingModel, mode: this.pendingMode ?? this.state.info.permissionMode, effort: this.pendingEffort }),
+        add: (item) => this.add(item),
+        update: (id, fields) => this.patchItem(id, fields),
+        delta: (id, text) => this.sideDelta(id, text),
+        busy: (on) => this.setBusy(on),
+        activity: (text) => this.setActivity(text),
+        patch: (key) => this.patch(key),
+        persist: () => this.onPersist?.(),
+        ask: (tool, title, detail, signal) => this.askCard(tool, title, detail, signal),
+      },
+      thread,
+    );
+    this.state.info.agent = 'gpt';
+    if ((this.pendingMode ?? this.state.info.permissionMode) === 'bypassPermissions') this.pendingMode = this.state.info.permissionMode = 'auto';
+  }
+
+  // A chat stays with the one it started with: Claude Code, agy, Hermes and Codex each keep their own conversation, and none
   // can continue another's. Picture models work in all; a tab with nothing sent yet switches freely. true = refused.
   private switchRefused(model: string | null): boolean {
-    const to = model && isGeminiModel(model) ? 'gemini' : model && isHermesModel(model) ? 'hermes' : undefined;
+    const to = model && isGeminiModel(model) ? 'gemini' : model && isHermesModel(model) ? 'hermes' : model && isGptModel(model) ? 'gpt' : undefined;
     const from = this.state.info.agent;
     if ((model && isImageModel(model)) || to === from) return false;
     const started = this.side ? !!this.side.conversation : this.state.items.some((i) => i.kind === 'user' && !i.paint);
     if (started) {
-      const name = (a?: string) => (a === 'gemini' ? 'Gemini' : a === 'hermes' ? 'Hermes' : 'Claude');
+      const name = (a?: string) => (a === 'gemini' ? 'Gemini' : a === 'hermes' ? 'Hermes' : a === 'gpt' ? 'GPT' : 'Claude');
       this.note(`This chat is with ${name(from)}, and ${name(to)} cannot continue it. Press + for a new chat${to ? `, then pick a ${name(to)} model there` : ` with ${name(to)}`}.`);
       this.patch('info'); // the picker goes back
       return true;
     }
     this.side?.close();
-    this.geminiChat = this.hermesChat = undefined;
+    this.geminiChat = this.hermesChat = this.gptChat = undefined;
     delete this.state.info.agent;
     if (to) this.close(true); // a Claude process the "/" menu or MCP screen started
     if (to === 'gemini') this.useGemini();
     else if (to === 'hermes') this.useHermes();
+    else if (to === 'gpt') this.useGpt();
     return false;
   }
 
@@ -357,9 +390,12 @@ export class Tab {
   get hermesId(): string | undefined {
     return this.hermesChat?.conversation;
   }
-  // How HISTORY and the closed-chat list name a chat with another agent ("gemini:<id>", "hermes:<id>").
+  get gptId(): string | undefined {
+    return this.gptChat?.conversation;
+  }
+  // How HISTORY and the closed-chat list name a chat with another agent ("gemini:<id>", "hermes:<id>", "gpt:<id>").
   get sideKey(): string | undefined {
-    return this.geminiId ? `gemini:${this.geminiId}` : this.hermesId ? `hermes:${this.hermesId}` : undefined;
+    return this.geminiId ? `gemini:${this.geminiId}` : this.hermesId ? `hermes:${this.hermesId}` : this.gptId ? `gpt:${this.gptId}` : undefined;
   }
 
   get id(): string {
@@ -471,8 +507,8 @@ export class Tab {
       this.state.info = {
         ...this.state.info,
         model: this.state.info.model || model,
-        permissionMode: this.state.info.permissionMode || this.pendingMode || (this.side && mode === 'bypassPermissions' ? 'auto' : mode), // a Gemini or Hermes chat starts in BYPASS only when picked
-        effort: this.state.info.effort || this.pendingEffort || (this.side ? '' : effort), // Claude's default level is not Gemini's or Hermes's
+        permissionMode: this.state.info.permissionMode || this.pendingMode || (this.side && mode === 'bypassPermissions' ? 'auto' : mode), // a Gemini, Hermes or GPT chat starts in BYPASS only when picked
+        effort: this.state.info.effort || this.pendingEffort || (this.side ? '' : effort), // Claude's default level is not the other agents'
       };
       this.patch('info');
     } catch {
@@ -752,10 +788,11 @@ export class Tab {
   }
 
   async setMode(mode: Mode): Promise<void> {
-    if (this.geminiChat && mode === 'bypassPermissions') {
-      const why = await geminiGuards(this.state.info.cwd); // BYPASS for Gemini only under the command guards
+    if ((this.geminiChat || this.gptChat) && mode === 'bypassPermissions') {
+      // BYPASS for Gemini and GPT only under the command guards
+      const why = this.gptChat ? gptGuards() : await geminiGuards(this.state.info.cwd);
       if (why) {
-        this.note(noBypass(why));
+        this.note(this.gptChat ? noGptBypass(why) : noBypass(why));
         mode = 'auto';
       }
     }
@@ -801,8 +838,8 @@ export class Tab {
   // The owner picking a model leaves AUTO; the router's own switches (byRouter) do not.
   async setModel(model: string, byRouter = false): Promise<void> {
     if (this.switchRefused(model)) return;
-    if (isGeminiModel(model)) {
-      this.pendingEffort = fitEffort(model, this.pendingEffort); // Gemini has fewer levels
+    if (isGeminiModel(model) || isGptModel(model)) {
+      this.pendingEffort = (isGptModel(model) ? fitGptEffort : fitEffort)(model, this.pendingEffort); // Gemini and GPT have their own levels
       this.state.info.effort = this.pendingEffort ?? '';
     }
     if (!byRouter) this.auto = false;
@@ -842,7 +879,7 @@ export class Tab {
   // MCP servers this chat can use, for the MCP screen. Starts Claude's process if needed (nothing is sent).
   // Only safe fields go to the page: a server's config can hold keys.
   async mcpServers(): Promise<McpServer[]> {
-    if (this.side) throw new Error(this.hermesChat ? HERMES_MCP : GEMINI_MCP);
+    if (this.side) throw new Error(this.hermesChat ? HERMES_MCP : this.gptChat ? GPT_MCP : GEMINI_MCP);
     if (!this.q) this.start();
     const list = await this.q!.mcpServerStatus();
     return list
@@ -870,7 +907,7 @@ export class Tab {
   // RECONNECT, or ON/OFF. Claude Code saves ON/OFF for this folder, like /mcp in the terminal.
   // Returns an error to show, if any.
   async mcpAction(name: string, action: McpAction): Promise<string | undefined> {
-    if (this.side) return this.hermesChat ? HERMES_MCP : GEMINI_MCP;
+    if (this.side) return this.hermesChat ? HERMES_MCP : this.gptChat ? GPT_MCP : GEMINI_MCP;
     if (!this.q) this.start();
     try {
       if (action === 'reconnect') await this.q!.reconnectMcpServer(name);
@@ -885,7 +922,7 @@ export class Tab {
 
   // Slash commands Claude Code runs in this chat (built-in, skills, plugins, custom), for the "/" menu.
   async commands(): Promise<SlashCommandInfo[]> {
-    if (this.side) return []; // agy and Hermes: no command list to ask; their slash commands still work when typed
+    if (this.side) return []; // agy, Hermes and Codex: no command list to ask; their slash commands still work when typed
     if (!this.q) this.start();
     const seen = new Set<string>();
     const out: SlashCommandInfo[] = [];

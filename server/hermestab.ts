@@ -60,7 +60,8 @@ export function problem(text: string): string {
 
 type Rpc = { id?: number | string; method?: string; params?: Record<string, any>; result?: any; error?: { code?: number; message?: string; data?: unknown } };
 
-class Acp {
+// JSON-RPC over a child's stdin/stdout, one message per line. Also used by GPT chats (server/gpttab.ts, Codex's app-server).
+export class Acp {
   private next = 1;
   private waiting = new Map<number, { ok: (v: any) => void; no: (e: Error) => void }>();
   stderr = '';
@@ -70,6 +71,7 @@ class Acp {
     readonly child: ChildProcess,
     private onNote: (method: string, params: Record<string, any>) => void,
     private onRequest: (method: string, params: Record<string, any>) => Promise<unknown>,
+    private name = 'Hermes',
   ) {
     child.stderr!.on('data', (d) => (this.stderr = (this.stderr + d).slice(-8000)));
     child.stdin!.on('error', () => {});
@@ -80,7 +82,7 @@ class Acp {
       this.waiting.clear();
     };
     child.on('error', (e) => gone(e.message));
-    child.on('close', (code) => gone(this.lastError() || `Hermes ended with code ${code}`));
+    child.on('close', (code) => gone(this.lastError() || `${this.name} ended with code ${code}`));
   }
 
   lastError(): string {
@@ -89,7 +91,7 @@ class Acp {
   }
 
   call(method: string, params: Record<string, unknown>): Promise<any> {
-    if (this.exited) return Promise.reject(new Error(this.lastError() || 'Hermes is not running'));
+    if (this.exited) return Promise.reject(new Error(this.lastError() || `${this.name} is not running`));
     const id = this.next++;
     return new Promise((ok, no) => {
       this.waiting.set(id, { ok, no });
@@ -110,7 +112,7 @@ class Acp {
     try {
       m = JSON.parse(l);
     } catch {
-      return; // not JSON-RPC: Hermes logs to stderr, so nothing should land here
+      return; // not JSON-RPC: both log to stderr, so nothing should land here
     }
     if (m.method && m.id !== undefined) {
       const id = m.id;

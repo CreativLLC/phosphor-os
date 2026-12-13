@@ -3,9 +3,9 @@
 
 // effort: thinking level (Claude Code "effort"); '' = the model's default.
 // auto: the tab is on AUTO, so a router picks model and effort for each message (model/effort show its last pick).
-// agent: who the chat is with when it is not Claude: 'gemini' (server/geminitab.ts) or 'hermes' (server/hermestab.ts).
-// The page hides what only Claude has.
-export type ChatAgent = 'gemini' | 'hermes';
+// agent: who the chat is with when it is not Claude: 'gemini' (server/geminitab.ts), 'hermes' (server/hermestab.ts) or
+// 'gpt' (server/gpttab.ts). The page hides what only Claude has.
+export type ChatAgent = 'gemini' | 'hermes' | 'gpt';
 export type Info = { cwd: string; model: string; permissionMode: string; effort: string; auto?: boolean; agent?: ChatAgent };
 
 // A file the user attached. 'image' = Claude also sees it inline.
@@ -218,7 +218,7 @@ export type ClientEvent =
 // POST /api/upload?name=<file name> (raw bytes) -> Attachment. GET /api/upload/<id> -> the image (images only).
 
 // GET /api/history. A Gemini chat (agent 'gemini') has sessionId "gemini:<its agy conversation>", a Hermes chat
-// "hermes:<its Hermes session>".
+// "hermes:<its Hermes session>", a GPT chat "gpt:<its Codex thread>".
 export type HistoryEntry = { sessionId: string; title: string; cwd: string; lastModified: number; openTab?: string; agent?: ChatAgent };
 export type HistoryResponse = { sessions: HistoryEntry[] };
 
@@ -264,6 +264,9 @@ export const isImageModel = (v?: string): boolean => v === IMAGE_MODEL || !!v?.s
 export const isGeminiModel = (v?: string): boolean => !!v?.startsWith('gemini:');
 // Hermes chat models are "hermes:<local model>": the tab talks to Hermes Agent (server/hermestab.ts) on that model.
 export const isHermesModel = (v?: string): boolean => !!v?.startsWith('hermes:');
+// GPT chat models are "gpt:<Codex model slug>", e.g. "gpt:gpt-6.3-astra": the tab talks to GPT through OpenAI's Codex
+// CLI (server/gpttab.ts).
+export const isGptModel = (v?: string): boolean => !!v?.startsWith('gpt:');
 export type ModelChoice = { value: string; label: string; description: string; resolved?: string; efforts: Effort[] };
 export type ModelsResponse = { models: ModelChoice[] };
 

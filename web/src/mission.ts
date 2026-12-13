@@ -430,10 +430,10 @@ export function mountMission(root: HTMLElement): void {
       ctx.row.classList.remove('hot');
     }
     ctxSub.hidden = !ctxSub.textContent;
-    // A Gemini or Hermes chat (server/geminitab.ts, hermestab.ts) has no context count, COMPRESS or task list.
+    // A Gemini, Hermes or GPT chat (server/geminitab.ts, hermestab.ts, gpttab.ts) has no context count, COMPRESS or task list.
     const agent = tab.info.agent;
     ctx.row.hidden = ctxMore.hidden = !!agent;
-    emptyWho.textContent = agent ? `${agent === 'gemini' ? 'Gemini' : 'Hermes'} chats have no task list.` : 'Claude fills this in on bigger tasks.';
+    emptyWho.textContent = agent ? `${agent === 'gemini' ? 'Gemini' : agent === 'gpt' ? 'GPT' : 'Hermes'} chats have no task list.` : 'Claude fills this in on bigger tasks.';
 
     const running = tab.agents.filter((a) => a.status === 'running').length;
     const total = tab.agents.length;

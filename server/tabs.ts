@@ -6,6 +6,7 @@ import { EFFORTS, IMAGE_MODEL, VIDEO_MODEL, LEAD_PREFIX, isImageModel, LOCAL_MOD
 import { DATA_DIR, config, geminiImage, imageModel, localChoice, localModel, videoModel } from './config.ts';
 import type { ThreadModel } from './delegate.ts';
 import { chatText, geminiModels, savedGeminiChats } from './geminitab.ts';
+import { gptModels, gptText, savedGptChats } from './gpttab.ts';
 import { hermesModels, hermesText, savedHermesChats } from './hermestab.ts';
 import { listFiles } from './projectfiles.ts';
 import { cleanDefaults, joinRef, ProjectBook } from './projects.ts';
@@ -186,7 +187,8 @@ export class Tabs {
   async open(sessionId: string, cwd: string, title: string, req?: string): Promise<void> {
     const gemini = sessionId.startsWith('gemini:') ? sessionId.slice('gemini:'.length) : undefined; // a Gemini chat
     const hermes = sessionId.startsWith('hermes:') ? sessionId.slice('hermes:'.length) : undefined; // a Hermes chat
-    const existing = [...this.tabs.values()].find((t) => (gemini || hermes ? t.sideKey === sessionId : t.state.meta.sessionId === sessionId));
+    const gpt = sessionId.startsWith('gpt:') ? sessionId.slice('gpt:'.length) : undefined; // a GPT chat
+    const existing = [...this.tabs.values()].find((t) => (gemini || hermes || gpt ? t.sideKey === sessionId : t.state.meta.sessionId === sessionId));
     if (existing) {
       this.emit({ t: 'tab', tab: existing.state, req });
       return;
@@ -202,7 +204,7 @@ export class Tabs {
     const kept = back?.chat.settings;
     const own = kept && cleanDefaults(kept); // project.json can be edited by hand: known values only
     const settings = kept && own && (own.model || kept.auto) && !modelGone(own.model) ? { ...own, auto: kept.auto === true } : project ? this.startWith(project.id) : {};
-    const tab = this.make({ cwd: config.cwd, title: title.slice(0, 60) || 'Old chat', ...(gemini ? { gemini } : hermes ? { hermes } : { sessionId, auto: true, ...settings }), ...(project ? { project } : {}) });
+    const tab = this.make({ cwd: config.cwd, title: title.slice(0, 60) || 'Old chat', ...(gemini ? { gemini } : hermes ? { hermes } : gpt ? { gpt } : { sessionId, auto: true, ...settings }), ...(project ? { project } : {}) });
     try {
       await tab.loadHistory();
     } catch (e) {
@@ -362,7 +364,8 @@ export class Tabs {
           };
         }),
     );
-    // Gemini chats (server/geminitab.ts) are this app's own: always listed, newest first among the others.
+    // Gemini, Hermes and GPT chats (server/geminitab.ts, hermestab.ts, gpttab.ts) are this app's own: always listed,
+    // newest first among the others.
     const gemini = savedGeminiChats().map((c) => {
       const tab = [...this.tabs.values()].find((t) => t.geminiId === c.conversation);
       return { sessionId: `gemini:${c.conversation}`, title: tab?.state.meta.title ?? c.title, cwd: c.cwd, lastModified: c.updatedAt, openTab: tab?.id, agent: 'gemini' as const, text: chatText(c) };
@@ -371,7 +374,11 @@ export class Tabs {
       const tab = [...this.tabs.values()].find((t) => t.hermesId === c.session);
       return { sessionId: `hermes:${c.session}`, title: tab?.state.meta.title ?? c.title, cwd: c.cwd, lastModified: c.updatedAt, openTab: tab?.id, agent: 'hermes' as const, text: hermesText(c) };
     });
-    return [...rows.filter((r) => r !== null), ...gemini, ...hermes].sort((a, b) => b.lastModified - a.lastModified);
+    const gpt = savedGptChats().map((c) => {
+      const tab = [...this.tabs.values()].find((t) => t.gptId === c.thread);
+      return { sessionId: `gpt:${c.thread}`, title: tab?.state.meta.title ?? c.title, cwd: c.cwd, lastModified: c.updatedAt, openTab: tab?.id, agent: 'gpt' as const, text: gptText(c) };
+    });
+    return [...rows.filter((r) => r !== null), ...gemini, ...hermes, ...gpt].sort((a, b) => b.lastModified - a.lastModified);
   }
 
   // Models this account can use. Asked once from a short-lived Claude process (no prompt is sent).
@@ -396,6 +403,7 @@ export class Tabs {
             efforts: m.supportsEffort === false ? [] : (m.supportedEffortLevels ?? [...EFFORTS]),
           })), ...(localModel?.models ?? []).map((m) => ({ value: m.value, label: m.label, description: 'Runs on this PC, no plan limits.', efforts: ['low', 'high', 'xhigh'] as Effort[] })),
             ...(await gemini),
+            ...gptModels(), // GPT chats through Codex (server/gpttab.ts)
             ...hermesModels(), // Hermes chats (server/hermestab.ts) on the router's local models
             ...(imageModel ? [{ value: IMAGE_MODEL, label: imageModel.label, description: 'Makes pictures on this PC. Your message is the picture\'s description.', efforts: [] as Effort[] }] : []),
             ...(videoModel ? [{ value: VIDEO_MODEL, label: videoModel.label, description: 'Makes short clips on this PC. Your message is the clip\'s description; attach a photo to bring it to life, or a clip to change it.', efforts: [] as Effort[] }] : []),
@@ -455,6 +463,7 @@ export class Tabs {
       project: t.project,
       gemini: t.geminiId,
       hermes: t.hermesId,
+      gpt: t.gptId,
     }));
     writeFileSync(TABS_FILE, JSON.stringify(data, null, 2));
   }

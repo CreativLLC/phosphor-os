@@ -343,8 +343,8 @@ type Plan = { cmd: string[]; spec: BoxSpec; stdin: string; parse: Parse; roots: 
 // org), as Claude Code and Gemini chats do (docs/GEMINI-GUARDS.md). They are read from Claude Code's settings (managed,
 // then user) at the start of each run, and the hook scripts they name are shown to the box, read-only. No such hooks
 // (another user's PC): the run goes without, and the server log says so.
-type HookGroup = { matcher?: string; hooks?: { type?: string; command?: string; timeout?: number }[] };
-function ownerHooks(): HookGroup[] {
+export type HookGroup = { matcher?: string; hooks?: { type?: string; command?: string; timeout?: number }[] };
+export function ownerHooks(): HookGroup[] {
   const claudeDir = process.env.CLAUDE_CONFIG_DIR || join(HOME, '.claude');
   return ['/etc/claude-code/managed-settings.json', join(claudeDir, 'settings.json')].flatMap((f) => readJson<{ hooks?: { PreToolUse?: HookGroup[] } }>(f)?.hooks?.PreToolUse ?? []);
 }
@@ -390,7 +390,8 @@ export function labBridge(home: string, app: LabApp): Bridge | null {
 }
 
 // The hook group as a TOML value for Codex's `-c hooks.PreToolUse=...` (a JSON string is a valid TOML string here).
-const codexHooks = (g: HookGroup) => `[{matcher=${JSON.stringify(g.matcher)},hooks=[${(g.hooks ?? []).map((h) => `{type="command",command=${JSON.stringify(h.command)},timeout=${h.timeout}}`).join(',')}]}]`;
+// Also used by GPT chats (server/gpttab.ts).
+export const codexHooks = (g: HookGroup) => `[{matcher=${JSON.stringify(g.matcher)},hooks=[${(g.hooks ?? []).map((h) => `{type="command",command=${JSON.stringify(h.command)},timeout=${h.timeout}}`).join(',')}]}]`;
 
 async function plan(app: LabApp, model: string, prompt: string, home: string, asked: string): Promise<Plan> {
   const b = await findBin(APPS[app].bin);

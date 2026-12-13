@@ -77,6 +77,7 @@ Amber (or green, or LCARS) phosphor on black. Powered by [Claude Code](https://c
 - Local models (optional, bring your own): Qwen and Gemma through llama.cpp, from the same model picker
 - Router (with a local model): Claude hands big reads and routine jobs to the local model, which reads the files so Claude does not, and a project lead can run threads on it or on a cheaper Claude; the ROUTER card shows the tokens kept off Claude
 - Gemini chat (optional, Google AI Pro or Ultra): pick a Gemini model in a new chat and talk to Gemini in that chat's folder
+- GPT chat (optional, a ChatGPT plan): pick GPT-6.3 Astra in a new chat and talk to GPT through OpenAI's Codex CLI
 - Phone access over Tailscale, private to your own devices
 
 **The Omarchy add-on pack** (`os/`, the desktop flavor only)
@@ -220,6 +221,7 @@ Talk into any app on the PC, free and with no word limit: the speech engine runs
 - Local video generator (short clips from words, a photo, or a clip to change; needs the image generator): [docs/VIDEO-MODEL.md](docs/VIDEO-MODEL.md)
 - Gemini pictures with a Google AI Pro or Ultra account (no API key, no GPU): [docs/IMAGE-MODEL.md](docs/IMAGE-MODEL.md#gemini-pictures-cloud-optional)
 - Gemini chat with the same account: install Google's Antigravity CLI and sign in once as for Gemini pictures, restart the server, then in a new chat pick GEMINI 4 ARGON or GEMINI 3.8 FLASH. Gemini cannot stop to ask, so the mode picker decides what it may do: ASK FIRST reads and answers, PLAN ONLY writes a plan, AUTO-EDIT may change files in the chat's folder, AUTO also runs commands in agy's sandbox, BYPASS runs anything. AUTO and BYPASS run commands only after `node scripts/agy-guards.mjs install`, which makes agy run your Claude Code PreToolUse hooks (such as a block on production writes) on every Gemini step: [docs/GEMINI-GUARDS.md](docs/GEMINI-GUARDS.md). Type `/quota` in a Gemini chat to see your Gemini limits. Details: PLAN.md, "Gemini chat".
+- GPT chat with a ChatGPT plan: install OpenAI's Codex CLI, run `codex login` once, restart the server, then in a new chat pick GPT-6.3 ASTRA (`PHOSPHOR_GPT_MODELS` picks others). GPT asks in the chat before commands and file changes, like Claude; your Claude Code PreToolUse hooks guard every GPT step, and BYPASS is offered only when there are such hooks. Details: PLAN.md, "GPT chat".
 - Hermes Agent chat on your local models (browser, commands, files, under Claude Code's hooks): [docs/HERMES.md](docs/HERMES.md)
 - Settings (`PHOSPHOR_*`) are listed in `.env.example`
 
