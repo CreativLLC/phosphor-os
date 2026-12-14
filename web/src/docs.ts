@@ -1701,8 +1701,11 @@ const TEMPLATES: Template[] = [
 ];
 
 // The folder new things go in: the picked folder, else the picked or open file's folder, else the top.
+// Where NEW DOCUMENT and NEW FOLDER go: the selected folder, or the folder of the selected or open doc. A file from
+// OPEN FILES ('ext:<id>/name') is outside the docs folder and has no folder to add to: skip it (its 'ext:<id>'
+// was taken as a folder, and every new name was refused for the ':').
 function targetFolder(): string {
-  const p = selected ?? doc?.path ?? '';
+  const p = [selected, doc?.path].find((x) => x && !isExt(x)) ?? '';
   if (!p) return '';
   const d = findEntry(p);
   if (d?.kind === 'dir') return p;
