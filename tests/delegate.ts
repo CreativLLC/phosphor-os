@@ -177,6 +177,26 @@ const no = async () => false;
   check('a model on its own server loading or answering (relay): BUSY', !loading.ok && loading.why === 'BUSY' && /loading or answering/.test(loading.text), JSON.stringify(loading));
 }
 
+// DeepSeek on Maya: its /health has no loaded key, only unloaded. Chat only (PHOSPHOR_LOCAL_CHAT_ONLY): BUSY while it
+// holds the card, never pushed out for a job; unloaded: the picker default as usual.
+{
+  const MAYA = 'http://maya.test';
+  const two = { ...setup, models: [...setup.models, { value: 'local:ds', name: 'ds', label: 'DeepSeek (local)' }], urls: { ...setup.urls, ds: MAYA }, chatOnly: ['ds'] };
+  const maya = (unloaded: boolean) => (async (input: URL | string) => {
+    const u = new URL(String(input));
+    if (u.origin === MAYA && u.pathname === '/health') return json({ status: 'ok', unloaded });
+    if (u.origin === OWN && u.pathname === '/health') return json({ loaded: false });
+    if (u.pathname === '/v1/models') return json({ data: [] });
+    throw new Error(`unexpected ${u}`);
+  }) as typeof fetch;
+  const held = await pickLocal(two, maya(false), no);
+  check('chat-only DeepSeek holds the GPU: BUSY, named', !held.ok && held.why === 'BUSY' && /DeepSeek has the GPU \(chat only\)/.test(held.text), JSON.stringify(held));
+  const free = await pickLocal(two, maya(true), no);
+  check('DeepSeek unloaded: the picker default', free.ok && free.name === 'strata-big', JSON.stringify(free));
+  const notChatOnly = await pickLocal({ ...two, chatOnly: [] }, maya(false), no);
+  check('DeepSeek loaded, not chat only: the job runs on it', notChatOnly.ok && notChatOnly.name === 'ds', JSON.stringify(notChatOnly));
+}
+
 // ---------------------------------------------------------------- the stream
 const sse = (events: object[], split = 0) => {
   const text = events.map((e) => `event: ${(e as { type: string }).type}\ndata: ${JSON.stringify(e)}\n\n`).join('');

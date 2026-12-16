@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
 import { CLEANUP_STYLES, CleanupError, messagesText, runCleanup, type Ask, type CleanupModel, type CleanupModels, type CleanupResponse, type CleanupStyle } from '../shared/cleanup.ts';
 import { localModel } from './config.ts';
+import { holdsGpu, type OwnHealth } from './localrelay.ts';
 
 // CLEAN UP (POST /api/voice/cleanup): messy dictated text in, clean text out. The pure parts (instructions, the check
 // on an answer, the order of the models) are in shared/cleanup.ts. Here: the two models and the route.
@@ -33,11 +34,11 @@ async function inMemory(m: Local, name: string, f: Fetch): Promise<boolean> {
   }
 }
 
-// Is the model on this own server (Strata) in memory? Its /health says loaded; an idle unload makes it false.
+// Is the model on this own server (Strata) in memory? Its /health says so (holdsGpu); an idle unload makes it false.
 async function ownLoaded(url: string, f: Fetch): Promise<boolean> {
   try {
     const r = await f(new URL('/health', url), { signal: AbortSignal.timeout(1500) });
-    return r.ok && ((await r.json()) as { loaded?: boolean }).loaded === true;
+    return r.ok && holdsGpu((await r.json()) as OwnHealth);
   } catch {
     return false;
   }

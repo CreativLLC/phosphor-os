@@ -9,7 +9,7 @@ import { appFolder } from '../shared/names.mjs';
 import type { SystemDisk, SystemResponse, SystemVolume } from '../shared/protocol.ts';
 import { localModel } from './config.ts';
 import { painting } from './imagegen.ts';
-import { freeChatModels } from './localrelay.ts';
+import { freeChatModels, holdsGpu, type OwnHealth } from './localrelay.ts';
 import { localSpeed } from './localmeter.ts';
 
 // SYS panel. GET /api/system -> SystemResponse, POST /api/system/volume { pct?, muted? } (shared/protocol.ts).
@@ -131,13 +131,13 @@ async function scanModels(): Promise<void> {
     const cpuOnly = argv.some((a, j) => (a === '--device' && argv[j + 1] === 'none') || ((a === '-ngl' || a === '--n-gpu-layers' || a === '--gpu-layers') && argv[j + 1] === '0'));
     if (file && !cpuOnly) names.push(basename(file).replace(/\.gguf$/i, ''));
   }
-  // A model on its own server (Strata) is not a llama.cpp process: its /health says whether it is loaded.
+  // A model on its own server (Strata, Maya) is not a llama.cpp process: its /health says whether it is loaded.
   for (const m of localModel?.models ?? []) {
     const own = localModel?.urls[m.name];
     if (!own) continue;
     try {
       const r = await fetch(new URL('/health', own), { signal: AbortSignal.timeout(1500) });
-      if (r.ok && ((await r.json()) as { loaded?: boolean }).loaded) names.push(m.label);
+      if (r.ok && holdsGpu((await r.json()) as OwnHealth)) names.push(m.label);
     } catch {
       /* down: holds nothing */
     }

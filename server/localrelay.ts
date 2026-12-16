@@ -26,13 +26,24 @@ type Local = NonNullable<typeof localModel>;
 type Fetch = typeof fetch;
 const json = { 'content-type': 'application/json' };
 const startUnit = async (unit: string) => void (await promisify(execFile)('systemctl', ['--user', 'start', unit]));
+const stopUnit = async (unit: string) => void (await promisify(execFile)('systemctl', ['--user', 'stop', unit]));
+
+// What a model on its own server says on GET /health. Strata: loaded (false after its idle unload or /unload). Maya
+// (DeepSeek, project-maya): no loaded key; unloaded is true after its idle unload or /models/unload, else its engine
+// is loading or loaded. Either way: does it hold the GPU? A server that does not answer holds nothing.
+export type OwnHealth = { loaded?: boolean; unloaded?: boolean };
+export const holdsGpu = (h: OwnHealth | undefined): boolean => !!h && (typeof h.loaded === 'boolean' ? h.loaded : h.unloaded !== true);
+
+// Each own server once (two names may share one), with the unit that runs it.
+const ownServers = (m: Local): [string, string | undefined][] => [...new Map(Object.entries(m.urls).map(([n, u]) => [u, m.units[n]] as const))];
 
 // The GPU holds one model at a time (two at once crashed the desktop). Before a request, the other servers give
 // theirs back: the router unloads its models before a model on its own server runs, and an own server unloads
-// (Strata: POST /unload) before a router model runs. A server that is down holds nothing. Switches run one at a time.
+// (Strata: POST /unload; Maya: POST /models/unload, else its unit stops) before a router model runs. A server that
+// is down holds nothing. Switches run one at a time.
 let switching: Promise<unknown> = Promise.resolve();
-export function makeRoom(m: Local, name: string, f: Fetch = fetch, start = startUnit): Promise<void> {
-  const next = switching.then(() => room(m, name, f, start));
+export function makeRoom(m: Local, name: string, f: Fetch = fetch, start = startUnit, stop = stopUnit): Promise<void> {
+  const next = switching.then(() => room(m, name, f, start, stop));
   switching = next.catch(() => {});
   return next;
 }
@@ -51,7 +62,7 @@ export function swapNeeded(m: Local, name: string, f: Fetch = fetch): Promise<st
   const next = switching.then(async () => {
     const mine = m.urls[name];
     if (ownRequests > (mine ? 1 : 0)) return 'a model on its own server is loading or answering';
-    for (const url of new Set(Object.values(m.urls))) if (url !== mine && (await health(url, f))?.loaded) return 'a model on its own server has the GPU';
+    for (const url of new Set(Object.values(m.urls))) if (url !== mine && holdsGpu(await health(url, f))) return 'a model on its own server has the GPU';
     try {
       const r = await f(new URL('/v1/models', m.url), { headers: { authorization: `Bearer ${m.key}` }, signal: AbortSignal.timeout(3000) });
       const list = ((await r.json()) as { data?: { id?: string; status?: { value?: string } }[] }).data ?? [];
@@ -68,12 +79,12 @@ export function swapNeeded(m: Local, name: string, f: Fetch = fetch): Promise<st
 
 // The image model (server/imagegen.ts) needs the whole card: every chat model gives its memory back. A running
 // Strata answer finishes first (/unload?wait); the GPU turns (server/gpu.ts) keep router requests from running then.
-export function freeChatModels(f: Fetch = fetch): Promise<void> {
+export function freeChatModels(f: Fetch = fetch, stop = stopUnit): Promise<void> {
   if (!localModel) return Promise.resolve();
   const m = localModel;
   const next = switching.then(async () => {
     await unloadRouter(m, f);
-    for (const url of new Set(Object.values(m.urls))) await unloadOwn(url, f);
+    for (const [url, unit] of ownServers(m)) await unloadOwn(url, unit, f, stop);
   });
   switching = next.catch(() => {});
   return next;
@@ -86,15 +97,15 @@ export function setChatTurn(fn: () => Promise<() => void>): void {
   chatTurn = fn;
 }
 
-async function room(m: Local, name: string, f: Fetch, start: (unit: string) => Promise<void>): Promise<void> {
+async function room(m: Local, name: string, f: Fetch, start: (unit: string) => Promise<void>, stop: (unit: string) => Promise<void>): Promise<void> {
   const own = m.urls[name];
   if (!own) {
-    for (const url of Object.values(m.urls)) await unloadOwn(url, f);
+    for (const [url, unit] of ownServers(m)) await unloadOwn(url, unit, f, stop);
     return;
   }
   await unloadRouter(m, f);
-  // Another model on its own server (a second Strata size) gives its GPU and RAM back too.
-  for (const url of new Set(Object.values(m.urls))) if (url !== own) await unloadOwn(url, f);
+  // Another model on its own server (Strata, DeepSeek on Maya) gives its GPU and RAM back too.
+  for (const [url, unit] of ownServers(m)) if (url !== own) await unloadOwn(url, unit, f, stop);
   await ensureUp(own, m.units[name], f, start);
 }
 
@@ -112,22 +123,46 @@ async function unloadRouter(m: Local, f: Fetch): Promise<void> {
   }
 }
 
-async function health(url: string, f: Fetch): Promise<{ loaded?: boolean } | undefined> {
+async function health(url: string, f: Fetch): Promise<OwnHealth | undefined> {
   try {
     const r = await f(new URL('/health', url), { signal: AbortSignal.timeout(2000) });
-    return r.ok ? ((await r.json()) as { loaded?: boolean }) : undefined;
+    return r.ok ? ((await r.json()) as OwnHealth) : undefined;
   } catch {
     return undefined;
   }
 }
 
-async function unloadOwn(url: string, f: Fetch): Promise<void> {
-  if (!(await health(url, f))?.loaded) return;
+// Maya answers 409 to /models/unload while an answer runs: it is asked again every pollMs, for up to waitMs.
+export const unloadTiming = { pollMs: 2000, waitMs: 300_000 };
+
+async function unloadOwn(url: string, unit: string | undefined, f: Fetch, stop: (unit: string) => Promise<void>): Promise<void> {
+  const h = await health(url, f);
+  if (!holdsGpu(h)) return;
+  if (typeof h?.loaded === 'boolean') {
+    try {
+      // Strata: ?wait lets a running answer finish first.
+      await f(new URL('/unload?wait=300', url), { method: 'POST', headers: json, body: '{}', signal: AbortSignal.timeout(310_000) });
+    } catch {
+      /* gone meanwhile */
+    }
+    return;
+  }
+  // Maya: llama.cpp's /models/unload (it waits until the GPU memory is back). Still holding the card after that (no
+  // model management, an answer longer than the wait, an error): its unit stops, so the next model has the card.
   try {
-    // ?wait lets a running answer finish first.
-    await f(new URL('/unload?wait=300', url), { method: 'POST', headers: json, body: '{}', signal: AbortSignal.timeout(310_000) });
+    for (const end = Date.now() + unloadTiming.waitMs; ; ) {
+      const r = await f(new URL('/models/unload', url), { method: 'POST', headers: json, body: '{}', signal: AbortSignal.timeout(120_000) });
+      if (r.ok || r.status !== 409 || Date.now() > end) break;
+      await new Promise((ok) => setTimeout(ok, unloadTiming.pollMs));
+    }
   } catch {
-    /* gone meanwhile */
+    /* gone meanwhile, or no answer: checked below */
+  }
+  if (!holdsGpu(await health(url, f)) || !unit) return;
+  try {
+    await stop(unit);
+  } catch (e) {
+    console.warn(`Local model: could not stop ${unit}:`, e);
   }
 }
 
@@ -306,7 +341,7 @@ export function startLocalRelay(): void {
 export async function localLoaded(name: string): Promise<boolean> {
   if (!localModel) return true;
   const own = localModel.urls[name];
-  if (own) return !!(await health(own, fetch))?.loaded;
+  if (own) return holdsGpu(await health(own, fetch));
   try {
     const r = await fetch(new URL('/v1/models', localModel.url), { headers: { authorization: `Bearer ${localModel.key}` }, signal: AbortSignal.timeout(3000) });
     const list = ((await r.json()) as { data?: { id?: string; status?: { value?: string } }[] }).data ?? [];

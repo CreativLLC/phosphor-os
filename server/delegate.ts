@@ -6,7 +6,7 @@ import type { DelegateCount, Effort, RouterResponse } from '../shared/protocol.t
 import { clampEffort } from '../shared/router.ts';
 import { DATA_DIR, localModel } from './config.ts';
 import { painter } from './imagegen.ts';
-import { LOCAL_RELAY_PORT, NO_SWAP, ownBusy } from './localrelay.ts';
+import { holdsGpu, LOCAL_RELAY_PORT, NO_SWAP, ownBusy, type OwnHealth } from './localrelay.ts';
 
 // ROUTER (owner's ask 2026-10-25, docs/ROUTER-PLAN.md): the cloud chat stays the orchestrator and hands work to
 // cheaper workers. ask_local: one job for the local model; the server reads the files itself, so their text never
@@ -181,10 +181,12 @@ export async function pickLocal(m: Local | undefined, f: Fetch = fetch, imageBus
   if (ownServerBusy()) return { ok: false, why: 'BUSY', text: 'a model on its own server is loading or answering' };
   for (const [name, url] of Object.entries(m.urls)) {
     const h = await f(new URL('/health', url), { signal: AbortSignal.timeout(2000) })
-      .then((r) => (r.ok ? (r.json() as Promise<{ loaded?: boolean }>) : undefined))
+      .then((r) => (r.ok ? (r.json() as Promise<OwnHealth>) : undefined))
       .catch(() => undefined);
-    if (h?.loaded) {
+    if (holdsGpu(h)) {
       const known = m.models.find((x) => x.name === name);
+      // A chat-only model (PHOSPHOR_LOCAL_CHAT_ONLY: too slow for jobs) is not pushed out for one either.
+      if (m.chatOnly?.includes(name)) return { ok: false, why: 'BUSY', text: `${(known?.label ?? name).replace(/\s*\(local\)\s*$/i, '')} has the GPU (chat only)` };
       return { ok: true, name, label: (known?.label ?? name).replace(/\s*\(local\)\s*$/i, ''), value: known?.value, context: m.contexts[name] ?? m.context };
     }
   }

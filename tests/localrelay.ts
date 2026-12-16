@@ -1,7 +1,7 @@
 // Local model relay: one model on the GPU at a time. Fake servers (a fetch stub), nothing real is started or called.
 //   npx tsx tests/localrelay.ts
 
-import { IMAGE_NOTE, makeRoom, NO_VISION, ownLevel, ownNoThinking, plainToolRefs, swapNeeded, withoutImages } from '../server/localrelay.ts';
+import { holdsGpu, IMAGE_NOTE, makeRoom, NO_VISION, ownLevel, ownNoThinking, plainToolRefs, swapNeeded, unloadTiming, withoutImages } from '../server/localrelay.ts';
 
 let fail = 0;
 const check = (what: string, cond: boolean, detail = '') => {
@@ -154,6 +154,58 @@ function world(o: { router: Record<string, string>; ownUp: boolean; ownLoaded: b
   const strata = world({ router: { qwen: 'sleeping' }, ownUp: true, ownLoaded: true });
   check('no swap: the own server holds the card: the reason', /own server has the GPU/.test(await swapNeeded(m, 'qwen', strata.f)));
   check('no swap: nothing unloaded or started', ![...idle.calls, ...strata.calls].some((c) => c.startsWith('POST')) && !idle.started.length && !strata.started.length, [...idle.calls, ...strata.calls].join(' | '));
+}
+
+// Who holds the GPU, by /health: Strata's loaded; Maya's (no loaded key) unloaded flag; no answer: nobody.
+{
+  check('health: Strata loaded', holdsGpu({ loaded: true }));
+  check('health: Strata idle', !holdsGpu({ loaded: false }));
+  check('health: Maya loading or loaded', holdsGpu({ unloaded: false }));
+  check('health: Maya after its idle unload', !holdsGpu({ unloaded: true }));
+  check('health: down', !holdsGpu(undefined));
+}
+
+// DeepSeek on Maya (own server, no /unload): POST /models/unload, asked again on 409 (an answer runs); still
+// holding the card after that: its unit stops.
+{
+  const MAYA = 'http://maya.test';
+  const mm = { ...m, urls: { big: OWN, ds: MAYA }, units: { big: 'own.service', ds: 'maya.service' } };
+  unloadTiming.pollMs = 5;
+  const run = async (answers: number[], name = 'qwen') => {
+    const calls: string[] = [];
+    const stopped: string[] = [];
+    let unloaded = false;
+    const f = (async (input: URL | string, init?: RequestInit) => {
+      const u = new URL(String(input));
+      calls.push(`${init?.method ?? 'GET'} ${u.origin}${u.pathname}`);
+      const ok = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+      if (u.origin === ROUTER) return ok({ data: [] });
+      if (u.origin === OWN) return ok({ loaded: false });
+      if (u.pathname === '/health') return ok({ status: 'ok', unloaded });
+      if (u.pathname === '/models/unload') {
+        const status = answers.shift() ?? 200;
+        if (status === 200) unloaded = true;
+        return ok({}, status);
+      }
+      throw new Error(`unexpected ${u}`);
+    }) as typeof fetch;
+    await makeRoom(mm, name, f, async () => {}, async (unit) => void stopped.push(unit));
+    return { calls, stopped };
+  };
+  const plain = await run([200]);
+  check('maya: router model, unloaded by /models/unload', plain.calls.filter((c) => c === `POST ${MAYA}/models/unload`).length === 1 && !plain.stopped.length, plain.calls.join(' | '));
+  check('maya: no Strata /unload sent to it', !plain.calls.includes(`POST ${MAYA}/unload`));
+  const busy = await run([409, 409, 200]);
+  check('maya: 409 while answering, asked again until it unloads', busy.calls.filter((c) => c === `POST ${MAYA}/models/unload`).length === 3 && !busy.stopped.length, busy.calls.join(' | '));
+  const off = await run([404]);
+  check('maya: unload refused, unit stopped', off.stopped.join() === 'maya.service', off.calls.join(' | '));
+  const strata = await run([200], 'big');
+  check('maya: picking Strata unloads Maya too', strata.calls.includes(`POST ${MAYA}/models/unload`), strata.calls.join(' | '));
+  unloadTiming.waitMs = 0;
+  const long = await run([409, 409, 409]);
+  check('maya: still answering past the wait: unit stopped', long.stopped.join() === 'maya.service', long.calls.join(' | '));
+  unloadTiming.waitMs = 300_000;
+  unloadTiming.pollMs = 2000;
 }
 
 // Qwen4 on its own server: Claude's levels mapped to Qwen4's; a job that turns thinking off gets the Messages API's switch.

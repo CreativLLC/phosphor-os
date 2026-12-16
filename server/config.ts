@@ -70,6 +70,8 @@ export const localModel =
         urls: nameMap(process.env.PHOSPHOR_LOCAL_URLS),
         units: nameMap(process.env.PHOSPHOR_LOCAL_UNITS),
         contexts: Object.fromEntries(Object.entries(nameMap(process.env.PHOSPHOR_LOCAL_CONTEXTS)).map(([k, v]) => [k, Number(v) || 32768])),
+        // Models for chat only (too slow for jobs): ask_local is BUSY while one holds the card, never runs on it.
+        chatOnly: (process.env.PHOSPHOR_LOCAL_CHAT_ONLY ?? '').split(',').map((x) => x.trim()).filter(Boolean) as string[] | undefined,
       }
     : undefined;
 // The configured local model a picker value stands for ("local", "local:<name>", also "local:<first name>"), if any.

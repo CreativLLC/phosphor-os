@@ -50,6 +50,13 @@ export function parseAgyModels(stdout: string): ModelChoice[] {
   return [...byBase.values()].map((m) => ({ ...m, efforts: EFFORTS.filter((e) => m.efforts.includes(e)) }));
 }
 
+// Picker entries the owner hides: PHOSPHOR_GEMINI_HIDE is a comma list of words; an entry whose id or name holds one
+// is left out (e.g. "orchestrator" hides agy's Orchestrator models). Empty = show all.
+export function hideModels(list: ModelChoice[], words = process.env.PHOSPHOR_GEMINI_HIDE ?? ''): ModelChoice[] {
+  const hide = words.split(',').map((w) => w.trim().toLowerCase()).filter(Boolean);
+  return hide.length ? list.filter((m) => !hide.some((w) => `${m.value} ${m.label}`.toLowerCase().includes(w))) : list;
+}
+
 let known: ModelChoice[] = []; // the last list: names and thinking levels
 
 // The Gemini models agy offers this account, for the picker (asked once, next to Claude's list). None when agy is not
@@ -57,7 +64,7 @@ let known: ModelChoice[] = []; // the last list: names and thinking levels
 export async function geminiModels(): Promise<ModelChoice[]> {
   if (!existsSync(GeminiChat.bin)) return [];
   try {
-    known = parseAgyModels((await exec(GeminiChat.bin, ['models'], { timeout: 20_000, env: env() })).stdout);
+    known = hideModels(parseAgyModels((await exec(GeminiChat.bin, ['models'], { timeout: 20_000, env: env() })).stdout));
   } catch (e) {
     console.warn(`Gemini chat: agy did not list its models (signed in? run \`agy\` once in a terminal): ${firstLine(e)}`);
   }

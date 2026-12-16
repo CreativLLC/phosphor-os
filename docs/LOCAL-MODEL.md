@@ -174,6 +174,22 @@ them), so re-running `setup-local-model.sh` keeps them. An install from before p
 (`phosphor-strata.service`) moves to the new unit when the installer runs again for that size. Strata's THINK levels: low, medium, high (XHIGH and MAX count as high). No pictures (Strata's AMD image
 encoder runs on the CPU; turned off here).
 
+## DeepSeek V4.1 Flash 1214 on Project Maya (2026-12-16, chat only)
+
+A 552B model in the chat picker and Lab, for the owner to try. Slow: about 10 tok/s writing, 270 tok/s reading.
+
+| Part | Choice | Why |
+|---|---|---|
+| Engine | Project Maya v1.2.19 (`~/projects/project-maya`, MIT), `build-hip/maya-ds4` for gfx1100 | the only engine that runs this model on a 20 GB card |
+| Model | Maya-XS (IQ1_S experts, 278 GB in 5 files on the NVMe, `/mnt/c/maya-data/models/`) | about 117 GB in use, the 161 GB Engram tables stay on the SSD |
+| Server | port 8093, `phosphor-maya-deepseek.service` (user, `MemoryMax=48G`), not started at login | its own server, like Strata |
+| Config | `maya-deepseek-1214-maya-xs-hip.json`: `--reserve-mib 4608`, `--max-context 65536`, `MAYA_DS4_ROUTE_PRIOR=0.1`, `MAYA_DS4_RAM_SKIP_W=0.10`, `MAYA_NO_OPEN=1`, `idle_unload_s: 900` | a lower reserve left 688 MiB free (desktop risk); the two speed knobs took 6-7 to about 10 tok/s; NO_OPEN stops a browser tab at each start |
+| Chat only | `PHOSPHOR_LOCAL_CHAT_ONLY=deepseek-1214` | ask_local answers BUSY while it holds the card and never runs on it (too slow for jobs) |
+
+Its `/health` has no `loaded` key: `unloaded: true` after an idle unload, otherwise it holds the card (`holdsGpu` in
+`server/localrelay.ts`, also used by ask_local, CLEAN UP and SYS). To free the card the relay posts `/models/unload`
+(asked again on 409 while an answer runs, up to 5 minutes); if it still holds the card, the relay stops its unit.
+
 ## Speed in the SYS panel
 
 With a local model set up, SYS shows its speed under LOADED (`server/localmeter.ts`, measured in the relay on a copy

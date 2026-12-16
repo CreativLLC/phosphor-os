@@ -17,7 +17,7 @@ const fake = join(fixtures, 'fake-agy.mjs');
 process.env.PHOSPHOR_IMAGE_DIR = join(tmp, 'images'); // read when the server modules load
 process.env.FAKE_AGY_BRAIN = join(tmp, 'brain');
 process.env.FAKE_AGY_LOG = join(tmp, 'argv.log');
-const { agyArgs, chatText, deniedNote, fitEffort, GeminiChat, geminiGuards, geminiModels, GUARDS_SCRIPT, parseAgyModels, savedGeminiChats } = await import('../server/geminitab.ts');
+const { agyArgs, chatText, deniedNote, fitEffort, GeminiChat, geminiGuards, geminiModels, GUARDS_SCRIPT, hideModels, parseAgyModels, savedGeminiChats } = await import('../server/geminitab.ts');
 const { Tab } = await import('../server/tab.ts');
 GeminiChat.bin = fake;
 GeminiChat.brain = join(tmp, 'brain');
@@ -268,6 +268,15 @@ else {
   check('note, guards missing: says why Gemini runs no commands', /^Gemini wanted to run a command, which AUTO does not allow, so it stopped there\. AUTO-EDIT lets it change files in this folder\. Gemini runs no commands yet: the command guards/.test(deniedNote(cmd, 'auto', 'the command guards are not set up for Gemini.')));
   check("note, AUTO with the guards: commands only in agy's sandbox, BYPASS outside it", /AUTO runs commands only inside agy's sandbox.*BYPASS runs them outside it/.test(deniedNote([{ action: 'unsandboxed' }], 'auto', '')));
   check('note, AUTO-EDIT with the guards: names AUTO and BYPASS', /which AUTO-EDIT does not allow.*AUTO also runs commands in agy's sandbox, BYPASS runs anything/.test(deniedNote(cmd, 'acceptEdits', '')));
+}
+
+{
+  const two = [
+    { value: 'gemini:gemini-4-neon', label: 'Gemini 4 Neon', description: '', efforts: [] },
+    { value: 'gemini:gemini-pro-orchestrator-neon', label: 'Orchestrator (Neon)', description: '', efforts: [] },
+  ];
+  check('hideModels: a hidden word leaves the entry out', JSON.stringify(hideModels(two, 'Orchestrator').map((m) => m.label)) === '["Gemini 4 Neon"]');
+  check('hideModels: empty setting shows all', hideModels(two, '').length === 2);
 }
 
 rmSync(tmp, { recursive: true, force: true });
