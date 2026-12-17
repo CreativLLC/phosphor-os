@@ -127,6 +127,7 @@ export type TabMeta = {
   createdAt: number;
   resume?: Resume | null; // the plan's usage limit stopped this chat's work; it continues by itself at `at`
   project?: ProjectRef; // the project this chat belongs to, if any
+  suggestion?: string; // Claude Code's guess at the owner's next message (prompt suggestions); Tab in the empty box puts it in
 };
 
 // A project (owner's ask 2026-10-25): a named group of tabs with one shared memory file (data/projects/<id>/PROJECT.md).

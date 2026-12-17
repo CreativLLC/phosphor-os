@@ -1282,3 +1282,8 @@ dialog.lf-view .lf-name {
     animation: none;
   }
 }
+
+/* The model's guess at the next message, shown as the placeholder (web/src/chat.ts): Tab puts it in. */
+#input.has-guess::placeholder {
+  font-style: italic;
+}

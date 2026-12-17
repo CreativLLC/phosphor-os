@@ -98,6 +98,15 @@ export function mountChat(logEl: HTMLElement, composer: HTMLElement): void {
   sendBtn.onclick = () => void submit();
   stopBtn.onclick = () => store.active && send({ t: 'stop', tab: store.active });
   input.addEventListener('keydown', (e) => {
+    // Tab in the empty box: the model's guess at the next message (shown grey as the placeholder) goes in.
+    const guess = store.active ? store.tabs.get(store.active)?.meta.suggestion : undefined;
+    if (e.key === 'Tab' && !e.shiftKey && !input.value && guess && !e.isComposing) {
+      e.preventDefault();
+      input.value = guess;
+      if (store.active) drafts.set(store.active, input.value);
+      autoGrow();
+      return;
+    }
     // On a phone keyboard, Enter makes a new line; the SEND button sends.
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer: fine)').matches) {
       e.preventDefault();
@@ -116,7 +125,11 @@ export function mountChat(logEl: HTMLElement, composer: HTMLElement): void {
     mode.value = PICKER_MODES.includes(tab?.info.permissionMode ?? '') ? tab!.info.permissionMode : 'auto';
     const model = tab?.info.auto ? '' : tab?.info.model;
     const agent = tab?.info.agent;
-    input.placeholder = model === VIDEO_MODEL ? 'Describe a clip, or attach a photo or clip… (--long --hd --best --seed N)' : model === IMAGE_MODEL ? 'Describe a picture… (--wide --tall --best --seed N)' : isImageModel(model) ? 'Describe a picture, or attach one to change… (--wide --tall)' : agent === 'gemini' ? 'Message Gemini…' : agent === 'hermes' ? 'Message Hermes…' : agent === 'gpt' ? 'Message GPT…' : 'Message Claude…';
+    // The model's guess at the next message (Claude and local chats): Tab puts it in. Not on a phone (no Tab key).
+    const guess = !tab?.meta.busy && matchMedia('(pointer: fine)').matches ? tab?.meta.suggestion : undefined;
+    input.classList.toggle('has-guess', !!guess);
+    if (guess) input.placeholder = `${guess}   [Tab]`;
+    else input.placeholder = model === VIDEO_MODEL ? 'Describe a clip, or attach a photo or clip… (--long --hd --best --seed N)' : model === IMAGE_MODEL ? 'Describe a picture… (--wide --tall --best --seed N)' : isImageModel(model) ? 'Describe a picture, or attach one to change… (--wide --tall)' : agent === 'gemini' ? 'Message Gemini…' : agent === 'hermes' ? 'Message Hermes…' : agent === 'gpt' ? 'Message GPT…' : 'Message Claude…';
     mode.title = agent === 'gemini' ? GEMINI_MODE_HELP : agent === 'hermes' ? HERMES_MODE_HELP : agent === 'gpt' ? GPT_MODE_HELP : MODE_HELP;
     mode.classList.toggle('bypass', mode.value === 'bypassPermissions');
     if (tab?.meta.id !== shownTab) {

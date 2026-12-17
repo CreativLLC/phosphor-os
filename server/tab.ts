@@ -538,6 +538,11 @@ export class Tab {
 
   send(text: string, files: StoredUpload[] = [], auto = false): void {
     if (!auto) this.clearResume(); // the owner took over
+    this.sentAfterResult = true;
+    if (this.state.meta.suggestion) {
+      delete this.state.meta.suggestion;
+      this.patch('meta');
+    }
     if (this.pendingModel === VIDEO_MODEL && Tab.videos && !auto) return void this.film(text, files, Tab.videos);
     const imager = this.pendingModel === IMAGE_MODEL ? Tab.images : Tab.gemini.get(this.pendingModel ?? '');
     if (imager && !auto) return this.paint(text, files, imager);
@@ -1076,6 +1081,9 @@ export class Tab {
         systemPrompt: this.systemPrompt(),
         includePartialMessages: true,
         agentProgressSummaries: true,
+        // A guess at the owner's next message after each turn (also on a local model: it makes the guess itself).
+        // Nearly free: it reuses the turn's prompt cache. Shown grey in the empty message box; Tab puts it in.
+        promptSuggestions: true,
         permissionMode: sdkMode(this.pendingMode, this.pendingModel),
         model: local ? local.name : this.pendingModel,
         env: local ? localEnv(localModel!, local.name) : claudeEnv(),
@@ -1156,6 +1164,7 @@ export class Tab {
     }
   }
 
+  private sentAfterResult = false; // a message went out after the last turn's result: its prompt suggestion is stale
   private onMessage(m: SDKMessage): void {
     // Claude started a turn on its own (a background agent finished, a scheduled wake-up): show it working.
     if ((m.type === 'assistant' || m.type === 'stream_event') && !m.parent_tool_use_id && !this.state.meta.busy) this.setBusy(true);
@@ -1235,7 +1244,16 @@ export class Tab {
         }
         return;
       }
+      case 'prompt_suggestion': {
+        // Arrives after the turn's result. A message sent since that result makes it stale.
+        const text = m.suggestion.trim();
+        if (this.sentAfterResult || !text || text === this.state.meta.suggestion) return;
+        this.state.meta.suggestion = text;
+        this.patch('meta');
+        return;
+      }
       case 'result': {
+        this.sentAfterResult = false;
         this.endThinking(); // a stopped turn sends no block end
         const s = this.state.stats;
         s.turns++;
@@ -1517,6 +1535,7 @@ export class Tab {
   private setBusy(busy: boolean): void {
     if (this.state.meta.busy === busy) return;
     this.state.meta.busy = busy;
+    if (busy) delete this.state.meta.suggestion; // a new turn: the old guess is stale
     if (busy) {
       this.state.stats.turnStartedAt = Date.now();
       this.patch('stats');
