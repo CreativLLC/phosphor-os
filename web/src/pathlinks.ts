@@ -7,6 +7,7 @@
 //   file over the chat (video and audio play with seeking; text as plain text); a PDF opens in a new tab.
 
 import { MAX_CANDIDATES, inlineCodePath, linkTargetPath, scanPaths } from '../../shared/pathlinks.mjs';
+import { setMarkdown } from './md.ts';
 import { shellApi } from './shellapi.ts';
 import { store } from './store.ts';
 import { button, el, toast } from './ui.ts';
@@ -263,18 +264,26 @@ export async function showOnPhone(hit: WebHit): Promise<void> {
     m.onerror = () => toast("This phone can't play that file type.");
     media = m;
   } else {
-    const pre = el('pre', 'lf-text', 'Loading…');
+    // A markdown file shows formatted, like a reply (2026-12-16: on the Mac it showed as raw text); others as text.
+    const md = /\.(md|markdown)$/i.test(hit.name);
+    const box = el(md ? 'div' : 'pre', md ? 'lf-text lf-md md' : 'lf-text', 'Loading…');
     fetch(url)
       .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
       .then(
-        (t) => (pre.textContent = t),
-        () => (pre.textContent = "Couldn't load the file. It may have moved."),
+        (t) => (md ? setMarkdown(box, mdFile(t)) : (box.textContent = t)),
+        () => (box.textContent = "Couldn't load the file. It may have moved."),
       );
-    media = pre;
+    media = box;
   }
   const row = el('div', 'img-row');
   row.append(el('span', 'lf-name', `${hit.name} · ${sizeText(hit.size)}`), button('CLOSE', close, 'img-btn'));
   dlg.append(media, row);
   document.body.append(dlg);
   dlg.showModal();
+}
+
+// A markdown file's front matter (--- lines at the top) as a code block; marked would draw it as a rule and a heading.
+export function mdFile(text: string): string {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);
+  return m ? `\`\`\`yaml\n${m[1]}\n\`\`\`\n\n${text.slice(m[0].length)}` : text;
 }

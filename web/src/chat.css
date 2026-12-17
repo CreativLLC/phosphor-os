@@ -1159,7 +1159,7 @@ dialog.lf-view audio {
   width: min(480px, calc(96vw - 18px));
 }
 
-dialog.lf-view pre.lf-text {
+dialog.lf-view .lf-text {
   width: min(900px, calc(96vw - 18px));
   max-height: calc(96dvh - 60px);
   margin: 0;
@@ -1167,6 +1167,13 @@ dialog.lf-view pre.lf-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-size: var(--fs-sm, 0.88em);
+}
+
+dialog.lf-view .lf-md {
+  white-space: normal;
+  font-size: inherit;
+  padding: 4px 8px;
+  text-align: left;
 }
 
 dialog.lf-view .lf-name {
