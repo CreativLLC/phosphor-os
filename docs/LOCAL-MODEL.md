@@ -61,7 +61,16 @@ The picker shows THINK: LOW, HIGH, XHIGH for local models (Qwen4's own levels ar
 The level goes into the chat template as `reasoning_effort`. Qwen4's template refuses any other value with an error, so `server/localrelay.ts` maps Claude Code's levels: MEDIUM (older saved chats) counts as HIGH, MAX as XHIGH.
 Claude Code sends the level on every request (`output_config.effort`). `server/localrelay.ts` (127.0.0.1, server port + 1) turns it into the chat template's `reasoning_effort` and forwards the request. Changing the level needs no restart.
 
-## Qwen4 35B on Strata, this PC's default (2026-12-12)
+## Qwen4 35B Uncensored on Strata, this PC's default (2026-12-17)
+
+Since 2026-12-17 the default is AtomicChat's [Qwen4-35B-A3B-Uncensored](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF) `AD-Q4_K_M` (v6 GGUFs, MTP layers inside), installed as a Strata custom build (`strata install --family qwen4-35b-a3b --model UD-Q4_K_XL --gguf-dir ... --gguf-file shard1=/shard2=/mmproj= --custom-label ... --prepared-beside-files`). `.env`: `qwen4-35b-uncensored`, http://127.0.0.1:8086, `phosphor-strata-qwen4-uncensored.service`, 524288. The official build below stays installed (port 8085, not in the picker).
+
+- Files: `/mnt/c/strata-q4-data/models/qwen4-atomic-q4km` (24.5 + 14.1 GB, plus the prepared trunk and MTP runtime), pack `/mnt/c/strata-q4-data/packs/qwen4-35b-a3b-custom-...`; settings `~/projects/strata-q4/qwen4-uncensored.json` (Strata's custom file plus the same hand edits as `qwen4-strata.json`); the Unsloth `mmproj-BF16.gguf` for pictures.
+- `--vram-reserve-mib 4096`: with 3584 the card fell to 1,175 MiB free (the file is 2.4 GB bigger); 4096 keeps 1.73 GB free, also at a 282K-token prompt.
+- Measured: writing 82-112 tokens/s, a 10K prompt read at 2,870 tokens/s, 44K at 3,480, 282K at 3,230 (87 s); RAM 21.5 GB in use plus 15.6 GB file cache. No refusal on a crude-joke test, pictures read in 2.4 s.
+- Undo: `.env` from `~/.config/phosphor-os/phosphor-env.bak-20261217-uncensored`.
+
+## Qwen4 35B on Strata, the default from 2026-12-12 to 2026-12-17
 
 Since 2026-12-12 the picker's default local model is Qwen4 35B on [Strata](https://github.com/Niko1221/Strata) 0.2.29, not on the router: `qwen4-35b-strata` in `.env` (`PHOSPHOR_LOCAL_MODELS` first, `_URLS` http://127.0.0.1:8085, `_UNITS` `phosphor-strata-qwen4.service`, `_CONTEXTS` 524288). The router keeps the Gemma models. The section below (llama.cpp) is how it ran before.
 
