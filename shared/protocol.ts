@@ -39,7 +39,8 @@ export type Item =
   | { id: string; kind: 'ask'; questions: AskQuestion[]; status: 'pending' | 'answered' | 'cancelled'; answers?: Record<string, string> }
   | ImageItem;
 
-export type ThinkingItem = { id: string; kind: 'thinking'; text: string; total: number; who?: string; done?: boolean };
+// at: when the thinking started (ms); ms: how long it took, set when it ends (the chat shows "0:42").
+export type ThinkingItem = { id: string; kind: 'thinking'; text: string; total: number; who?: string; done?: boolean; at?: number; ms?: number };
 
 // A picture from the local image model (server/imagegen.ts). file: its name in the images folder, served at
 // /api/images/<file>; path: where it is on the PC. step/steps while painting; ms: time from start to the saved file.

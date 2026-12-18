@@ -1203,82 +1203,151 @@ dialog.lf-view .lf-name {
   color: var(--ph-bright);
 }
 
-/* Thinking: a quiet line like a tool step. [+] opens the words; live ones pulse and show their newest words. */
+/* Thinking (web/src/chat.ts fillThinking): a quiet line like a tool step, and under it the gist, the sentence that says
+   what the model is working on. [+] opens all of it. Live: the label pulses, three dots run, the clock ticks. */
 .item.thinking {
-  margin: 0 0 4px;
+  margin: 2px 0 6px;
   color: var(--ph-dim);
   font-size: var(--fs-sm);
-  line-height: 1.2;
+  line-height: 1.25;
   text-shadow: none;
 }
 .item.thinking .line {
   display: flex;
-  gap: 0.5em;
-  align-items: baseline;
+  align-items: center;
+  gap: 0.6em;
   width: 100%;
   min-width: 0;
-  padding: 1px 4px 1px 0;
+  padding: 2px 6px 2px 0;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
   text-align: left;
+  white-space: nowrap;
   cursor: pointer;
 }
-.item.thinking .line::before {
-  content: '[+]';
-  flex: 0 0 3ch;
+/* The +/- box: drawn with a border, so it never wraps or depends on the font's bracket width. */
+.item.thinking .tw {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.35em;
+  height: 1.35em;
+  margin-left: 0.25ch;
+  border: 1px solid rgb(var(--ph-rgb) / 0.45);
   color: var(--ph);
+  line-height: 1;
 }
-.item.thinking.open .line::before {
-  content: '[-]';
+.item.thinking.open .tw {
+  border-color: var(--ph);
+  background: rgb(var(--ph-rgb) / 0.15);
   color: var(--ph-bright);
 }
-.item.thinking .name {
-  flex: 0 0 auto;
+.item.thinking .label {
+  flex: none;
   color: var(--ph);
-  opacity: 0.85;
-  letter-spacing: 1px;
+  letter-spacing: 2px;
 }
-.item.thinking.live .name {
-  animation: think-pulse 1.4s ease-in-out infinite;
+.item.thinking.live .label {
+  animation: think-pulse 1.6s ease-in-out infinite;
+}
+.item.thinking .dots {
+  flex: none;
+  display: none;
+  margin-left: -0.5em;
+  color: var(--ph);
+}
+.item.thinking.live .dots {
+  display: inline;
+}
+.item.thinking .dots i {
+  font-style: normal;
+  animation: think-dot 1.2s steps(1) infinite;
+}
+.item.thinking .dots i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.item.thinking .dots i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+.item.thinking .meta {
+  flex: none;
+  color: rgb(var(--ph-rgb) / 0.6);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
 }
 @keyframes think-pulse {
   50% {
-    opacity: 0.35;
+    opacity: 0.45;
   }
 }
-.item.thinking .detail {
-  min-width: 0;
+@keyframes think-dot {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+/* The gist: one readable sentence, indented under the label; fades in when it changes. */
+.item.thinking .gist {
+  position: relative;
+  margin: 3px 0 0 calc(1.35em + 0.6em + 0.25ch);
+  padding-left: 10px;
+  border-left: 2px solid rgb(var(--ph-rgb) / 0.35);
+  color: rgb(var(--ph-rgb) / 0.8);
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  font-style: italic;
 }
+.item.thinking .gist[hidden] {
+  display: none;
+}
+.item.thinking .gist.fresh {
+  animation: think-fade 0.5s ease-out;
+}
+@keyframes think-fade {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}
+/* Open: all the thinking in a framed, scrollable panel. */
 .item.thinking > pre.think {
-  margin: 2px 0 8px 3.5ch;
-  max-height: 40vh;
+  margin: 4px 0 10px calc(1.35em + 0.6em + 0.25ch);
+  padding: 8px 12px;
+  max-height: 45vh;
   overflow-y: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: var(--fs-sm);
-  color: var(--ph-dim);
-  border-left: 1px solid rgb(var(--ph-rgb) / 0.3);
-  padding-left: 8px;
+  font: inherit;
+  line-height: 1.45;
+  color: rgb(var(--ph-rgb) / 0.85);
+  background: rgb(var(--ph-rgb) / 0.05);
+  border: 1px solid rgb(var(--ph-rgb) / 0.25);
+  border-left-width: 2px;
 }
 @media (hover: hover) {
-  .item.thinking .line:hover {
-    background: rgb(var(--ph-rgb) / 0.1);
+  .item.thinking .line:hover .tw {
+    border-color: var(--ph);
+    color: var(--ph-bright);
+  }
+  .item.thinking .line:hover .label {
+    color: var(--ph-bright);
   }
 }
 @media (pointer: coarse) {
   .item.thinking .line {
-    padding-top: 5px;
-    padding-bottom: 5px;
+    padding-top: 6px;
+    padding-bottom: 6px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .item.thinking.live .name {
+  .item.thinking.live .label,
+  .item.thinking .dots i,
+  .item.thinking .gist.fresh {
     animation: none;
   }
 }

@@ -7,6 +7,7 @@ import { setMarkdown } from './md.ts';
 import { send } from './net.ts';
 import { store, watchActive } from './store.ts';
 import { shellApi } from './shellapi.ts';
+import { clock, thinkGist } from './thinkgist.ts';
 import { button, el, toast } from './ui.ts';
 import { whenFull, whenText } from './when.ts';
 
@@ -295,24 +296,65 @@ function autoGrow(): void {
 
 const domId = (id: string) => `item-${id}`;
 
-// ---- Thinking: one quiet line. Live: "THINKING... ~2.1K TOK" and its newest words; tap to read it all. ----
+// ---- Thinking: one quiet line plus its gist. Live: "THINKING... 0:42 · ~2.1K TOK" and, under it, the sentence that
+// says what the model is working on now (web/src/thinkgist.ts), changed at most every GIST_MS so it can be read. Tap
+// the line to read all of it; tap again to close. ----
 
 const openThinks = new Set<string>(); // ids of open thinking lines, so a redraw keeps them open
+const GIST_MS = 2500;
+const gists = new Map<string, { text: string; at: number }>(); // the gist shown per thinking line, and when it changed
 const kTok = (chars: number) => {
   const t = Math.round(chars / 4); // about 4 characters a token
   return t >= 1000 ? `${(t / 1000).toFixed(1)}K` : String(t);
 };
+
+function thinkMeta(item: ThinkingItem): string {
+  const time = item.done ? (item.ms !== undefined ? clock(item.ms) : '') : item.at ? clock(Date.now() - item.at) : '';
+  return [time, `~${kTok(item.total)} TOK`].filter(Boolean).join(' · ');
+}
+
+// One timer for every live line: the clock keeps running while the model thinks without sending words.
+let thinkTicker: ReturnType<typeof setInterval> | undefined;
+function tickThinking(): void {
+  const live = log.querySelectorAll<HTMLElement>('.item.thinking.live');
+  if (!live.length) {
+    clearInterval(thinkTicker);
+    thinkTicker = undefined;
+    return;
+  }
+  for (const box of live) {
+    const item = store.current()?.items.find((i) => domId(i.id) === box.id);
+    const meta = box.querySelector('.meta');
+    if (item?.kind === 'thinking' && meta) meta.textContent = thinkMeta(item);
+  }
+}
 
 function fillThinking(box: HTMLElement, item: ThinkingItem): void {
   const open = openThinks.has(item.id);
   box.classList.toggle('live', !item.done);
   box.classList.toggle('open', open);
   const line = box.querySelector(':scope > .line') as HTMLElement;
-  const tail = item.done || open ? '' : item.text.slice(-160).replace(/\s+/g, ' ').trim();
-  line.replaceChildren(
-    el('span', 'name', `${item.done ? 'THOUGHT' : 'THINKING...'} ~${kTok(item.total)} TOK`),
-    el('span', 'detail', tail ? ` ${tail}` : ''),
-  );
+  line.setAttribute('aria-expanded', String(open));
+  (line.querySelector('.tw') as HTMLElement).textContent = open ? '-' : '+';
+  (line.querySelector('.label') as HTMLElement).textContent = item.done ? 'THOUGHT' : 'THINKING';
+  (line.querySelector('.meta') as HTMLElement).textContent = thinkMeta(item);
+  if (!item.done && !thinkTicker) thinkTicker = setInterval(tickThinking, 1000);
+
+  // The gist: changes at most every GIST_MS while live; the final one at the end.
+  const shown = gists.get(item.id);
+  const next = thinkGist(item.text);
+  if (next && next !== shown?.text && (item.done || !shown || Date.now() - shown.at >= GIST_MS)) gists.set(item.id, { text: next, at: Date.now() });
+  const gist = box.querySelector(':scope > .gist') as HTMLElement;
+  const text = gists.get(item.id)?.text ?? '';
+  if (gist.dataset.text !== text) {
+    gist.dataset.text = text;
+    gist.textContent = text;
+    gist.classList.remove('fresh');
+    void gist.offsetWidth; // restart the fade
+    if (text && !item.done) gist.classList.add('fresh');
+  }
+  gist.hidden = open || !text;
+
   let pre = box.querySelector(':scope > pre') as HTMLElement | null;
   if (!open) return void pre?.remove();
   if (!pre) {
@@ -364,13 +406,16 @@ function render(item: Item): HTMLElement {
       const line = el('button', 'line');
       line.type = 'button';
       line.title = 'Show what the model thought';
+      const dots = el('span', 'dots');
+      dots.append(el('i', '', '.'), el('i', '', '.'), el('i', '', '.'));
+      line.append(el('span', 'tw', '+'), el('span', 'label', 'THINKING'), dots, el('span', 'meta', ''));
       line.onclick = () => {
         if (openThinks.has(item.id)) openThinks.delete(item.id);
         else openThinks.add(item.id);
         const now = store.current()?.items.find((i) => i.id === item.id);
         if (now?.kind === 'thinking') fillThinking(box, now);
       };
-      box.append(line);
+      box.append(line, el('div', 'gist'));
       fillThinking(box, item);
       break;
     }

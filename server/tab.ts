@@ -1184,7 +1184,7 @@ export class Tab {
         } else if (ev.type === 'content_block_delta' && ev.delta.type === 'thinking_delta' && ev.delta.thinking) {
           if (!this.thinkId) {
             this.thinkId = randomUUID();
-            this.add({ id: this.thinkId, kind: 'thinking', text: '', total: 0, ...(this.textWho ? { who: this.textWho } : {}) });
+            this.add({ id: this.thinkId, kind: 'thinking', text: '', total: 0, at: Date.now(), ...(this.textWho ? { who: this.textWho } : {}) });
           }
           const item = this.state.items.find((i) => i.id === this.thinkId);
           if (item?.kind === 'thinking') {
@@ -1459,7 +1459,8 @@ export class Tab {
     if (!this.thinkId) return;
     const id = this.thinkId;
     this.thinkId = undefined;
-    this.patchItem(id, { done: true });
+    const at = (this.state.items.find((i) => i.id === id) as { at?: number } | undefined)?.at;
+    this.patchItem(id, { done: true, ...(at ? { ms: Date.now() - at } : {}) });
   }
 
   private add(item: Item): void {

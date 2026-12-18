@@ -451,7 +451,7 @@ export class GptChat {
     if (!id) {
       id = randomUUID();
       run.thoughts.set(item, id);
-      this.push({ id, kind: 'thinking', text: '', total: 0, who: run.who });
+      this.push({ id, kind: 'thinking', text: '', total: 0, who: run.who, at: Date.now() });
       this.host.activity('Thinking');
     }
     this.host.delta(id, text);
