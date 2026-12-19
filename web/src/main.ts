@@ -31,6 +31,7 @@ import { mountHistory } from './history.ts';
 import { mountProjects, showProjects } from './projects.ts';
 import { mountLauncher } from './launcher.ts';
 import { addLauncherCommands, removeLauncherCommands } from './launcher.ts';
+import { canvasRails, mountCanvas } from './canvas.ts';
 import { mountDocs } from './docs.ts';
 import { keywordsCommands, mountKeywords } from './keywords.ts';
 import { labCommands, mountLab } from './lab.ts';
@@ -96,6 +97,8 @@ if (shellApi?.platform === 'linux') $('btn-launch').hidden = true;
 initAlerts(); // phone push and background alerts (alerts.ts); before connect(): it reads ?tab=
 // DOCS: documents in the docs folder (PHOSPHOR_DOCS_DIR). DOCS button, program bar, launcher commands.
 mountDocs($('btn-docs'), { insertIntoChat, showChat, addCommands: addLauncherCommands, removeCommands: removeLauncherCommands });
+// CANVAS: what a chat's agent made, beside the chat (canvas.ts). After DOCS: it docks the DOCS editor for Markdown.
+mountCanvas($('app'));
 // LAB: one prompt to many AI models (lab.ts). After DOCS: each closes the other.
 mountLab($('btn-lab'));
 addLauncherCommands(labCommands);
@@ -141,7 +144,8 @@ for (const b of panels) {
 const showPanel = (view: string) => {
   document.querySelector<HTMLButtonElement>(`.panel-switch button[data-view="${view}"]`)?.click();
   showRight();
-  if (getComputedStyle($('btn-right')).display !== 'none') document.body.classList.add('show-right');
+  if (getComputedStyle($('btn-right')).display !== 'none' || document.body.classList.contains('canvas-on')) document.body.classList.add('show-right');
+  canvasRails();
 };
 addLauncherCommands([
   { id: 'sys', label: 'SYSTEM', hint: 'CPU, MEMORY, GPU, DRIVES, NETWORK, VOLUME', keywords: ['sys', 'cpu', 'ram', 'gpu', 'disk', 'volume', 'pc'], run: () => showPanel('system') },
@@ -189,8 +193,9 @@ optsBtn.onclick = () => {
 $('btn-left').onclick = () => document.body.classList.toggle('show-left');
 $('btn-right').onclick = () => document.body.classList.toggle('show-right');
 $('app').addEventListener('click', (e) => {
-  if ((e.target as HTMLElement).closest('#left, #right, #btn-left, #btn-right')) return;
+  if ((e.target as HTMLElement).closest('#left, #right, #btn-left, #btn-right, .cv-rail')) return;
   document.body.classList.remove('show-left', 'show-right');
+  canvasRails();
 });
 
 // OFFLINE banner: only after a short wait, so a quick relink (phone screen back on) does not flash it.

@@ -159,9 +159,22 @@ export type TabState = {
   agents: Agent[];
   stats: Stats;
   activity: string; // one line: what Claude is doing right now ('' when idle)
+  canvas?: Canvas; // CANVAS: what this chat shows beside it (server/canvas.ts)
 };
 
-export type PatchKey = 'meta' | 'info' | 'mission' | 'agents' | 'stats' | 'activity';
+// CANVAS (owner's ask 2026-12-19): a pane beside the chat that shows what an agent made: a web page or game, a 3D
+// model, a picture, a video, a PDF, a Markdown document (edited with the DOCS editor), or text. Claude opens it with
+// the show_canvas tool; a tap on a file link in the chat shows one too. One canvas per chat, saved with the tab.
+// src: where the page loads it (/canvas/v/<key>/<item>/..., or a web address for a url item). path: the file or
+// folder on the PC ('' for a url). doc: the DOCS path of a Markdown file. rev: goes up when its files change on disk,
+// so the canvas reloads. by: 'agent' (show_canvas) or 'you' (a file link).
+export type CanvasKind = 'site' | 'image' | 'video' | 'audio' | 'pdf' | 'md' | 'text' | 'model';
+export type CanvasItem = { id: string; kind: CanvasKind; title: string; path: string; src: string; doc?: string; rev: number; at: number; by: 'agent' | 'you' };
+// key: the secret in each src (a sandboxed page sends no login cookie). open: false after CLOSE, until the next show.
+export type Canvas = { key: string; items: CanvasItem[]; current: string | null; open: boolean };
+export const CANVAS_MAX_ITEMS = 30;
+
+export type PatchKey = 'meta' | 'info' | 'mission' | 'agents' | 'stats' | 'activity' | 'canvas';
 export type Patch = { [K in PatchKey]: { t: 'patch'; tab: string; key: K; value: TabState[K] } }[PatchKey];
 
 // Claude Agent SDK update check (server/sdkupdate.ts). Versions are the package's; `claude` is the Claude Code
@@ -215,7 +228,10 @@ export type ClientEvent =
   | { t: 'resume'; tab: string; now: boolean }
   // ALERTS: which tab this page shows and whether you are looking at it (visible and focused). Sent on change,
   // and every 20 s while looking. No push for a tab someone looks at (server/push.ts).
-  | { t: 'presence'; tab: string | null; looking: boolean };
+  | { t: 'presence'; tab: string | null; looking: boolean }
+  // CANVAS: open or close it, pick or drop an item of its list, or show a file (a file link's canvas button).
+  | { t: 'canvas'; tab: string; action: 'open' | 'close' | 'pick' | 'remove'; item?: string }
+  | { t: 'canvas_show'; tab: string; path: string };
 
 // POST /api/upload?name=<file name> (raw bytes) -> Attachment. GET /api/upload/<id> -> the image (images only).
 

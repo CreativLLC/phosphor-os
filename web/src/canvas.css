@@ -1,0 +1,593 @@
+/* CANVAS: a pane beside the chat (canvas.ts). Hidden until the active chat shows something. */
+
+#canvas,
+.cv-split,
+.cv-rail,
+.cv-peek {
+  display: none;
+}
+
+/* ---------- wide screens: rail | chat | line | canvas | rail ---------- */
+
+@media not ((max-width: 820px) or ((pointer: coarse) and (max-width: 1150px))) {
+  html body.canvas-on #app {
+    grid-template-columns: 58px minmax(400px, var(--cv-chat, 34%)) 7px minmax(0, 1fr) 58px;
+    position: relative;
+  }
+
+  body.canvas-on .cv-rail-l {
+    grid-column: 1;
+  }
+
+  body.canvas-on #center {
+    grid-column: 2;
+    width: auto;
+    max-width: none;
+    justify-self: stretch;
+  }
+
+  body.canvas-on .cv-split {
+    grid-column: 3;
+  }
+
+  body.canvas-on #canvas {
+    grid-column: 4;
+  }
+
+  body.canvas-on .cv-rail-r {
+    grid-column: 5;
+  }
+
+  body.canvas-on .cv-rail,
+  body.canvas-on .cv-split {
+    display: flex;
+    grid-row: 1;
+  }
+
+  body.canvas-on #center,
+  body.canvas-on #canvas {
+    grid-row: 1;
+  }
+
+  /* The side panels fly out over the chat (left) or the canvas (right), whatever FOCUS hid. */
+  html body.canvas-on #left,
+  html body.canvas-on #right {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 40;
+    width: min(340px, 40vw);
+    background: var(--bg);
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.85);
+    transition:
+      transform 0.18s ease-out,
+      visibility 0.18s;
+    visibility: hidden;
+  }
+
+  html body.canvas-on #left {
+    display: block;
+    left: 58px;
+    transform: translateX(calc(-100% - 50px));
+    border-right: 3px double var(--ph-dim);
+  }
+
+  html body.canvas-on #right {
+    display: flex;
+    right: 58px;
+    transform: translateX(calc(100% + 50px));
+    border-left: 3px double var(--ph-dim);
+  }
+
+  html body.canvas-on.show-left #left,
+  html body.canvas-on.show-right #right {
+    transform: none;
+    visibility: visible;
+  }
+
+  /* FULL: the canvas takes the whole app. */
+  html body.canvas-full #app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.canvas-full #center,
+  body.canvas-full .cv-rail,
+  body.canvas-full .cv-split {
+    display: none;
+  }
+
+  body.canvas-full #canvas {
+    grid-column: 1;
+  }
+
+  body.canvas-full #left,
+  body.canvas-full #right {
+    visibility: hidden !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body.canvas-on #left,
+  html body.canvas-on #right {
+    transition: none;
+  }
+}
+
+/* ---------- the rails ---------- */
+
+.cv-rail {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 4px;
+  min-height: 0;
+  border-color: var(--ph-dim);
+  border-style: solid;
+  border-width: 0;
+  background: rgb(var(--ph-rgb) / 0.025);
+}
+
+.cv-rail-l {
+  border-right-width: 1px;
+}
+
+.cv-rail-r {
+  border-left-width: 1px;
+}
+
+.cv-rb {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 0;
+  padding: 7px 0 5px;
+  border-color: rgb(var(--ph-rgb) / 0.3);
+  opacity: 0.8;
+}
+
+.cv-rb:hover,
+.cv-rb.on {
+  opacity: 1;
+}
+
+.cv-rb-icon {
+  width: 20px;
+  height: 20px;
+  shape-rendering: crispEdges;
+  filter: drop-shadow(0 0 3px rgb(var(--ph-rgb) / 0.45));
+}
+
+.cv-rb-label {
+  font-size: 14px;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.cv-rb-badge:empty {
+  display: none;
+}
+
+.cv-rb-badge {
+  font-size: 13px;
+  line-height: 1;
+  padding: 1px 3px 0;
+  background: var(--ph);
+  color: var(--bg);
+  text-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Working: a slow pulse on the icon. */
+.cv-rb.busy .cv-rb-icon {
+  animation: cv-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes cv-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-rb.busy .cv-rb-icon {
+    animation: none;
+  }
+}
+
+/* ---------- the line between chat and canvas ---------- */
+
+.cv-split {
+  justify-content: center;
+  cursor: col-resize;
+  touch-action: none;
+  background: linear-gradient(90deg, transparent 3px, rgb(var(--ph-rgb) / 0.45) 3px, rgb(var(--ph-rgb) / 0.45) 4px, transparent 4px);
+}
+
+.cv-split::after {
+  content: '';
+  align-self: center;
+  width: 5px;
+  height: 36px;
+  border: 1px solid var(--ph-dim);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--bg), inset 0 0 0 2px rgb(var(--ph-rgb) / 0.35);
+}
+
+.cv-split:hover::after,
+body.cv-dragging .cv-split::after {
+  border-color: var(--ph-bright);
+  box-shadow: 0 0 8px rgb(var(--ph-rgb) / 0.5);
+}
+
+/* While dragging, frames must not swallow the pointer. */
+body.cv-dragging {
+  cursor: col-resize;
+  user-select: none;
+}
+
+body.cv-dragging #canvas iframe {
+  pointer-events: none;
+}
+
+/* ---------- the pane ---------- */
+
+body.canvas-on #canvas {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg);
+}
+
+.cv-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--ph-dim);
+  background: rgb(var(--ph-rgb) / 0.03);
+}
+
+.cv-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cv-tag {
+  flex: 0 0 auto;
+  padding: 2px 9px 1px;
+  background: var(--ph);
+  color: var(--bg);
+  text-shadow: none;
+  letter-spacing: 3px;
+}
+
+.cv-title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ph-bright);
+  letter-spacing: 1px;
+}
+
+.cv-list {
+  flex: 0 0 auto;
+  field-sizing: content;
+  max-width: 220px;
+  min-width: 90px;
+  min-height: 34px;
+  text-overflow: ellipsis;
+}
+
+.cv-tools {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+.cv-btn {
+  min-height: 34px;
+  padding: 2px 10px;
+}
+
+.cv-chat-btn {
+  display: none;
+}
+
+/* A reload from a change on disk: a short glow on the frame. */
+#canvas.cv-updated .cv-body {
+  animation: cv-updated 0.9s ease-out;
+}
+
+@keyframes cv-updated {
+  from {
+    box-shadow: inset 0 0 0 2px var(--ph-bright), inset 0 0 30px rgb(var(--ph-rgb) / 0.35);
+  }
+}
+
+.cv-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cv-frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #fff;
+}
+
+.cv-note {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  padding: 6px 10px;
+  background: var(--bg);
+  border: 1px solid var(--ph);
+  font-size: var(--fs-sm);
+}
+
+.cv-msg {
+  margin: auto;
+  padding: 24px;
+  max-width: 50ch;
+  text-align: center;
+  color: var(--ph-dim);
+}
+
+/* Pictures: fit, on a dark checkerboard; a click shows actual size (scrolls). */
+.cv-img {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 12px;
+  background-color: var(--bg-deep);
+  background-image: linear-gradient(45deg, rgb(var(--ph-rgb) / 0.05) 25%, transparent 25%, transparent 75%, rgb(var(--ph-rgb) / 0.05) 75%), linear-gradient(45deg, rgb(var(--ph-rgb) / 0.05) 25%, transparent 25%, transparent 75%, rgb(var(--ph-rgb) / 0.05) 75%);
+  background-size: 24px 24px;
+  background-position:
+    0 0,
+    12px 12px;
+}
+
+.cv-img img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  cursor: zoom-in;
+  box-shadow: 0 0 0 1px rgb(var(--ph-rgb) / 0.25);
+}
+
+.cv-img.cv-actual {
+  place-items: start;
+}
+
+.cv-img.cv-actual img {
+  max-width: none;
+  max-height: none;
+  cursor: zoom-out;
+}
+
+.cv-media {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: var(--bg-deep);
+}
+
+.cv-media video {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.cv-media audio {
+  width: min(560px, 100%);
+}
+
+.cv-text {
+  flex: 1;
+  margin: 0;
+  padding: 12px 16px;
+  overflow: auto;
+  font-family: ui-monospace, 'DejaVu Sans Mono', monospace;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bg-deep);
+}
+
+.cv-doc {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cv-md {
+  flex: 1;
+  overflow: auto;
+  padding: 16px 22px;
+}
+
+/* ---------- 3D viewer (model3d.ts) ---------- */
+
+.cv-3d {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.m3-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: radial-gradient(ellipse at 50% 40%, rgb(var(--ph-rgb) / 0.09), transparent 70%), var(--bg-deep);
+}
+
+.m3-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.m3-stage canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  touch-action: none;
+  cursor: grab;
+}
+
+.m3-stage canvas:active {
+  cursor: grabbing;
+}
+
+.m3-msg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: var(--ph-dim);
+  pointer-events: none;
+}
+
+.m3-tools {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100% - 20px);
+}
+
+.m3-btn,
+.m3-anim {
+  min-height: 30px;
+  padding: 2px 9px;
+  background-color: rgb(0 0 0 / 0.55);
+  font-size: var(--fs-sm);
+}
+
+.m3-btn.on {
+  background: rgb(var(--ph-rgb) / 0.2);
+}
+
+.m3-info {
+  position: absolute;
+  right: 10px;
+  top: 8px;
+  font-size: var(--fs-sm);
+  color: var(--ph-dim);
+  letter-spacing: 1px;
+  pointer-events: none;
+}
+
+/* ---------- phones and the folded layout: the canvas covers the chat ---------- */
+
+@media (max-width: 820px), (pointer: coarse) and (max-width: 1150px) {
+  body.canvas-on #canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+  }
+
+  body.canvas-on.canvas-peek #canvas {
+    display: none;
+  }
+
+  .cv-chat-btn {
+    display: inline-block;
+  }
+
+  .cv-bar {
+    flex-wrap: wrap;
+    padding: 6px 8px;
+  }
+
+  .cv-head {
+    flex-basis: 100%;
+  }
+
+  .cv-list {
+    flex: 1 1 0;
+    min-width: 64px;
+    max-width: none;
+  }
+
+  .cv-btn {
+    padding: 2px 8px;
+  }
+
+  .cv-full-btn {
+    display: none;
+  }
+
+  /* Back to the canvas from the chat. */
+  body.canvas-on.canvas-peek .cv-peek {
+    display: block;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 25;
+    min-height: 34px;
+    padding: 2px 12px;
+    background: var(--ph);
+    color: var(--bg);
+    text-shadow: none;
+    box-shadow: 0 0 12px rgb(var(--ph-rgb) / 0.4);
+  }
+}
+
+/* ---------- viewer.html: the 3D viewer on its own page ---------- */
+
+body.m3-page {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  margin: 0;
+}
+
+.m3-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--ph-dim);
+}
+
+/* A narrow canvas: the name gets its own row above the buttons. */
+#canvas {
+  container-type: inline-size;
+}
+
+@container (max-width: 620px) {
+  .cv-bar {
+    flex-wrap: wrap;
+  }
+
+  .cv-head {
+    flex-basis: 100%;
+  }
+
+  .cv-list {
+    flex: 1 1 0;
+    max-width: none;
+  }
+}

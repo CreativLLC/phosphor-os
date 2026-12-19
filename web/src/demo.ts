@@ -1,6 +1,7 @@
 import { IMAGE_MODEL, type Agent, type CalendarEvent, type CalendarRangeResponse, type ClientEvent, type ImageItem, type Item, type Mission, type ProjectSummary, type RouterResponse, type ServerEvent, type TabState, type TodayResponse } from '../../shared/protocol.ts';
 import { TTL_1H } from '../../shared/cache.ts';
 import { parseIdeas, type IdeasResponse } from '../../shared/ideas.ts';
+import { demoCanvas, demoCanvasEvent } from './canvasdemo.ts';
 import { apply, useDemo } from './net.ts';
 import { setModels } from './pickers.ts';
 import { store } from './store.ts';
@@ -196,6 +197,7 @@ export function startDemo(): void {
   apply({ t: 'hello', tabs: [first, structuredClone(tab2), structuredClone(tab3), structuredClone(tab4), ...projectTabs()] });
   apply({ t: 'sdk_update', state: { installed: '0.3.296', pending: '0.3.301', claude: '2.1.301', bigger: null, running: false, failed: false } });
   demoRouterTabs();
+  if (q.get('canvas')) apply({ t: 'patch', tab: 'demo-1', key: 'canvas', value: demoCanvas(q.get('canvas')!) });
 
   let tick = 0;
   let done = 2;
@@ -291,6 +293,9 @@ function onClientEvent(ev: ClientEvent): void {
     emit({ t: 'patch', tab: ev.tab, key: 'info', value: { ...cur(ev.tab).info, effort: ev.effort, auto: false } });
   } else if (ev.t === 'mode') {
     emit({ t: 'patch', tab: ev.tab, key: 'info', value: { ...cur(ev.tab).info, permissionMode: ev.mode } });
+  } else if (ev.t === 'canvas') {
+    const c = demoCanvasEvent(ev, cur(ev.tab));
+    if (c) emit({ t: 'patch', tab: ev.tab, key: 'canvas', value: c });
   } else if (ev.t === 'rename_tab') {
     emit({ t: 'patch', tab: ev.tab, key: 'meta', value: { ...cur(ev.tab).meta, title: ev.title } });
   }

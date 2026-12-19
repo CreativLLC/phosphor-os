@@ -6,6 +6,7 @@ import { AUTO_MODEL, EFFORTS, MEMORY_MAX, MODES, type ClientEvent, type ProjectD
 import { checkPassword, isAuthed, loginLocked, makeCookie, noteLogin, setPassword } from './auth.ts';
 import { bootChecks } from './bootcheck.ts';
 import { calendarRange, startCalendar, today } from './calendar.ts';
+import { CANVAS_PREFIX, serveCanvasFile } from './canvas.ts';
 import { handleCleanup } from './cleanup.ts';
 import { handleComments, handleCommentsCallback, startComments } from './comments.ts';
 import { handleIdeas, startIdeas } from './ideas.ts';
@@ -95,6 +96,9 @@ wss.on('connection', (ws) => {
     else if (ev.t === 'effort' && EFFORTS.includes(ev.effort)) void tab.setEffort(ev.effort);
     else if (ev.t === 'undo' && typeof ev.id === 'string') void tab.undo(ev.id, ev.dryRun !== false);
     else if (ev.t === 'rename_tab' && typeof ev.title === 'string' && ev.title.trim()) tab.rename(ev.title.trim());
+    else if (ev.t === 'canvas' && ['open', 'close', 'pick', 'remove'].includes(ev.action)) tab.canvasAction(ev.action, typeof ev.item === 'string' ? ev.item : undefined);
+    else if (ev.t === 'canvas_show' && typeof ev.path === 'string')
+      tab.showCanvas(ev.path, 'you').catch((e: unknown) => ws.send(JSON.stringify({ t: 'toast', text: e instanceof Error ? e.message : String(e) } satisfies ServerEvent)));
   });
 });
 
@@ -157,6 +161,8 @@ const server = createServer(async (req, res) => {
 
   // LAB result files: sandboxed, opened by the test's key instead of the cookie (server/lab.ts).
   if (url.pathname.startsWith('/lab/v/') && req.method === 'GET') return serveLabFile(res, url);
+  // CANVAS files: sandboxed, opened by the chat's canvas key instead of the cookie (server/canvas.ts).
+  if (url.pathname.startsWith(CANVAS_PREFIX) && req.method === 'GET') return serveCanvasFile(res, url, (k) => tabs.canvasByKey(k), req.headers.range);
 
   // Only the login page and its assets are public. Everything else needs the cookie.
   const publicPath = url.pathname === '/login.html' || url.pathname.startsWith('/assets/') || url.pathname === '/manifest.webmanifest' || url.pathname === '/sw.js' || url.pathname === '/favicon.svg' || url.pathname.startsWith('/icons/');

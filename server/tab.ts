@@ -19,7 +19,7 @@ import { randomUUID } from 'node:crypto';
 import { appendFile, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { IMAGE_MODEL, VIDEO_MODEL, isGeminiModel, isGptModel, isHermesModel, isImageModel, appendThinking, LEAD_PREFIX, REPORT_PREFIX, type Agent, type ProjectRef, type AskQuestion, type Attachment, type Connector, type Effort, type ImageItem, type Item, type McpAction, type McpServer, type Mission, type Mode, type ModelsResponse, type PatchKey, type Resume, type ServerEvent, type SlashCommandInfo, type Stats, type TabState } from '../shared/protocol.ts';
+import { IMAGE_MODEL, VIDEO_MODEL, isGeminiModel, isGptModel, isHermesModel, isImageModel, appendThinking, LEAD_PREFIX, REPORT_PREFIX, type Agent, type ProjectRef, type AskQuestion, type Attachment, type Connector, type Effort, type ImageItem, type Item, type McpAction, type McpServer, type Mission, type Mode, type ModelsResponse, type PatchKey, type Resume, type ServerEvent, type SlashCommandInfo, type Stats, type TabState, type Canvas, type CanvasItem, CANVAS_MAX_ITEMS } from '../shared/protocol.ts';
 import { ttlFromUsage } from '../shared/cache.ts';
 import { clampEffort, decide, type RouteDecision } from '../shared/router.ts';
 import { DATA_DIR, geminiImage, imageModel, localChoice, localModel, videoModel } from './config.ts';
@@ -33,6 +33,8 @@ import { editSize, imageSize, parseImageOptions, STEPS } from './imageopts.ts';
 import { editJob, isClip, makeJob, parseVideoOptions } from './videogen.ts';
 import { LOCAL_RELAY_PORT, localLoaded } from './localrelay.ts';
 import { routeMessage } from './router.ts';
+import { CANVAS_HELP, canvasTarget, CanvasWatch, cleanCanvas, emptyCanvas, newItemId, SHOW_CANVAS_DESC, srcOf } from './canvas.ts';
+import { tabShown } from './push.ts';
 import { ATTACH_HEADER, cleanUserText } from './transcripts.ts';
 import { getUpload, UPLOADS_DIR, type StoredUpload } from './uploads.ts';
 
@@ -69,16 +71,17 @@ const onlyMainMission: HookCallback = async (input) =>
         hookSpecificOutput: {
           hookEventName: 'PreToolUse',
           permissionDecision: 'deny',
-          permissionDecisionReason: 'The mission panel and the project tools belong to the main Claude. Do not call these tools again; report in your reply.',
+          permissionDecisionReason: 'The mission panel, the canvas and the project tools belong to the main Claude. Do not call these tools again; report in your reply.',
         },
       }
     : {};
 
 // The project tools (Tab.projectTools): this app's own, so they run without asking.
+const CANVAS_TOOL = 'mcp__phosphor__show_canvas';
 const PROJECT_TOOLS = ['start_thread', 'send_to_thread', 'read_thread', 'list_threads', 'report_to_project'].map((n) => `mcp__phosphor__${n}`);
 
 const MISSION_HELP = `You are running inside Phosphor-OS, a custom UI on the user's PC and phone. It shows a progress bar and a mission panel that read the ${MISSION_TOOL} tool.
-For any task with more than one step: call it at the start with a short title, a plain-words summary of the task (one or two short sentences), and the step list. Call it again each time a step starts or finishes, or the plan changes. Keep exactly one step in_progress while you work. Skip it for quick questions and one-step answers.`;
+For any task with more than one step: call it at the start with a short title, a plain-words summary of the task (one or two short sentences), and the step list. Call it again each time a step starts or finishes, or the plan changes. Keep exactly one step in_progress while you work. Skip it for quick questions and one-step answers.` + CANVAS_HELP;
 
 type Run = { inbox: SDKUserMessage[]; wake?: () => void; closed: boolean };
 
@@ -94,7 +97,7 @@ type Waiter = { resolve: (r: PermissionResult) => void; input: Record<string, un
 
 // gemini: the agy conversation of a Gemini chat (server/geminitab.ts). hermes: the Hermes session of a Hermes chat.
 // gpt: the Codex thread of a GPT chat (server/gpttab.ts).
-export type TabInit = { id?: string; cwd: string; title?: string; sessionId?: string; createdAt?: number; mode?: Mode; model?: string; effort?: Effort; auto?: boolean; agents?: Agent[]; resume?: Resume | null; images?: SavedImage[]; project?: ProjectRef; gemini?: string; hermes?: string; gpt?: string };
+export type TabInit = { id?: string; cwd: string; title?: string; sessionId?: string; createdAt?: number; mode?: Mode; model?: string; effort?: Effort; auto?: boolean; agents?: Agent[]; resume?: Resume | null; images?: SavedImage[]; project?: ProjectRef; gemini?: string; hermes?: string; gpt?: string; canvas?: Canvas };
 
 // A project's folder (its shared memory file), outside the workspace: no sync clutter, and every chat may edit it.
 export const projectDir = (id: string) => join(DATA_DIR, 'projects', id);
@@ -253,6 +256,9 @@ export class Tab {
       e.item.kind === 'image' && (e.item.status === 'queued' || e.item.status === 'painting') ? { ...e, item: { ...e.item, status: 'failed', error: 'Stopped when the app restarted.', phase: undefined } } : e,
     );
     this.state.items = this.imageLog.map((e) => e.item);
+    const canvas = cleanCanvas(init.canvas);
+    if (canvas) this.state.canvas = canvas;
+    this.syncCanvasWatch();
     this.state.stats.delegate = ledger.forChat(this.state.meta.id); // ROUTER counts survive a restart
     this.pendingMode = init.mode;
     this.pendingModel = init.model;
@@ -1019,6 +1025,8 @@ export class Tab {
       this.titleFromPrompt = false; // no more waiting for Claude's title: save the first-words name
       this.saveSessionTitle();
       this.side?.close();
+      this.canvasWatch?.stop();
+      this.canvasWatch = undefined;
     }
     if (this.run) {
       this.run.closed = true;
@@ -1092,8 +1100,8 @@ export class Tab {
         enableFileCheckpointing: true, // backups before each edit, so UNDO can put files back
         canUseTool: this.canUseTool,
         mcpServers: { phosphor: this.missionServer() },
-        allowedTools: [MISSION_TOOL, ...PROJECT_TOOLS, ...DELEGATE_TOOLS],
-        hooks: { PreToolUse: [{ matcher: [MISSION_TOOL, ...PROJECT_TOOLS, ...DELEGATE_TOOLS].join('|'), hooks: [onlyMainMission] }] },
+        allowedTools: [MISSION_TOOL, CANVAS_TOOL, ...PROJECT_TOOLS, ...DELEGATE_TOOLS],
+        hooks: { PreToolUse: [{ matcher: [MISSION_TOOL, CANVAS_TOOL, ...PROJECT_TOOLS, ...DELEGATE_TOOLS].join('|'), hooks: [onlyMainMission] }] },
       },
     });
     void this.pump(this.q, run);
@@ -1116,6 +1124,23 @@ export class Tab {
           async (args) => {
             this.setMission({ title: args.title, summary: args.summary, steps: args.steps, updatedAt: Date.now() });
             return { content: [{ type: 'text', text: 'Mission panel updated.' }] };
+          },
+        ),
+        tool(
+          'show_canvas',
+          SHOW_CANVAS_DESC,
+          {
+            path: z.string().describe('The file or folder: absolute, ~/..., or relative to your working folder. Or an http(s) address.'),
+            title: z.string().optional().describe('A short name for it, if the file name is not clear'),
+          },
+          async (args) => {
+            try {
+              const item = await this.showCanvas(args.path, 'agent', args.title);
+              const what = item.kind === 'md' && !item.doc ? 'Markdown (read-only: DOCS could not open it)' : item.kind;
+              return { content: [{ type: 'text', text: `Shown in the canvas: ${item.title} (${what}). It reloads by itself when the files change.` }] };
+            } catch (e) {
+              return { content: [{ type: 'text', text: `Not shown: ${e instanceof Error ? e.message : String(e)}` }], isError: true };
+            }
           },
         ),
         ...this.projectTools(),
@@ -1449,6 +1474,73 @@ export class Tab {
       this.updateAttention();
     });
 
+  // ---------------------------------------------------------------- CANVAS (server/canvas.ts)
+
+  // Show a file, folder or web address in this chat's canvas; it opens. The same thing again moves to the top and
+  // reloads. Throws with a message for the agent (or the owner's toast).
+  async showCanvas(input: string, by: CanvasItem['by'], title?: string): Promise<CanvasItem> {
+    const t = await canvasTarget(input, this.state.info.cwd);
+    const c = (this.state.canvas ??= emptyCanvas());
+    const name = title?.trim().replace(/\s+/g, ' ').slice(0, 80);
+    let item = c.items.find((i) => (t.path ? i.path === t.path && i.kind === t.kind : i.src === t.src));
+    if (item) {
+      c.items = [...c.items.filter((i) => i !== item), item];
+      Object.assign(item, { rev: item.rev + 1, at: Date.now(), by, ...(name ? { title: name } : {}), ...(t.doc ? { doc: t.doc } : {}) });
+    } else {
+      const id = newItemId();
+      item = { id, kind: t.kind, title: name || t.title, path: t.path, src: t.src ?? srcOf(c.key, id, t), ...(t.doc ? { doc: t.doc } : {}), rev: 0, at: Date.now(), by };
+      c.items.push(item);
+      if (c.items.length > CANVAS_MAX_ITEMS) c.items = c.items.slice(-CANVAS_MAX_ITEMS);
+    }
+    c.current = item.id;
+    c.open = true;
+    this.canvasChanged();
+    return item;
+  }
+
+  // The page's buttons: OPEN, CLOSE, a pick from the list, or drop an item from it.
+  canvasAction(action: 'open' | 'close' | 'pick' | 'remove', itemId?: string): void {
+    const c = this.state.canvas;
+    if (!c) return;
+    if (action === 'open') c.open = !!c.current;
+    else if (action === 'close') c.open = false;
+    else if (action === 'pick' && c.items.some((i) => i.id === itemId)) {
+      c.current = itemId!;
+      c.open = true;
+    } else if (action === 'remove') {
+      c.items = c.items.filter((i) => i.id !== itemId);
+      if (c.current === itemId) c.current = c.items.at(-1)?.id ?? null;
+      if (!c.current) c.open = false;
+    } else return;
+    this.canvasChanged();
+  }
+
+  get canvas(): Canvas | undefined {
+    return this.state.canvas;
+  }
+
+  private canvasWatch?: CanvasWatch;
+
+  private canvasChanged(): void {
+    this.syncCanvasWatch();
+    this.patch('canvas');
+    this.onPersist?.();
+  }
+
+  // Watch the shown item's files while the canvas is open (one watch per chat).
+  syncCanvasWatch(): void {
+    const c = this.state.canvas;
+    const item = c?.open && !this.gone ? c.items.find((i) => i.id === c.current && i.path) : undefined;
+    if (item && this.canvasWatch?.itemId === item.id) return;
+    this.canvasWatch?.stop();
+    this.canvasWatch = undefined;
+    if (!item) return;
+    this.canvasWatch = new CanvasWatch(item.id, item, () => tabShown(this.id), () => {
+      item.rev++;
+      this.patch('canvas');
+    });
+  }
+
   private setMission(mission: Mission): void {
     this.state.mission = mission;
     this.patch('mission');
@@ -1564,7 +1656,7 @@ function shortTitle(text: string): string {
 
 export function describeTool(name: string, input: unknown, max = 160): string {
   const i = (input ?? {}) as Record<string, unknown>;
-  const pick = i.command ?? i.file_path ?? i.notebook_path ?? i.pattern ?? i.url ?? i.query ?? i.description ?? i.prompt ?? i.task;
+  const pick = i.command ?? i.file_path ?? i.notebook_path ?? i.pattern ?? i.url ?? i.query ?? i.description ?? i.prompt ?? i.task ?? i.path;
   let s = typeof pick === 'string' ? pick : JSON.stringify(i);
   s = s.replace(/\s+/g, ' ').trim();
   return s.length > max ? s.slice(0, max - 1) + '…' : s;

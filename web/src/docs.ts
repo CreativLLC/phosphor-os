@@ -175,12 +175,74 @@ export function mountDocs(btn: HTMLElement | null, o: Opts): void {
 
 export const isDocsOpen = (): boolean => isOpen;
 
+// CANVAS (canvas.ts): the document view can sit inside the canvas beside the chat ("docked") instead of over it.
+// Same editor, saving and conflict checks; no file list and no CLOSE there (the canvas has its own). It never takes
+// the keyboard focus by itself (an agent may show a document while you type). Opening DOCS takes the view back;
+// the canvas docks it again when DOCS closes (onDocsToggle). false: DOCS is open, so it can't dock now.
+let docked: HTMLElement | null = null;
+
+export function dockDocs(host: HTMLElement, path: string): boolean {
+  if (isOpen) return false;
+  build();
+  const root = rootEl!;
+  if (docked !== host) {
+    if (!docked) {
+      root.addEventListener('keydown', onDockKey);
+      addEventListener('focus', onWindowFocus);
+      document.addEventListener('visibilitychange', onVisibility);
+    }
+    host.append(root);
+    root.classList.add('dc-docked');
+    root.hidden = false;
+    docked = host;
+  }
+  if (!info) void loadInfo();
+  setSide(false);
+  if (doc?.path === path) {
+    renderDoc();
+    void checkDisk(true);
+  } else void openDoc(path);
+  return true;
+}
+
+export function undockDocs(): void {
+  if (!docked || !rootEl) return;
+  if (doc && !doc.readonly && doc.state !== 'conflict' && fileText() !== doc.saved) void save();
+  closeFind(false);
+  rootEl.removeEventListener('keydown', onDockKey);
+  removeEventListener('focus', onWindowFocus);
+  document.removeEventListener('visibilitychange', onVisibility);
+  rootEl.classList.remove('dc-docked');
+  rootEl.hidden = true;
+  document.body.append(rootEl);
+  docked = null;
+}
+
+// The file changed on disk (the canvas noticed): reload it unless you have unsaved typing (then both show).
+export function recheckDocs(): void {
+  if (docked) void checkDisk(true);
+}
+
+function onDockKey(e: KeyboardEvent): void {
+  if (!docked || e.isComposing || document.querySelector('dialog[open]')) return;
+  const k = e.key.toLowerCase();
+  const mod = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+  if (mod && k === 's') {
+    if (doc && !doc.readonly) void save().then(() => doc?.state === 'saved' && toast('Saved.', 1500));
+  } else if (mod && k === 'f') openFind();
+  else if (k === 'escape' && !findBar.hidden) closeFind(true);
+  else return;
+  e.preventDefault();
+  e.stopPropagation();
+}
+
 // Runs whenever DOCS opens or closes (the program bar's DOCS button).
 export function onDocsToggle(fn: () => void): void {
   toggles.add(fn);
 }
 
 export function openDocs(path?: string): void {
+  undockDocs();
   build();
   if (!isOpen) {
     isOpen = true;
@@ -1254,7 +1316,7 @@ function onVisibility(): void {
 
 async function checkDisk(force: boolean): Promise<void> {
   const d = doc;
-  if (!isOpen || !d || d.etag === null || saving || d.state === 'conflict' || document.hidden) return;
+  if (!(isOpen || docked) || !d || d.etag === null || saving || d.state === 'conflict' || document.hidden) return;
   if (!force && Date.now() - lastCheck < 2000) return;
   lastCheck = Date.now();
   const path = d.path;

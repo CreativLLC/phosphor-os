@@ -8,6 +8,7 @@
 
 import { MAX_CANDIDATES, inlineCodePath, linkTargetPath, scanPaths } from '../../shared/pathlinks.mjs';
 import { setMarkdown } from './md.ts';
+import { send } from './net.ts';
 import { shellApi } from './shellapi.ts';
 import { store } from './store.ts';
 import { button, el, toast } from './ui.ts';
@@ -175,6 +176,26 @@ function unwrap(a: HTMLElement): void {
 const svg = (d: string) =>
   `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" shape-rendering="crispEdges" aria-hidden="true">${d}</svg>`;
 const FOLDER_ICON = svg('<path d="M1.5 3.5H6.5L8 5.5H14.5V12.5H1.5Z"/>');
+const CANVAS_ICON = svg('<path d="M1.5 2.5H14.5V13.5H1.5ZM6.5 2.5V13.5"/>');
+// Files the CANVAS shows (server/canvas.ts canvasTarget): a small button after the link puts one there.
+const CANVAS_EXT = /\.(html?|md|markdown|png|jpe?g|gif|webp|avif|bmp|svg|mp4|m4v|webm|mov|ogv|mp3|wav|ogg|oga|opus|m4a|aac|flac|pdf|glb|gltf|stl|obj|txt|json|jsonl|csv|tsv|log|ya?ml|toml|ini|xml|css|m?js|cjs|tsx?|jsx|py|sh|lua|gd|go|rs|c|h|cpp|java|sql)$/i;
+
+function canvasButton(after: HTMLElement, path: string): void {
+  if (!CANVAS_EXT.test(path)) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'path-dir path-canvas';
+  btn.innerHTML = CANVAS_ICON;
+  btn.title = 'Show in the canvas';
+  btn.setAttribute('aria-label', 'Show in the canvas');
+  btn.onclick = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const tab = store.active;
+    if (tab) send({ t: 'canvas_show', tab, path });
+  };
+  after.after(btn);
+}
 
 function makeLink(el: HTMLElement, hit: Hit, line: number): void {
   if ('type' in hit) return makeWebLink(el, hit);
@@ -205,6 +226,7 @@ function makeLink(el: HTMLElement, hit: Hit, line: number): void {
     btn.onclick = () => void api.showInFolder!(hit.path).then((ok) => ok || toast("Couldn't open the file manager."));
     el.after(btn);
   }
+  if (hit.kind === 'file') canvasButton(el, hit.path);
 }
 
 async function open(path: string): Promise<void> {
@@ -235,6 +257,7 @@ function makeWebLink(node: HTMLElement, hit: WebHit): void {
     e.preventDefault();
     go();
   };
+  canvasButton(node, hit.path);
 }
 
 export async function showOnPhone(hit: WebHit): Promise<void> {

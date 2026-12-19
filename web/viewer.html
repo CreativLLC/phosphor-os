@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" data-phosphor="amber" data-crt="off" data-size="m">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0700" />
+    <title>Phosphor-OS 3D</title>
+    <script>
+      // The app's theme (same key and values as src/settings.ts), before first paint.
+      (function () {
+        var d = document.documentElement, s = {};
+        try { s = JSON.parse(localStorage.getItem('phosphor.settings') || '{}') || {}; } catch (e) {}
+        var t = s.theme || s.phosphor;
+        t = typeof t === 'string' && /^[a-z][a-z0-9-]{0,23}$/.test(t) ? t : 'amber';
+        d.dataset.theme = t;
+        if (t !== 'amber' && t !== 'green') delete d.dataset.phosphor;
+        if (t === 'green') d.dataset.phosphor = 'green';
+      })();
+    </script>
+  </head>
+  <body class="m3-page">
+    <header class="m3-head"><span class="cv-tag">3D</span><span class="cv-title" id="m3-name"></span></header>
+    <main id="m3-host" class="cv-3d"></main>
+    <script type="module" src="/src/viewer.ts"></script>
+  </body>
+</html>

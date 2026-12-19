@@ -1353,3 +1353,24 @@ body.has-shell #btn-docs {
     margin: 18mm 16mm;
   }
 }
+
+/* CANVAS: the document view docked in the canvas beside the chat (docs.ts dockDocs). No file list, no CLOSE. */
+.docs.dc-docked {
+  grid-row: auto;
+  grid-column: auto;
+  flex: 1;
+  height: 100%;
+}
+
+.docs.dc-docked .dc-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The canvas bar already names the file. */
+.docs.dc-docked .dc-name,
+.docs.dc-docked .dc-tag,
+.docs.dc-docked .dc-files-btn,
+.docs.dc-docked .dc-close,
+.docs.dc-docked .dc-side {
+  display: none;
+}

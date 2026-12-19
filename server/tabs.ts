@@ -2,12 +2,13 @@ import { listSessions, query, type Query } from '@anthropic-ai/claude-agent-sdk'
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { EFFORTS, IMAGE_MODEL, VIDEO_MODEL, LEAD_PREFIX, isImageModel, LOCAL_MODEL, type Effort, type FoldersResponse, type HistoryEntry, type HistoryResponse, type HistorySearchResponse, type DocSaved, INSTRUCTIONS_MAX, type ProjectDefaults, type ProjectDocKind, type ProjectFile, type ModelsResponse, type ProjectsResponse, type ServerEvent, type TabState } from '../shared/protocol.ts';
+import { EFFORTS, IMAGE_MODEL, VIDEO_MODEL, LEAD_PREFIX, isImageModel, LOCAL_MODEL, type Effort, type FoldersResponse, type HistoryEntry, type HistoryResponse, type HistorySearchResponse, type DocSaved, INSTRUCTIONS_MAX, type ProjectDefaults, type ProjectDocKind, type ProjectFile, type ModelsResponse, type ProjectsResponse, type ServerEvent, type TabState, type Canvas } from '../shared/protocol.ts';
 import { DATA_DIR, config, geminiImage, imageModel, localChoice, localModel, videoModel } from './config.ts';
 import type { ThreadModel } from './delegate.ts';
 import { chatText, geminiModels, savedGeminiChats } from './geminitab.ts';
 import { gptModels, gptText, savedGptChats } from './gpttab.ts';
 import { hermesModels, hermesText, savedHermesChats } from './hermestab.ts';
+import { sameKey } from './canvas.ts';
 import { listFiles } from './projectfiles.ts';
 import { cleanDefaults, joinRef, ProjectBook } from './projects.ts';
 import { projectDir, projectMemory, Tab, type TabInit } from './tab.ts';
@@ -433,6 +434,12 @@ export class Tabs {
     return this.folders().folders.some((f) => f.path === cwd);
   }
 
+  // CANVAS files are opened by the chat's canvas key (server/canvas.ts).
+  canvasByKey(key: string): Canvas | undefined {
+    for (const t of this.tabs.values()) if (t.canvas && sameKey(t.canvas.key, key)) return t.canvas;
+    return undefined;
+  }
+
   private make(init: TabInit): Tab {
     const tab = new Tab(this.emit, init);
     tab.onPersist = () => this.saveSoon();
@@ -464,6 +471,7 @@ export class Tabs {
       gemini: t.geminiId,
       hermes: t.hermesId,
       gpt: t.gptId,
+      canvas: t.canvas,
     }));
     writeFileSync(TABS_FILE, JSON.stringify(data, null, 2));
   }

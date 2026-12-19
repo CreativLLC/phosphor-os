@@ -288,6 +288,15 @@ function someoneLooking(tab: string): boolean {
   return false;
 }
 
+// A page has that tab on screen (looked at lately, or still in front even if the window lost the focus a short
+// while ago). CANVAS live reload checks for changes only then (server/canvas.ts).
+const SHOWN_MS = 5 * 60_000;
+export function tabShown(tab: string): boolean {
+  const now = Date.now();
+  for (const [ws, p] of presence) if (p.tab === tab && ws.readyState === WebSocket.OPEN && (p.looking || now - p.at < SHOWN_MS)) return true;
+  return false;
+}
+
 const lastSent = new Map<string, number>();
 
 function notify(tab: string, kind: 'done' | 'needs', title: string): void {
