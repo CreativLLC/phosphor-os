@@ -36,9 +36,10 @@ export const APPS: Record<LabApp, { name: string; account: string; bin: string }
   local: { name: 'Claude Code', account: 'This PC', bin: 'claude' },
 };
 
-// The current four (Fable 5.2 added 2026-11-10), then older ones to test against (the owner, 2026-10-26: older models against local hardware).
-// Their effort levels: Opus 4.5 has only low to high, Sonnet 4.5 none (the API refuses effort there). Sonnet 4.5
-// retires on 2026-11-30: then take it out.
+// The chat menu's Claude models come first (setChatClaude): each SDK update brings the newest ones (Opus 5.6 and
+// Sonnet 5.6 on 2026-12-21) and they join the Lab by themselves. This list adds older ones to test against (the
+// owner, 2026-10-26: older models against local hardware), and is the whole list if the chat menu cannot load.
+// Opus 4.5 has only low to high. Sonnet 4.5 was taken out (retired 2026-11-30).
 const ALL_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 const CLAUDE_MODELS: [string, string, string[]][] = [
   ['claude-fable-5-2', 'Claude Fable 5.2', ALL_EFFORTS],
@@ -48,8 +49,21 @@ const CLAUDE_MODELS: [string, string, string[]][] = [
   ['claude-opus-5', 'Claude Opus 5', ALL_EFFORTS],
   ['claude-sonnet-5', 'Claude Sonnet 5', ALL_EFFORTS],
   ['claude-opus-4-5', 'Claude Opus 4.5', ['low', 'medium', 'high']],
-  ['claude-sonnet-4-5', 'Claude Sonnet 4.5', []],
 ];
+
+// The chat menu's list (server/tabs.ts hands it in). Only its Claude entries are used: those carry a full model id.
+let chatClaude: () => Promise<{ label: string; resolved?: string; efforts: string[] }[]> = async () => [];
+export function setChatClaude(f: typeof chatClaude): void {
+  chatClaude = f;
+}
+
+// The newest Claude models first, then the older ones above that the chat menu does not have.
+export async function claudeModels(): Promise<[string, string, string[]][]> {
+  const menu = await chatClaude().catch(() => []);
+  const current = menu.flatMap((m): [string, string, string[]][] => (m.resolved?.startsWith('claude-') ? [[m.resolved, `Claude ${m.label}`, m.efforts]] : []));
+  const have = new Set(current.map(([id]) => id));
+  return [...current, ...CLAUDE_MODELS.filter(([id]) => !have.has(id))];
+}
 
 // ------------------------------------------------------------ small file helpers (shared with lab.ts)
 
@@ -173,7 +187,7 @@ export async function labModels(): Promise<LabModelsResponse> {
   const claude = await findBin('claude');
   if (!claude) notes.push('Claude Code is not installed.');
   else if (!claudeToken) notes.push('Claude: run `claude setup-token`, put the token in .env as PHOSPHOR_LAB_CLAUDE_TOKEN, restart.');
-  else for (const [id, name, efforts] of CLAUDE_MODELS) add('claude', id, name, efforts);
+  else for (const [id, name, efforts] of await claudeModels()) add('claude', id, name, efforts);
 
   const codexAuth = join(process.env.CODEX_HOME || join(HOME, '.codex'), 'auth.json');
   if (!(await findBin('codex'))) notes.push('Codex is not installed.');

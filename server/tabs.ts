@@ -7,6 +7,7 @@ import { DATA_DIR, config, geminiImage, imageModel, localChoice, localModel, vid
 import type { ThreadModel } from './delegate.ts';
 import { chatText, geminiModels, savedGeminiChats } from './geminitab.ts';
 import { gptModels, gptText, savedGptChats } from './gpttab.ts';
+import { setChatClaude } from './labrun.ts';
 import { hermesModels, hermesText, savedHermesChats } from './hermestab.ts';
 import { sameKey } from './canvas.ts';
 import { listFiles } from './projectfiles.ts';
@@ -36,6 +37,7 @@ export class Tabs {
   constructor(private emit: (ev: ServerEvent) => void) {
     Tab.models = () => this.models();
     Tab.knownModels = () => this.modelsLoaded;
+    setChatClaude(async () => (await this.models()).models); // the Lab gets new Claude models from this menu
     Tab.projects = { thread: (lead, title, brief, run) => this.thread(lead, title, brief, run), members: (id) => this.members(id), instructions: (id) => this.book.instructions(id).text.slice(0, INSTRUCTIONS_MAX), files: (id) => this.projectFiles(id).map((f) => f.name) };
     // AUTO-CONTINUE: a chat stopped by the usage limit goes on once the limit resets (Tab.resumeIfDue).
     // A short interval, not one long timer: survives sleep, and the time can move.
