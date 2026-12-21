@@ -126,7 +126,10 @@ document.addEventListener('fullscreenchange', syncFull);
 syncFull();
 
 // FOCUS: LEFT / FOCUS / RIGHT buttons hide the side panels (focus.ts).
-mountFocus({ left: $<HTMLButtonElement>('btn-hide-left'), right: $<HTMLButtonElement>('btn-hide-right'), focus: $<HTMLButtonElement>('btn-focus') });
+mountFocus({ left: $<HTMLButtonElement>('btn-hide-left'), right: $<HTMLButtonElement>('btn-hide-right'), focus: $<HTMLButtonElement>('btn-focus') }, (side, hide) => {
+  if (hide) document.body.classList.remove(`show-${side}`); // flown out beside the canvas: closed too
+  canvasRails();
+});
 
 // Right panel: MISSION / FILES switch.
 const panels = document.querySelectorAll<HTMLButtonElement>('.panel-switch button');

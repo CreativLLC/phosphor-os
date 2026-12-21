@@ -33,7 +33,8 @@ const { mountFocus } = await import('../web/src/focus.ts');
 const { store } = await import('../web/src/store.ts');
 
 const btns = { left: button(), right: button(), focus: button() };
-mountFocus(btns as never);
+const changes: string[] = [];
+mountFocus(btns as never, (side, hide) => changes.push(`${side} ${hide}`));
 const saved = () => JSON.parse(storage.get('phosphor.view')!);
 const key = (code: string, extra: object = {}) => {
   let prevented = false;
@@ -56,6 +57,8 @@ btns.focus.onclick!();
 assert.ok(classes.has('hide-left') && classes.has('hide-right') && btns.focus.set.has('on'));
 btns.focus.onclick!();
 assert.ok(!classes.has('hide-left') && !classes.has('hide-right') && !btns.focus.set.has('on'));
+// Each change is told to the page (the canvas closes a hidden side's fly-out).
+assert.deepEqual(changes, ['left true', 'left true', 'right true', 'left false', 'right false']);
 
 // Keys: Ctrl+[ left, Ctrl+] right, Ctrl+\ both; other combinations are left alone.
 assert.ok(key('BracketLeft') && classes.has('hide-left'));

@@ -2,6 +2,7 @@ import { store } from './store.ts';
 
 // FOCUS: hide the left panel, the right panel, or both (for screen recordings). The chat then sits in the middle
 // at a readable width (focus.css). Remembered per browser; index.html puts the classes on <html> before first paint.
+// With the CANVAS open, a hidden side also loses its rail of icons (canvas.css).
 // Keys: Ctrl+[ left, Ctrl+] right, Ctrl+\ both. (Phones and the folded layout ignore it: focus.css is wide-screen only.)
 const KEY = 'phosphor.view';
 type Side = 'left' | 'right';
@@ -15,7 +16,8 @@ export function showRight(): void {
   if (hidden('right')) document.getElementById('btn-hide-right')?.click();
 }
 
-export function mountFocus(btns: Record<Side | 'focus', HTMLButtonElement>): void {
+// `changed` runs after a side is hidden or shown (main.ts: the canvas closes that side's fly-out).
+export function mountFocus(btns: Record<Side | 'focus', HTMLButtonElement>, changed: (side: Side, hide: boolean) => void = () => {}): void {
   const sync = () => {
     for (const s of SIDES) {
       btns[s].classList.toggle('on', !hidden(s));
@@ -29,7 +31,10 @@ export function mountFocus(btns: Record<Side | 'focus', HTMLButtonElement>): voi
       /* storage blocked: the view just is not remembered */
     }
   };
-  const set = (s: Side, hide: boolean) => root.classList.toggle(`hide-${s}`, hide);
+  const set = (s: Side, hide: boolean) => {
+    root.classList.toggle(`hide-${s}`, hide);
+    changed(s, hide);
+  };
   const toggle = (s: Side) => {
     set(s, !hidden(s));
     sync();

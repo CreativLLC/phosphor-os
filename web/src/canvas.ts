@@ -394,7 +394,8 @@ function dragSplit(split: HTMLElement): void {
     split.setPointerCapture(e.pointerId);
     document.body.classList.add('cv-dragging');
     const r = app.getBoundingClientRect();
-    const rails = (app.querySelector<HTMLElement>('.cv-rail-l')?.offsetWidth ?? 0) * 2 + split.offsetWidth;
+    // A rail hidden by FOCUS counts as 0.
+    const rails = [...app.querySelectorAll<HTMLElement>('.cv-rail')].reduce((n, x) => n + x.offsetWidth, split.offsetWidth);
     const move = (ev: PointerEvent) => {
       const left = app.querySelector<HTMLElement>('.cv-rail-l')?.offsetWidth ?? 0;
       const px = Math.min(Math.max(ev.clientX - r.left - left, CHAT_MIN_PX), r.width - rails - CANVAS_MIN_PX);

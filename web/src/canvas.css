@@ -10,16 +10,26 @@
 /* ---------- wide screens: rail | chat | line | canvas | rail ---------- */
 
 @media not ((max-width: 820px) or ((pointer: coarse) and (max-width: 1150px))) {
-  html body.canvas-on #app {
-    grid-template-columns: 58px minmax(400px, var(--cv-chat, 34%)) 7px minmax(0, 1fr) 58px;
+  /* html:root: these must beat FOCUS's html.hide-left.hide-right #app (focus.css), or the canvas gets no width. */
+  html:root body.canvas-on #app {
+    grid-template-columns: var(--cv-rail-l, 58px) minmax(400px, var(--cv-chat, 34%)) 7px minmax(0, 1fr) var(--cv-rail-r, 58px);
     position: relative;
+  }
+
+  /* A side hidden by FOCUS stays hidden: its rail and its fly-out go too (Ctrl+[ and Ctrl+] bring them back). */
+  html.hide-left {
+    --cv-rail-l: 0px;
+  }
+
+  html.hide-right {
+    --cv-rail-r: 0px;
   }
 
   body.canvas-on .cv-rail-l {
     grid-column: 1;
   }
 
-  body.canvas-on #center {
+  html:root body.canvas-on #center {
     grid-column: 2;
     width: auto;
     max-width: none;
@@ -49,7 +59,12 @@
     grid-row: 1;
   }
 
-  /* The side panels fly out over the chat (left) or the canvas (right), whatever FOCUS hid. */
+  html.hide-left body.canvas-on .cv-rail-l,
+  html.hide-right body.canvas-on .cv-rail-r {
+    display: none;
+  }
+
+  /* The side panels fly out over the chat (left) or the canvas (right). */
   html body.canvas-on #left,
   html body.canvas-on #right {
     position: absolute;
@@ -85,12 +100,17 @@
     visibility: visible;
   }
 
+  html.hide-left body.canvas-on #left,
+  html.hide-right body.canvas-on #right {
+    display: none;
+  }
+
   /* FULL: the canvas takes the whole app. */
-  html body.canvas-full #app {
+  html:root body.canvas-full #app {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  body.canvas-full #center,
+  html:root body.canvas-full #center,
   body.canvas-full .cv-rail,
   body.canvas-full .cv-split {
     display: none;
