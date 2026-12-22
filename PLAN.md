@@ -414,6 +414,8 @@ Owner's ask (approved 2026-10-29): see every comment on the channel in one place
 - **When:** a tab goes busy -> idle (DONE, at most one per tab per 20 s, sent 1.5 s later if still idle) or starts
   waiting for a permission or question (NEEDS YOU). No push for a tab someone is looking at: each page reports its tab
   and "visible and focused" over /ws (`presence`: on change, and every 20 s only while looking; stale after 30 s).
+- **Fixed 2026-12-21 (owner: chats that need me should show on the phone):** no device had ever signed up, so phones now get one line above the message box that offers it (TURN ON sends a test; NO hides it for good; `offer()` in `alerts.ts`; look: `/?demo=1&alerts`). A PC left on with the chat in front blocked the phone's alert: after 2 minutes without mouse or key the page says `away` and no longer counts as looking. A NEEDS YOU held back because you were looking goes out once if you leave without answering (nobody at the app, 60 s after it asked). `server/presence.ts`, `tests/presence.ts`.
+- **DICTATE keeps the screen on** (`web/src/awake.ts`, Screen Wake Lock, taken again after the page was hidden).
 - **Push:** `server/push.ts`, node:crypto only: RFC 8291 encryption (the push service can't read it), RFC 8292
   VAPID, RFC 8030 headers (TTL 6 h, Urgency high, Topic per tab). Message: title, tab name (40 chars), tab id. No
   chat text, no paths. Keys `data/push-keys.json` (private key never leaves it), devices `data/push-subs.json`.

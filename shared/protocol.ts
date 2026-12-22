@@ -228,7 +228,7 @@ export type ClientEvent =
   | { t: 'resume'; tab: string; now: boolean }
   // ALERTS: which tab this page shows and whether you are looking at it (visible and focused). Sent on change,
   // and every 20 s while looking. No push for a tab someone looks at (server/push.ts).
-  | { t: 'presence'; tab: string | null; looking: boolean }
+  | { t: 'presence'; tab: string | null; looking: boolean; away?: boolean } // away: in front, but nobody at the PC
   // CANVAS: open or close it, pick or drop an item of its list, or show a file (a file link's canvas button).
   | { t: 'canvas'; tab: string; action: 'open' | 'close' | 'pick' | 'remove'; item?: string }
   | { t: 'canvas_show'; tab: string; path: string };

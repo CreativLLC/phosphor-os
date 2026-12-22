@@ -17,6 +17,7 @@ type Local = { on: boolean; done: boolean; needs: boolean; comments: boolean; qu
 
 const KEY = 'phosphor.alerts';
 const LOOK_EVERY_MS = 20_000; // server forgets "looking" after 30 s
+const AWAY_MS = 2 * 60_000; // no mouse or key this long on a PC: nobody is there, so the phone gets the alert
 const DONE_DELAY_MS = 1500;
 const GAP_MS: Record<Kind, number> = { done: 20_000, needs: 5_000, test: 0 };
 const SAME_MS = 10_000; // same as sw.js
@@ -86,20 +87,24 @@ export function initAlerts(): void {
   });
   watchPresence();
   watchTabs();
-  if (local.on && local.id) void renew();
+  if (local.on) void renew();
+  offer();
 }
 
 // ---------------------------------------------------------------- presence (server skips the push)
 
 function watchPresence(): void {
-  let sent = { tab: null as string | null, looking: false, at: 0 };
+  let sent = { tab: null as string | null, looking: false, away: false, at: 0 };
+  // A PC left on with a chat in front looks like someone reading it. (A phone turns its own screen off.)
+  const mouse = matchMedia('(pointer: fine)');
+  let touched = Date.now();
   let beat: ReturnType<typeof setTimeout> | undefined;
   const update = (force = false) => {
     clearTimeout(beat);
     if (store.demo || !store.connected || !store.active) return; // no tab yet (before hello): nothing to look at
-    const now = { tab: store.active, looking: lookingNow() };
+    const now = { tab: store.active, looking: lookingNow(), away: mouse.matches && Date.now() - touched >= AWAY_MS };
     const stale = now.looking && Date.now() - sent.at >= LOOK_EVERY_MS - 1000;
-    if (force || stale || now.tab !== sent.tab || now.looking !== sent.looking) {
+    if (force || stale || now.tab !== sent.tab || now.looking !== sent.looking || now.away !== sent.away) {
       send({ t: 'presence', ...now });
       sent = { ...now, at: Date.now() };
     }
@@ -109,11 +114,20 @@ function watchPresence(): void {
   };
   for (const ev of ['focus', 'blur', 'pageshow']) window.addEventListener(ev, () => update());
   document.addEventListener('visibilitychange', () => update());
+  for (const ev of ['pointermove', 'pointerdown', 'wheel', 'keydown'])
+    window.addEventListener(
+      ev,
+      () => {
+        touched = Date.now();
+        if (sent.away) update(); // back at the PC
+      },
+      { capture: true, passive: true },
+    );
   store.on((c) => {
     if (c.kind === 'active') update();
     else if (c.kind === 'connection' && store.connected) {
       // A new socket knows nothing yet. On the first connect the tab is picked at hello ('active' sends then).
-      sent = { tab: null, looking: false, at: 0 };
+      sent = { tab: null, looking: false, away: false, at: 0 };
       if (store.active) update(true);
     }
   });
@@ -224,14 +238,14 @@ async function subscribe(renew = false): Promise<void> {
   setLocal({ id, endpoint: sub.endpoint });
 }
 
-// On load: the browser may have renewed or dropped its push address since last time.
+// On load: the browser may have renewed or dropped its push address since last time, or the first try failed.
 async function renew(): Promise<void> {
   if (!canPush() || Notification.permission !== 'granted') return;
   try {
     const reg = await inTime(navigator.serviceWorker.ready, 5000, 'no worker');
     const sub = await reg.pushManager.getSubscription();
-    if (sub && sub.endpoint === local.endpoint) return;
-    await subscribe(true);
+    if (local.id && sub && sub.endpoint === local.endpoint) return;
+    await subscribe(!!local.id);
   } catch (e) {
     if (e instanceof HttpError && e.status === 404 && /removed/.test(e.message)) setLocal({ on: false, id: null, endpoint: null });
   }
@@ -247,7 +261,10 @@ async function dropBrowserSub(): Promise<void> {
 async function turnOn(): Promise<void> {
   if (!canNotify()) return redraw?.();
   // Ask inside the tap: browsers (Firefox above all) only show the question for a direct tap.
+  // Some home-screen apps never show it (the mic question has the same problem, voice.ts): then say what to do.
+  const quiet = setTimeout(() => note(NO_QUESTION), 6000);
   const perm = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
+  clearTimeout(quiet);
   if (perm !== 'granted') {
     setLocal({ on: false });
     pushProblem = '';
@@ -265,6 +282,52 @@ async function turnOn(): Promise<void> {
   }
   redraw?.();
   void loadDevices();
+}
+
+const NO_QUESTION = 'No question from the browser? Open this address in a normal browser tab, tap the lock by the address, set Notifications to Allow, then come back here and tap ON again.';
+
+// Phones: one line above the message box that offers the alerts, until they are on or you say no. (They sat unused in
+// SETTINGS for two months: no device had ever signed up.)
+const OFFER_KEY = 'phosphor.alertsOffer';
+
+function offer(): void {
+  let no = false;
+  try {
+    no = localStorage.getItem(OFFER_KEY) === 'no';
+  } catch {
+    /* storage blocked: it asks again next time */
+  }
+  const show = store.demo ? new URLSearchParams(location.search).has('alerts') : canPush() && matchMedia('(pointer: coarse)').matches && Notification.permission !== 'denied';
+  if (no || local.on || !show) return;
+  const bar = el('div', 'alerts-offer');
+  bar.setAttribute('role', 'status');
+  const text = el('span', 'alerts-offer-text', 'Buzz this phone when a chat needs you?');
+  const yes = button('TURN ON', () => {
+    yes.disabled = true;
+    const slow = setTimeout(() => {
+      text.textContent = NO_QUESTION;
+      yes.disabled = false; // to try again after allowing it
+    }, 6000);
+    void turnOn().finally(() => {
+      clearTimeout(slow);
+      yes.disabled = false;
+      if (local.on && local.id) {
+        bar.remove();
+        void test();
+      } else text.textContent = statusText();
+    });
+  });
+  const later = button('NO', () => {
+    try {
+      localStorage.setItem(OFFER_KEY, 'no');
+    } catch {
+      /* asks again next time */
+    }
+    bar.remove();
+    toast('OK. You can turn it on later: MENU > SETTINGS > ALERTS.');
+  });
+  bar.append(text, yes, later);
+  document.getElementById('progress')?.before(bar);
 }
 
 async function turnOff(): Promise<void> {

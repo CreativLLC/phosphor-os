@@ -1,4 +1,5 @@
 import type { TranscribeResponse, VoiceLiveEvent } from '../../shared/protocol.ts';
+import { keepAwake } from './awake.ts';
 import { addToDraft } from './chat.ts';
 import { autoCleanOn, cleanText, offerUndo, setDictating } from './cleanup.ts';
 import { store } from './store.ts';
@@ -186,6 +187,7 @@ const idleWaiters: (() => void)[] = []; // stopDictation() calls waiting for the
 
 function setState(s: State): void {
   state = s;
+  keepAwake(s !== 'idle'); // a phone screen that goes dark would stop the mic
   render();
   if (s === 'idle') for (const done of idleWaiters.splice(0)) done();
 }

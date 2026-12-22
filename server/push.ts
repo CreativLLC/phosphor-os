@@ -3,9 +3,9 @@ import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
-import { WebSocket } from 'ws';
 import type { PushDevice, PushPayload, PushPrefs, PushStatusResponse, ServerEvent } from '../shared/protocol.ts';
 import { DATA_DIR } from './config.ts';
+import { HeldAlerts, someoneLooking } from './presence.ts';
 
 // ALERTS: Web Push to the phone (and any browser that subscribes) when a tab's turn ends (DONE) or Claude waits
 // for you (NEEDS YOU), even with the app closed. node:crypto only, no web-push package:
@@ -17,7 +17,8 @@ import { DATA_DIR } from './config.ts';
 //        data/push-subs.json (devices: endpoint, keys, label, prefs).
 // Routes (login-only, index.ts): GET /api/push, POST /api/push/{subscribe,unsubscribe,prefs,test}.
 // Trigger: index.ts passes every broadcast event to watchForPush(); a meta patch where busy goes true -> false is
-// DONE, attention false -> true is NEEDS YOU. Not sent when a page is looking at that tab (notePresence).
+// DONE, attention false -> true is NEEDS YOU. Not sent when someone is looking at that tab (presence.ts); a NEEDS YOU
+// held back that way goes out later if you leave without answering.
 //
 // Safety: the server only POSTs to https endpoints on the big push services (PUSH_HOSTS), never to an address
 // the page picks. Tests only: PHOSPHOR_PUSH_TEST_ORIGIN=http://127.0.0.1:<port> also allows that one loopback origin
@@ -38,7 +39,6 @@ const CONTACT = process.env.PHOSPHOR_PUSH_CONTACT || 'mailto:phosphor-os@example
 
 const MAX_DEVICES = 20;
 const SEND_TIMEOUT_MS = 10_000;
-const LOOK_FRESH_MS = 30_000; // a page's "I'm looking" counts this long (the page repeats it every 20 s)
 const DONE_DELAY_MS = 1500; // a queued message or background agent can start the next turn right away
 const DONE_GAP_MS = 20_000; // at most one DONE per tab in this time
 const NEEDS_GAP_MS = 5_000;
@@ -271,36 +271,16 @@ async function deliver(sub: Sub, payload: PushPayload): Promise<{ status: number
 
 // ---------------------------------------------------------------- when to alert
 
-type Presence = { tab: string | null; looking: boolean; at: number };
-const presence = new Map<WebSocket, Presence>();
-
-// A page tells us which tab it shows and whether you are looking at it (index.ts, ClientEvent 'presence').
-export function notePresence(ws: WebSocket, ev: { tab: unknown; looking: unknown }): void {
-  if (!presence.has(ws)) ws.once('close', () => presence.delete(ws));
-  presence.set(ws, { tab: typeof ev.tab === 'string' ? ev.tab.slice(0, 64) : null, looking: ev.looking === true, at: Date.now() });
-}
-
-// Someone has that tab in front of them right now: no buzz. A phone that went to sleep without saying so stops
-// counting after LOOK_FRESH_MS, because its page stops repeating it.
-function someoneLooking(tab: string): boolean {
-  const now = Date.now();
-  for (const [ws, p] of presence) if (p.looking && p.tab === tab && now - p.at < LOOK_FRESH_MS && ws.readyState === WebSocket.OPEN) return true;
-  return false;
-}
-
-// A page has that tab on screen (looked at lately, or still in front even if the window lost the focus a short
-// while ago). CANVAS live reload checks for changes only then (server/canvas.ts).
-const SHOWN_MS = 5 * 60_000;
-export function tabShown(tab: string): boolean {
-  const now = Date.now();
-  for (const [ws, p] of presence) if (p.tab === tab && ws.readyState === WebSocket.OPEN && (p.looking || now - p.at < SHOWN_MS)) return true;
-  return false;
-}
+// Who is looking at what: server/presence.ts.
+export { notePresence, tabShown } from './presence.ts';
 
 const lastSent = new Map<string, number>();
 
 function notify(tab: string, kind: 'done' | 'needs', title: string): void {
-  if (someoneLooking(tab)) return;
+  if (someoneLooking(tab)) {
+    if (kind === 'needs') hold(tab);
+    return;
+  }
   const key = `${kind}:${tab}`;
   if (Date.now() - (lastSent.get(key) ?? 0) < (kind === 'done' ? DONE_GAP_MS : NEEDS_GAP_MS)) return;
   const to = loadSubs().filter((s) => (kind === 'done' ? s.prefs.done : s.prefs.needs) && !inQuiet(s.prefs.quiet));
@@ -311,6 +291,22 @@ function notify(tab: string, kind: 'done' | 'needs', title: string): void {
   void Promise.allSettled(to.map((s) => deliver(s, payload)));
 }
 
+// You had the chat in front of you when it asked: look again every 15 s until you answer or leave (HeldAlerts).
+const held = new HeldAlerts();
+let holdTimer: ReturnType<typeof setInterval> | undefined;
+function hold(tab: string): void {
+  held.add(tab);
+  holdTimer ??= setInterval(() => {
+    for (const id of held.due()) {
+      const m = seen.get(id);
+      if (m?.attention) notify(id, 'needs', m.title);
+    }
+    if (held.size) return;
+    clearInterval(holdTimer);
+    holdTimer = undefined;
+  }, 15_000).unref();
+}
+
 const seen = new Map<string, { busy: boolean; attention: boolean; title: string }>();
 const doneTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
@@ -319,6 +315,7 @@ export function watchForPush(ev: ServerEvent): void {
   try {
     if (ev.t === 'tab_closed') {
       seen.delete(ev.tab);
+      held.drop(ev.tab);
       clearTimeout(doneTimers.get(ev.tab));
       doneTimers.delete(ev.tab);
       return;
@@ -327,6 +324,7 @@ export function watchForPush(ev: ServerEvent): void {
     const m = ev.value;
     const prev = seen.get(m.id);
     seen.set(m.id, { busy: m.busy, attention: m.attention, title: m.title });
+    if (!m.attention) held.drop(m.id);
     if (m.attention && !prev?.attention) notify(m.id, 'needs', m.title);
     if (prev?.busy && !m.busy) {
       clearTimeout(doneTimers.get(m.id));

@@ -102,3 +102,25 @@
   max-height: calc(100dvh - 70px);
   overflow-y: auto;
 }
+
+/* The offer above the message box (phones, until it is on or turned down). */
+.alerts-offer {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--ph-dim);
+  background: rgb(var(--ph-rgb) / 0.06);
+}
+
+.alerts-offer-text {
+  flex: 1 1 180px;
+  line-height: 1.25;
+}
+
+.alerts-offer button {
+  min-height: var(--tap, 40px);
+  padding: 2px 12px;
+}
