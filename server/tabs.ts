@@ -211,7 +211,9 @@ export class Tabs {
     const kept = back?.chat.settings;
     const own = kept && cleanDefaults(kept); // project.json can be edited by hand: known values only
     const settings = kept && own && (own.model || kept.auto) && !modelGone(own.model) ? { ...own, auto: kept.auto === true } : project ? this.startWith(project.id) : {};
-    const tab = this.make({ cwd: config.cwd, title: title.slice(0, 60) || 'Old chat', ...(gemini ? { gemini } : hermes ? { hermes } : gpt ? { gpt } : { sessionId, auto: true, ...settings }), ...(project ? { project } : {}) });
+    // A chat that ran on a local model comes back on it, not on AUTO: that would send the whole chat to Claude.
+    const stay = !!localModel && !!Tab.marks.get(sessionId) && !(settings.model && localChoice(settings.model));
+    const tab = this.make({ cwd: config.cwd, title: title.slice(0, 60) || 'Old chat', ...(gemini ? { gemini } : hermes ? { hermes } : gpt ? { gpt } : { sessionId, auto: true, ...settings, ...(stay ? { auto: false, model: LOCAL_MODEL } : {}) }), ...(project ? { project } : {}) });
     try {
       await tab.loadHistory();
     } catch (e) {
@@ -266,6 +268,8 @@ export class Tabs {
     } catch (e) {
       say(`The chat was copied, but there was a problem with its files: ${e instanceof Error ? e.message : e}`);
     }
+    const kept = Tab.marks.get(sid);
+    if (kept) Tab.marks.set(child, kept);
     const p = from.project;
     const lead = p && this.members(p.id).find((t) => t.project?.main);
     const tab = this.make({ cwd, title, sessionId: child, model: from.model, effort: from.effort, mode: from.mode, auto: from.autoModel, images, ...(p ? { project: joinRef(p.id, p.name, lead, { main: false, own: true }) } : {}) });

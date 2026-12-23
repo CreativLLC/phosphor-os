@@ -148,6 +148,7 @@ function server(o: { rows?: Record<string, string>; ownLoaded?: boolean; down?: 
       if (o.down) throw new TypeError('fetch failed');
       return json({ data: Object.entries(o.rows ?? {}).map(([id, value]) => ({ id, status: { value } })) });
     }
+    if (u.pathname === '/v1/messages' && o.down) throw new TypeError('fetch failed');
     if (u.pathname === '/v1/messages' && o.answer) return o.answer(JSON.parse(String(init?.body)), init);
     throw new Error(`unexpected ${u}`);
   }) as typeof fetch;
@@ -171,7 +172,9 @@ const no = async () => false;
   const image = await pickLocal(setup, server({ rows: { qwen: 'loaded' } }).f, async () => true);
   check('the image model holds the GPU: BUSY', !image.ok && image.why === 'BUSY' && /image/.test(image.text));
   const down = await pickLocal(setup, server({ down: true }).f, no);
-  check('router not answering: DOWN', !down.ok && down.why === 'DOWN');
+  check('router not answering, the default has its own server: the default (the router may be off for good)', down.ok && down.name === 'strata-big', JSON.stringify(down));
+  const routerOnly = await pickLocal({ ...setup, urls: {} }, server({ down: true }).f, no);
+  check('router not answering and the default is on it: DOWN', !routerOnly.ok && routerOnly.why === 'DOWN');
   check('nothing set up: DOWN', !(await pickLocal(undefined, server({}).f, no)).ok);
   const loading = await pickLocal(setup, server({ rows: {} }).f, no, () => true);
   check('a model on its own server loading or answering (relay): BUSY', !loading.ok && loading.why === 'BUSY' && /loading or answering/.test(loading.text), JSON.stringify(loading));

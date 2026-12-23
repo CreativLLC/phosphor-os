@@ -14,6 +14,7 @@ const tmp = mkdtempSync(join(tmpdir(), 'phosphor-gpt-test-'));
 const fake = join(import.meta.dirname, 'fixtures', 'gpt', 'fake-codex.mjs');
 chmodSync(fake, 0o755);
 process.env.CLAUDE_CONFIG_DIR = join(tmp, 'claude'); // made-up Claude Code hooks, never the owner's
+process.env.PHOSPHOR_BRAIN = ''; // no note hints from the owner's second brain in the fake chats
 process.env.FAKE_CODEX_LOG = join(tmp, 'codex.log');
 process.env.FAKE_CODEX_THREADS = join(tmp, 'threads.txt');
 process.env.PHOSPHOR_IMAGE_DIR = join(tmp, 'images');

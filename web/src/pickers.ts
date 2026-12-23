@@ -32,14 +32,17 @@ export function mountPickers(modelSel: HTMLSelectElement, effortSel: HTMLSelectE
     const auto = !!tab?.info.auto;
     const cur = tab?.info.model ?? '';
     const match = models.find((m) => m.value === cur) ?? models.find((m) => m.resolved === cur);
-    const modelOpts = models.map((m) => opt(m.label.toUpperCase(), m.value, m.description));
+    // A chat that opened a private note stays on the local models (server/brain.ts).
+    const kept = !!tab?.info.private;
+    const modelOpts = models.filter((m) => !kept || /^local(:|$)/.test(m.value)).map((m) => opt(m.label.toUpperCase(), m.value, m.description));
     if (!match && cur) modelOpts.unshift(opt(shortModel(cur), cur));
     if (modelOpts.length === 0) modelOpts.push(opt('MODEL', ''));
-    modelOpts.unshift(opt('AUTO', AUTO_MODEL, 'Picks the model and thinking level for each message. Leans high; goes up when needed, down only on a new topic.'));
+    if (!kept) modelOpts.unshift(opt('AUTO', AUTO_MODEL, 'Picks the model and thinking level for each message. Leans high; goes up when needed, down only on a new topic.'));
     modelSel.replaceChildren(...modelOpts);
     modelSel.value = auto ? AUTO_MODEL : (match?.value ?? cur);
     modelSel.disabled = !tab || models.length === 0;
-    modelSel.title = auto ? `Model for this tab: AUTO. Now ${match?.label ?? shortModel(cur)}, thinking ${tab?.info.effort || 'default'}` : 'Model for this tab';
+    modelSel.title = auto ? `Model for this tab: AUTO. Now ${match?.label ?? shortModel(cur)}, thinking ${tab?.info.effort || 'default'}` : kept ? 'PRIVATE: this chat opened your private notes, so it stays on the local model' : 'Model for this tab';
+    modelSel.classList.toggle('kept-local', kept);
 
     // A model with an empty efforts list has no thinking levels.
     const noThinking = match !== undefined && match.efforts.length === 0;

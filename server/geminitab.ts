@@ -251,7 +251,7 @@ export const chatText = (c: SavedGeminiChat): string => c.items.map((i) => (i.ki
 // An agy conversation id (a UUID): also a file name in data/gemini-chats and agy's --conversation.
 const CONVERSATION = /^[\w-]{8,64}$/;
 
-type Job = { text: string; files: StoredUpload[] };
+type Job = { text: string; files: StoredUpload[]; hint?: Promise<string> }; // hint: pages of the user's notes (server/brain.ts)
 type Run = {
   child: ChildProcess;
   text: string;
@@ -301,12 +301,14 @@ export class GeminiChat {
   }
 
   // A message is shown at once and runs after the one before it (each message is its own agy run).
-  send(text: string, files: StoredUpload[]): void {
+  send(text: string, files: StoredUpload[], hint?: Promise<string>): string {
     const attachments = files.map(({ path: _p, ...a }) => a);
-    this.push({ id: randomUUID(), kind: 'user', text, ...(attachments.length ? { attachments } : {}) });
-    this.queue.push({ text, files });
+    const id = randomUUID();
+    this.push({ id, kind: 'user', text, ...(attachments.length ? { attachments } : {}) });
+    this.queue.push({ text, files, ...(hint ? { hint } : {}) });
     this.host.busy(true);
     if (!this.run && !this.starting) void this.next();
+    return id;
   }
 
   // STOP: messages still waiting are dropped; the run gets SIGINT (agy ends at once, like Ctrl+C), then SIGTERM and
@@ -395,13 +397,25 @@ export class GeminiChat {
         return this.next();
       }
     }
+    let hint = '';
+    if (job.hint) {
+      const stops = this.stops;
+      this.starting = true; // the next message waits
+      hint = await job.hint;
+      this.starting = false;
+      if (this.gone) return;
+      if (this.stops !== stops) {
+        this.note('Stopped.');
+        return this.next();
+      }
+    }
     const mode = picked === 'bypassPermissions' && guards ? 'auto' : picked; // no BYPASS without the guards
     if (isGeminiModel(model)) this.model = model;
     const base = this.model?.slice('gemini:'.length);
     const level = this.model ? fitEffort(this.model, effort) : undefined;
     const agy = agyArgs(mode, guards === '');
     const command = job.text.startsWith('/'); // an agy slash command (/quota, a skill): agy only sees it at the start
-    const prompt = [agy.length || command ? '' : READ_ONLY, job.text, job.files.length ? `${ATTACHED}\n${job.files.map((f) => `- ${f.path}`).join('\n')}` : ''].filter(Boolean).join('\n\n');
+    const prompt = [agy.length || command ? '' : READ_ONLY, job.text, hint, job.files.length ? `${ATTACHED}\n${job.files.map((f) => `- ${f.path}`).join('\n')}` : ''].filter(Boolean).join('\n\n');
     const args = ['-p', prompt.startsWith('-') ? ` ${prompt}` : prompt, '--output-format', 'stream-json', '--print-timeout', `${TIMEOUT_S}s`, ...agy];
     if (base) args.push('--model', base);
     if (level) args.push('--effort', level);

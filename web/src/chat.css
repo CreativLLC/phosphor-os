@@ -895,6 +895,19 @@ pre.code .del {
   letter-spacing: 1px;
 }
 
+/* NOTE HINTS: one line, the pages that went along */
+.item.user .hints {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A private chat: its model picker shows only local models */
+#model.kept-local {
+  outline: 1px solid var(--accent, var(--ph));
+  outline-offset: -3px;
+}
+
 /* ---------- UNDO: quiet button on your messages, confirm dialog ---------- */
 
 .item.user .who {

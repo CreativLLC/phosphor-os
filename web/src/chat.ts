@@ -8,6 +8,7 @@ import { isDictating, stopDictation } from './voice.ts';
 import { setMarkdown } from './md.ts';
 import { send } from './net.ts';
 import { store, watchActive } from './store.ts';
+import { getSettings } from './settings.ts';
 import { shellApi } from './shellapi.ts';
 import { clock, thinkGist } from './thinkgist.ts';
 import { button, el, toast } from './ui.ts';
@@ -112,7 +113,7 @@ export function mountChat(logEl: HTMLElement, composer: HTMLElement): void {
     if (other) return toast(waitFor(other), 6000);
     const ids = takeAttachments(store.active);
     if (ids === null || (!text && !ids.length)) return;
-    send({ t: 'send', tab: store.active, text, ...(ids.length ? { attachments: ids } : {}) });
+    send({ t: 'send', tab: store.active, text, ...(ids.length ? { attachments: ids } : {}), ...(getSettings().hints ? {} : { hints: false }) });
     input.value = '';
     drafts.delete(store.active);
     autoGrow();
@@ -416,6 +417,11 @@ function render(item: Item): HTMLElement {
       box.append(who);
       if (item.attachments?.length) box.append(attachRow(item.attachments));
       if (item.text) box.append(el('div', 'body', from ? item.text.replace(LEAD_PREFIX, '').replace(REPORT_PREFIX, '') : item.text));
+      if (item.hints?.length) {
+        const line = el('div', 'route hints', `NOTES → ${item.hints.map((h) => h.title).join(' · ')}`);
+        line.title = `Pages of your notes that went along with this message:\n${item.hints.map((h) => h.path).join('\n')}`;
+        box.append(line);
+      }
       if (item.route) box.append(el('div', 'route', `AUTO → ${item.route.model.toUpperCase()}${item.route.effort ? ` · ${item.route.effort.toUpperCase()}` : ''} — ${item.route.reason}`));
       break;
     }

@@ -204,7 +204,7 @@ export function savedGptChats(): SavedGptChat[] {
 
 export const gptText = (c: SavedGptChat): string => c.items.map((i) => (i.kind === 'user' || i.kind === 'claude' ? i.text : '')).filter(Boolean).join('\n');
 
-type Job = { text: string; files: StoredUpload[] };
+type Job = { text: string; files: StoredUpload[]; hint?: Promise<string> }; // hint: pages of the user's notes (server/brain.ts)
 type Run = {
   started: number;
   who: string;
@@ -245,12 +245,14 @@ export class GptChat {
     this.conversation = conversation && THREAD.test(conversation) ? conversation : undefined;
   }
 
-  send(text: string, files: StoredUpload[]): void {
+  send(text: string, files: StoredUpload[], hint?: Promise<string>): string {
     const attachments = files.map(({ path: _p, ...a }) => a);
-    this.push({ id: randomUUID(), kind: 'user', text, ...(attachments.length ? { attachments } : {}) });
-    this.queue.push({ text, files });
+    const id = randomUUID();
+    this.push({ id, kind: 'user', text, ...(attachments.length ? { attachments } : {}) });
+    this.queue.push({ text, files, ...(hint ? { hint } : {}) });
     this.host.busy(true);
     if (!this.working) void this.next();
+    return id;
   }
 
   // STOP: waiting messages are dropped, open OK cards withdrawn, the turn interrupted; a process that does not end
@@ -375,7 +377,7 @@ export class GptChat {
       const thread = await this.session(slug);
       if (run.stopped || this.gone) throw new Error('interrupted');
       const level = this.model ? fitGptEffort(this.model, effort) : undefined;
-      const text = [run.mode === 'plan' ? PLAN : '', job.text, job.files.length ? `${ATTACHED}\n${job.files.map((f) => `- ${f.path}`).join('\n')}` : ''].filter(Boolean).join('\n\n');
+      const text = [run.mode === 'plan' ? PLAN : '', job.text, (await job.hint) ?? '', job.files.length ? `${ATTACHED}\n${job.files.map((f) => `- ${f.path}`).join('\n')}` : ''].filter(Boolean).join('\n\n');
       const images = job.files.filter((f) => f.kind === 'image').map((f) => ({ type: 'localImage', path: f.path }));
       this.host.activity('Thinking');
       const r = await this.rpc!.call('turn/start', { threadId: thread, input: [{ type: 'text', text, text_elements: [] }, ...images], cwd: this.host.state.info.cwd, ...codexPolicy(run.mode), ...(slug ? { model: slug } : {}), ...(level ? { effort: level } : {}), summary: 'auto' });

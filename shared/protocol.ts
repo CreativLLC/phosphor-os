@@ -6,7 +6,11 @@
 // agent: who the chat is with when it is not Claude: 'gemini' (server/geminitab.ts), 'hermes' (server/hermestab.ts) or
 // 'gpt' (server/gpttab.ts). The page hides what only Claude has.
 export type ChatAgent = 'gemini' | 'hermes' | 'gpt';
-export type Info = { cwd: string; model: string; permissionMode: string; effort: string; auto?: boolean; agent?: ChatAgent };
+// private: this chat opened a private note (server/brain.ts): local models only, web and outside tools off.
+export type Info = { cwd: string; model: string; permissionMode: string; effort: string; auto?: boolean; agent?: ChatAgent; private?: boolean };
+
+// A page of the user's notes that went along with a message (server/brain.ts).
+export type NoteHint = { title: string; path: string; about?: string };
 
 // A file the user attached. 'image' = Claude also sees it inline.
 // id '' = an image from an old chat that has no saved copy (no thumbnail).
@@ -24,8 +28,8 @@ export type RouteTag = { model: string; effort: string; reason: string };
 
 export type Item =
   // auto: sent by AUTO-CONTINUE. route: the AUTO model choice made for this message.
-  // paint: a prompt for the local image model (no UNDO: it changed no files).
-  | { id: string; kind: 'user'; text: string; attachments?: Attachment[]; auto?: boolean; route?: RouteTag; paint?: boolean }
+  // paint: a prompt for the local image model (no UNDO: it changed no files). hints: pages of the user's notes sent with it.
+  | { id: string; kind: 'user'; text: string; attachments?: Attachment[]; auto?: boolean; route?: RouteTag; paint?: boolean; hints?: NoteHint[] }
   // who: the speaker's name: the Claude model ("Claude Sonnet 5.5") or a local model's label ("Qwen3.6 35B MoE").
   // at: when the reply came (ms since 1970). Old saved items have none.
   | { id: string; kind: 'claude'; text: string; who?: string; at?: number }
@@ -211,7 +215,7 @@ export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
 export type Effort = (typeof EFFORTS)[number];
 
 export type ClientEvent =
-  | { t: 'send'; tab: string; text: string; attachments?: string[] } // ids from POST /api/upload
+  | { t: 'send'; tab: string; text: string; attachments?: string[]; hints?: boolean } // ids from POST /api/upload; hints false: NOTE HINTS is off
   | { t: 'perm'; tab: string; id: string; allow: boolean }
   | { t: 'ask'; tab: string; id: string; answers: Record<string, string> | null }
   | { t: 'stop'; tab: string }

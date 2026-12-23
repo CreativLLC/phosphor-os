@@ -475,6 +475,16 @@ Claude chats only (FORK also works in a chat on a local model; SIDE QUESTION doe
 - **Saved:** `data/forks/<family>/` (family.json and file contents by hash). Nothing cleans it up yet.
 - **Tests:** `tests/forks.ts` (versions of files). Checked end to end on 2026-12-23 in a throwaway copy of the app with a real Haiku chat.
 
+## SECOND BRAIN and PRIVATE NOTES, built 2026-12-23
+
+The owner's notes for every model, so they need not explain what is written there; medical, health, legal and family notes for local models only. How it works, setup and limits: `docs/PRIVATE-NOTES.md`.
+
+- **Hints:** up to three pages that clearly fit a message go along with it (Claude, GPT, Gemini, local), shown as `NOTES → ...` under the message; each page once per chat. `NOTE HINTS` in SETTINGS turns them off per device. They wait in the chat's send line (`Tab.send`), so messages keep their order. In a saved chat the block is taken out of the shown text (`splitHints`).
+- **Tools:** `search_notes`, `read_note` in Claude and local chats. The search itself is not in this repo: `tools/search/brain.py` in the notes folder (word search; meaning search was tried and was too slow without a GPU, and agents ask again with other words).
+- **Private:** the hook `scripts/private-notes-hook.mjs` keeps cloud models out; a local chat that opens a private note is marked in `data/local-chats.json` and stays local, without web and outside tools (`privateDeny`). CLEAN UP of text for a local chat never goes to Haiku (503 while the local model is not loaded).
+- **Hints never name private pages**, also in a local chat: it can still be moved to a cloud model until it opens a private note. The tool guidance tells the local model to look there itself.
+- **Tests:** `tests/brain.ts`, `tests/private-notes-hook.ts`. Checked end to end on 2026-12-23 in a throwaway copy with a made-up private note: Haiku answered from a hint, could not read the private folder and said so; Qwen4 found the private note, and the chat went private.
+
 ## OPERATOR scene, built 2026-10-26
 
 Owner's ask: the big operator avatar took space and did nothing; a mascot should break up the text by acting out
@@ -627,6 +637,7 @@ Use a copy on another port (`PHOSPHOR_PORT`) and only the pids from that copy's 
 | OS theme pack | `os/` (`os/tools/palettes.mjs` is the color source; `build-themes.mjs`, `wallpapers.mjs` regenerate) |
 | Themes | `web/src/themes.ts` (registry, how to add one), `web/src/themes/*.css` (LCARS: `lcars.css`), `boot-lcars.ts`, `fonts/antonio/` |
 | SIDE QUESTION, FORK | `Tab.sideAsk/holdFiles/beforeEdit` in `server/tab.ts`, `Tabs.fork` in `server/tabs.ts`, `server/forks.ts` (file versions), `web/src/sidequestion.ts`, `fork.ts`, `side.css`, `tests/forks.ts` |
+| SECOND BRAIN, PRIVATE NOTES | `server/brain.ts` (hints, tools, chat marks, what a private chat may do), `Tab.send/hinted/privateGate/markPrivate/noteTools` in `server/tab.ts`, `scripts/private-notes-hook.mjs` (the guard), the NOTES line in `web/src/chat.ts`, `docs/PRIVATE-NOTES.md` |
 | CANVAS | `server/canvas.ts` (kinds, path rules, `/canvas/v/` files, live reload, the tool text), `server/sitefiles.ts` (page fixes shared with LAB), `Tab.showCanvas/canvasAction/syncCanvasWatch` + the `show_canvas` tool in `server/tab.ts`, `Tabs.canvasByKey`, `tabShown` in `server/push.ts`, `web/src/canvas.ts` + `canvas.css` (pane, rails, split, viewers), `model3d.ts` (3D), `viewer.html` + `viewer.ts` (OPEN for 3D), `dockDocs` in `docs.ts`, the canvas button in `pathlinks.ts`, `canvasdemo.ts`, `tests/canvas.ts` |
 | DOCS | `server/docs.ts` (OPEN FILES too), `shared/docs.ts`, `web/src/docs.ts`, `docs.css`, `docs-editor.ts` (DOC view), `mdkeep.ts` (Markdown blocks), `docsmove.ts` (rename/drop rules), `openDocsFile` in `shell/main.mjs`, `tests/docs-roundtrip.ts`, `tests/docs-move.ts`, `tests/docs-open.ts` |
 | Fun pack | `web/src/fun.ts` (start, launcher commands), `funsettings.ts`, `funsection.ts`, `fun.css`, `saver.ts/.css` (the OS screensaver page, own build `vite.saver.config.ts`), `shipvoice.ts`, `speech.ts`, `gamemode.ts`, `bootchecks.ts`, `server/bootcheck.ts` |

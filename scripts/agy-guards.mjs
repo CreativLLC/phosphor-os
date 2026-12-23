@@ -32,8 +32,10 @@ const AGY_TIMEOUT_S = 60;
 // all its text, so a tool that can reach a server is never missed: a mention of a blocked server in it is a block.
 const COMMANDS = new Set(['run_command', 'manage_task', 'send_command_input', 'shell_exec']);
 const FILES = { read_file: 'Read', write_file: 'Write', edit_file: 'Edit' };
+// Tools that read files or folders on this PC, as Claude's Read and Grep: a guard on a folder sees them too.
+const READS = { view_file: 'Read', view_file_outline: 'Read', list_dir: 'Grep', list_directory: 'Grep', grep_search: 'Grep', find_by_name: 'Grep' };
 // Helpers are agy agents too: their own steps come through here (tested), so the task given to one is not checked.
-const LOCAL = new Set(['list_dir', 'list_directory', 'grep_search', 'find_by_name', 'view_file', 'view_file_outline', 'ask_question', 'send_message', 'invoke_subagent', 'define_subagent', 'manage_subagents']);
+const LOCAL = new Set(['ask_question', 'send_message', 'invoke_subagent', 'define_subagent', 'manage_subagents']);
 
 // The guards themselves are off limits to commands and file writes: else a BYPASS run could switch them off first
 // (agy's shared hooks file, a folder's own .agents/hooks.json, Claude Code's settings and hooks, this script).
@@ -52,6 +54,12 @@ export function asClaude(name, args = {}) {
     return [[FILES[name], input]];
   }
   if (LOCAL.has(name)) return [];
+  if (READS[name]) {
+    const paths = strings(args).filter((s) => /^(\/|~\/|\.\.?(\/|$)|file:\/\/)/.test(s)).map((s) => s.replace(/^file:\/\//, ''));
+    if (READS[name] === 'Read') return paths.map((p) => ['Read', { file_path: p }]);
+    // No path: the search runs in the chat's folder.
+    return (paths.length ? paths : ['']).map((p) => ['Grep', { path: p, pattern: String(args.Query ?? args.Pattern ?? '') }]);
+  }
   return [['Bash', { command: all }], ['WebFetch', { url: all, prompt: '' }]];
 }
 

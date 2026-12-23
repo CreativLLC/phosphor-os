@@ -61,7 +61,8 @@ export async function cleanText(text: string, style: CleanupStyle = 'prompt', si
     res = await fetch('/api/voice/cleanup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, style }),
+      // tab: words for a chat on a local model stay on this PC (server/cleanup.ts).
+      body: JSON.stringify({ text, style, ...(store.active ? { tab: store.active } : {}) }),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(FETCH_MS)]) : AbortSignal.timeout(FETCH_MS),
     });
   } catch (e) {

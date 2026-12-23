@@ -24,6 +24,7 @@ GeminiChat.brain = join(tmp, 'brain');
 GeminiChat.dir = join(tmp, 'chats');
 GeminiChat.hooks = join(tmp, 'agy-hooks.json'); // none yet: no command guards (the guards section below adds them)
 process.env.CLAUDE_CONFIG_DIR = join(tmp, 'claude'); // made-up Claude Code hooks, never the owner's
+process.env.PHOSPHOR_BRAIN = ''; // no note hints from the owner's second brain in the fake chats
 
 let fail = 0;
 const check = (what: string, cond: boolean, detail = '') => {

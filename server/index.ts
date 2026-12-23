@@ -85,7 +85,7 @@ wss.on('connection', (ws) => {
     if (ev.t === 'send' && typeof ev.text === 'string') {
       const ids = Array.isArray(ev.attachments) ? ev.attachments.slice(0, 20) : [];
       const files = ids.map((id) => getUpload(String(id))).filter((f) => f !== undefined);
-      if (ev.text.trim() || files.length) tab.send(ev.text, files);
+      if (ev.text.trim() || files.length) tab.send(ev.text, files, false, ev.hints !== false);
     }
     else if (ev.t === 'perm') tab.answerPermission(ev.id, ev.allow === true);
     else if (ev.t === 'ask') tab.answerQuestions(ev.id, ev.answers);
@@ -285,7 +285,7 @@ const server = createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/files/')) return await handleFiles(req, res, url, tabs);
     if (url.pathname.startsWith('/api/localfile/')) return await handleLocalFile(req, res, url);
     if (url.pathname === '/api/mcp' || url.pathname === '/api/commands') return await handleMcp(req, res, url, tabs);
-    if (url.pathname === '/api/voice/cleanup') return await handleCleanup(req, res);
+    if (url.pathname === '/api/voice/cleanup') return await handleCleanup(req, res, undefined, (id) => !!tabs.get(id)?.onLocalModel);
     if (url.pathname === '/api/voice/keyboard' || url.pathname === '/api/voice/keyboard/new') return await handleKeyboardToken(req, res, url);
     if (url.pathname === '/api/transcribe' || url.pathname === '/api/voice' || url.pathname.startsWith('/api/voice/')) return await handleVoice(req, res, url);
     if (url.pathname === '/api/push' || url.pathname.startsWith('/api/push/')) return await handlePush(req, res, url);

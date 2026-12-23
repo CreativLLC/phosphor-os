@@ -264,7 +264,7 @@ function onClientEvent(ev: ClientEvent): void {
     emit({ t: 'item', tab: ev.tab, item: { id: id(), kind: 'user', text: ev.text } });
     emit({ t: 'item', tab: ev.tab, item: { id: id(), kind: 'claude', who: GEMINI, at: Date.now(), text: 'Demo mode: no real Gemini here.' } });
   } else if (ev.t === 'send') {
-    emit({ t: 'item', tab: ev.tab, item: { id: id(), kind: 'user', text: ev.text, ...(cur(ev.tab).info.auto ? { route: { model: 'Sonnet 5.5', effort: 'medium', reason: 'small single-file edit' } } : {}) } });
+    emit({ t: 'item', tab: ev.tab, item: { id: id(), kind: 'user', text: ev.text, ...(cur(ev.tab).info.auto ? { route: { model: 'Sonnet 5.5', effort: 'medium', reason: 'small single-file edit' } } : {}), ...(ev.hints !== false && /garden|boat/i.test(ev.text) ? { hints: [{ title: 'Garden shed', path: '/home/user/notes/garden-shed.md' }, { title: 'Boat trailer', path: '/home/user/notes/boat-trailer.md' }] } : {}) } });
     emit({ t: 'item', tab: ev.tab, item: { id: id(), kind: 'claude', text: 'Demo mode: no real Claude here.' } });
   } else if (ev.t === 'perm') {
     const item = cur(ev.tab).items.find((i) => i.id === ev.id);

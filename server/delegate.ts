@@ -4,6 +4,7 @@ import { join, relative, resolve, sep } from 'node:path';
 import { z } from 'zod';
 import type { DelegateCount, Effort, RouterResponse } from '../shared/protocol.ts';
 import { clampEffort } from '../shared/router.ts';
+import { namesPrivate } from './brain.ts';
 import { DATA_DIR, localModel } from './config.ts';
 import { painter } from './imagegen.ts';
 import { holdsGpu, LOCAL_RELAY_PORT, NO_SWAP, ownBusy, type OwnHealth } from './localrelay.ts';
@@ -70,7 +71,8 @@ export function readJobFiles(paths: string[], cwd: string, roots: string[], room
       problems.push(`${raw} (not found)`);
       continue;
     }
-    if (!inside(p)) problems.push(`${raw} (outside this chat's folders)`);
+    if (namesPrivate(p)) problems.push(`${raw} (a private note: only a chat on the local model may read it)`);
+    else if (!inside(p)) problems.push(`${raw} (outside this chat's folders)`);
     else if (appOwn(p)) problems.push(`${raw} (the app's own data)`);
     else if (SECRET.test(abs) || SECRET.test(p)) problems.push(`${raw} (looks like a secret file)`);
     else if (!statSync(p, { throwIfNoEntry: false })?.isFile()) problems.push(`${raw} (not a file)`);
@@ -196,7 +198,9 @@ export async function pickLocal(m: Local | undefined, f: Fetch = fetch, imageBus
     if (!r.ok) throw new Error(String(r.status));
     rows = ((await r.json()) as { data?: ModelRow[] }).data ?? [];
   } catch {
-    return { ok: false, why: 'DOWN', text: 'the local model server does not answer' };
+    // The router may be off for good when every model has its own server: then the default one there does the job.
+    if (!m.models[0] || !m.urls[m.models[0].name]) return { ok: false, why: 'DOWN', text: 'the local model server does not answer' };
+    rows = [];
   }
   const own = (id: string) => !!m.urls[id];
   const held = ['loaded', 'loading', 'sleeping'].map((s) => rows.find((x) => x.id && !own(x.id) && x.status?.value === s)).find(Boolean)?.id;

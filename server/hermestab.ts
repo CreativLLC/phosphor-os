@@ -198,7 +198,7 @@ const textOf = (content: unknown): string =>
         .slice(0, 40000)
     : '';
 
-type Job = { text: string; files: StoredUpload[] };
+type Job = { text: string; files: StoredUpload[]; hint?: Promise<string> }; // hint: pages of the user's notes (server/brain.ts)
 type Run = {
   started: number;
   who: string;
@@ -233,12 +233,14 @@ export class HermesChat {
     this.conversation = conversation && SESSION.test(conversation) ? conversation : undefined;
   }
 
-  send(text: string, files: StoredUpload[]): void {
+  send(text: string, files: StoredUpload[], hint?: Promise<string>): string {
     const attachments = files.map(({ path: _p, ...a }) => a);
-    this.push({ id: randomUUID(), kind: 'user', text, ...(attachments.length ? { attachments } : {}) });
-    this.queue.push({ text, files });
+    const id = randomUUID();
+    this.push({ id, kind: 'user', text, ...(attachments.length ? { attachments } : {}) });
+    this.queue.push({ text, files, ...(hint ? { hint } : {}) });
     this.host.busy(true);
     if (!this.working) void this.next();
+    return id;
   }
 
   // STOP: waiting messages are dropped, the turn is cancelled (session/cancel), open OK cards are withdrawn.
@@ -364,7 +366,7 @@ export class HermesChat {
       live();
       run.prompting = true;
       this.host.activity('Thinking');
-      const text = [mode === 'plan' ? PLAN : '', job.text, job.files.length ? `${ATTACHED}\n${job.files.map((f) => `- ${f.path}`).join('\n')}` : ''].filter(Boolean).join('\n\n');
+      const text = [mode === 'plan' ? PLAN : '', job.text, (await job.hint) ?? '', job.files.length ? `${ATTACHED}\n${job.files.map((f) => `- ${f.path}`).join('\n')}` : ''].filter(Boolean).join('\n\n');
       const r = await this.acp!.call('session/prompt', { sessionId: session, prompt: [{ type: 'text', text }] });
       if (run.stopped || r?.stopReason === 'cancelled') this.note('Stopped.');
       else if (r?.stopReason === 'max_tokens') this.note('Hermes hit its reply length limit, so the reply may be cut short.');

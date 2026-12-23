@@ -89,6 +89,7 @@ export function cleanUserText(text: string): string {
     .replace(/<(system-reminder|task-notification|local-command-stdout|local-command-stderr|command-message|command-args)>[\s\S]*?<\/\1>/g, '')
     .replace(/<command-name>([\s\S]*?)<\/command-name>/g, '$1')
     .replace(/<\/?pasted_content[^>]*>/g, '')
+    .replace(/\n*<second-brain>\n[\s\S]*?<\/second-brain>/g, '') // hints from the user's notes (server/brain.ts)
     .replace(/^\[Note from the (?:Phosphor-OS|Retro Claude) app:[\s\S]*?\]\s*/, '') // Retro Claude: chats from before the rename
     .trim();
 }

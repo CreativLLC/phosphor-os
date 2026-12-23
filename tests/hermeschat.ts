@@ -13,6 +13,7 @@ const fake = join(import.meta.dirname, 'fixtures', 'hermes', 'fake-hermes.mjs');
 chmodSync(fake, 0o755);
 process.env.HERMES_HOME = join(tmp, 'hermes-home'); // the guards install here, never in ~/.hermes
 process.env.CLAUDE_CONFIG_DIR = join(tmp, 'claude'); // made-up Claude Code hooks, never the owner's
+process.env.PHOSPHOR_BRAIN = ''; // no note hints from the owner's second brain in the fake chats
 process.env.PHOSPHOR_HERMES_MODES = join(tmp, 'modes.json');
 process.env.FAKE_HERMES_LOG = join(tmp, 'acp.log');
 process.env.PHOSPHOR_LOCAL_URL = 'http://127.0.0.1:1';

@@ -16,7 +16,7 @@ import {
   type SessionMessage,
 } from '@anthropic-ai/claude-agent-sdk';
 import { randomUUID } from 'node:crypto';
-import { appendFile, readFileSync } from 'node:fs';
+import { appendFile, existsSync, readFileSync } from 'node:fs';
 import { join, resolve as resolvePath } from 'node:path';
 import { z } from 'zod';
 import { IMAGE_MODEL, VIDEO_MODEL, isGeminiModel, isGptModel, isHermesModel, isImageModel, appendThinking, LEAD_PREFIX, REPORT_PREFIX, type Agent, type ProjectRef, type AskQuestion, type Attachment, type Connector, type Effort, type ForkInfo, type ImageItem, type Item, type McpAction, type McpServer, type Mission, type Mode, type ModelsResponse, type PatchKey, type Resume, type ServerEvent, type SideAnswer, type SlashCommandInfo, type Stats, type TabState, type Canvas, type CanvasItem, CANVAS_MAX_ITEMS } from '../shared/protocol.ts';
@@ -24,6 +24,7 @@ import { ttlFromUsage } from '../shared/cache.ts';
 import { clampEffort, decide, type RouteDecision } from '../shared/router.ts';
 import { DATA_DIR, geminiImage, imageModel, localChoice, localModel, videoModel } from './config.ts';
 import { askLocalTool, DELEGATE_HELP, DELEGATE_TOOLS, ledger, routerOn, threadModel, threadWorkers, WORKER_HELP, type ThreadModel } from './delegate.ts';
+import { brainDir, brainHelp, ChatMarks, hintBlock, hintFor, LOCAL_FLAG, namesPrivate, NOTE_TOOLS, privateDeny, privateDir, readNote, searchNotes, splitHints } from './brain.ts';
 import type { Forks } from './forks.ts';
 import { GeminiPainter } from './geminiimage.ts';
 import { fitEffort, GEMINI_MCP, GeminiChat, geminiGuards, noBypass } from './geminitab.ts';
@@ -49,6 +50,7 @@ const localEnv = (m: NonNullable<typeof localModel>, name: string) => ({
   ANTHROPIC_DEFAULT_HAIKU_MODEL: name,
   CLAUDE_CODE_AUTO_COMPACT_WINDOW: String(m.contexts[name] ?? m.context), // the local window is smaller than the 200k Claude Code assumes
   CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+  [LOCAL_FLAG]: '1', // may read the private notes (server/brain.ts); no other process gets this
 });
 
 // Safety net: Claude chats auto-compact at ~400k tokens, not near 1M. Every step re-reads the whole chat, so a 500k
@@ -239,7 +241,7 @@ export class Tab {
     this.autoTitle = !init.title || init.title === 'New chat';
     this.state = {
       meta: { id: init.id ?? randomUUID(), title: init.title ?? 'New chat', busy: false, attention: false, sessionId: init.sessionId, createdAt: init.createdAt ?? Date.now(), resume: init.resume ?? null, ...(init.project ? { project: init.project } : {}) },
-      info: { cwd: init.cwd, model: init.model ?? '', permissionMode: init.mode ?? '', effort: init.effort ?? '', auto: init.auto ?? false },
+      info: { cwd: init.cwd, model: init.model ?? '', permissionMode: init.mode ?? '', effort: init.effort ?? '', auto: init.auto ?? false, ...(Tab.marks.get(init.sessionId) === 'private' ? { private: true } : {}) },
       items: [],
       mission: null,
       // Agent cards are saved with the tab; ones still running when the app stopped are marked stopped.
@@ -450,6 +452,7 @@ export class Tab {
         const t = find(args.thread);
         if (!t) return say(`No thread "${args.thread}". list_threads shows them.`);
         const s = t.state;
+        if (s.info.private) return say(`"${s.meta.title}" opened the user's private notes: its text stays on the local model. Ask the user.`);
         const m = s.mission;
         const replies = s.items.filter((i) => i.kind === 'claude').slice(-(args.replies ?? 3)).map((i) => (i.kind === 'claude' ? i.text.slice(0, 1500) : ''));
         const lines = [`"${s.meta.title}" (${t.id}): ${chatStatus(s)}`];
@@ -473,6 +476,10 @@ export class Tab {
     return this.pendingModel;
   }
 
+  get onLocalModel(): boolean {
+    return !!this.state.info.private || !!localChoice(this.pendingModel);
+  }
+
   get effort(): Effort | undefined {
     return this.pendingEffort;
   }
@@ -491,6 +498,7 @@ export class Tab {
   // FORK (set by server/tabs.ts): the files of chats that are copies of each other. working: another chat of this one's
   // family that works on them now. changed: tell the pages whose files are on disk.
   static forks?: { store: Forks; working(tab: Tab): Tab | undefined; changed(): void };
+  static marks = new ChatMarks(); // which saved chats ran on a local model, and which opened a private note
   static projects?: { thread(lead: Tab, title: string, brief: string, run?: ThreadModel): Tab; members(id: string): Tab[]; instructions?(id: string): string; files?(id: string): string[] };
   static gemini = new Map<string, Imager>(geminiImage.models.map((m) => [m.value, { painter: new GeminiPainter(m.model), model: { label: m.label, edit: true, turbo: '' } }]));
 
@@ -546,7 +554,7 @@ export class Tab {
     Object.assign(this.state.stats, stats);
   }
 
-  send(text: string, files: StoredUpload[] = [], auto = false): void {
+  send(text: string, files: StoredUpload[] = [], auto = false, hints = true): void {
     // A chat with copies goes on with its own files. The page checks first; this is for messages it did not send.
     const paints = !auto && (this.pendingModel === VIDEO_MODEL || this.pendingModel === IMAGE_MODEL || Tab.gemini.has(this.pendingModel ?? ''));
     const blocked = this.side || paints ? undefined : this.holdFiles();
@@ -562,7 +570,10 @@ export class Tab {
     if (imager && !auto) return this.paint(text, files, imager);
     if (this.side) {
       this.firstWordsTitle(text, files);
-      return this.side.send(text, files);
+      const found = hints && !auto && brainDir ? hintFor(text, this.hinted()) : undefined;
+      const id = this.side.send(text, files, found?.then(hintBlock));
+      void found?.then((h) => h.length && !this.gone && this.patchItem(id, { hints: h }));
+      return;
     }
     const first = this.state.items.every((i) => i.kind !== 'user' || i.paint);
     this.firstWordsTitle(text, files);
@@ -578,7 +589,7 @@ export class Tab {
     const paintNote = this.paintNote.length
       ? `[Note from the Phosphor-OS app: in this chat the user made pictures with the local image model (${Tab.images?.model.label ?? 'image model'}). Saved files:\n${this.paintNote.join('\n')}]`
       : '';
-    const forClaude = [this.undoNote, paintNote, text].filter(Boolean).join('\n\n');
+    let forClaude = [this.undoNote, paintNote, text].filter(Boolean).join('\n\n');
     this.undoNote = undefined;
     this.paintNote = [];
     this.restartIfStale(); // new INSTRUCTIONS saved while it worked: this message starts a process with them
@@ -593,12 +604,19 @@ export class Tab {
     // AUTO: the router (a second or two) picks model and effort first; messages behind it wait their turn.
     // Not while Claude is mid-turn: a message then joins the running task, and a switch would land inside it.
     const routed = this.auto && !auto && !midTurn;
-    if (!routed && this.routing === 0) return deliver();
+    // Pages of the user's notes that fit (server/brain.ts): a few hundredths of a second, in the same line.
+    const found = hints && !auto && brainDir ? hintFor(text, this.hinted()) : undefined;
+    if (!routed && !found && this.routing === 0) return deliver();
     if (routed) this.setActivity('Choosing a model');
     this.routing++;
     this.sendQueue = this.sendQueue
       .then(async () => {
         let picked: RouteDecision | undefined;
+        const pages = (await found) ?? [];
+        if (pages.length) {
+          forClaude = `${forClaude}\n\n${hintBlock(pages)}`;
+          if (!this.gone) this.patchItem(id, { hints: pages });
+        }
         if (routed && !stopped()) {
           picked = await this.route(id, text, attachments.length, first, lastReply, stopped).catch((e) => {
             console.warn('AUTO route failed:', e);
@@ -621,6 +639,11 @@ export class Tab {
         if (picked) void this.tagRoute(id, picked); // after delivery: the model list may be slow
       })
       .finally(() => this.routing--);
+  }
+
+  // The note pages this chat was told about already: each goes along once.
+  private hinted(): string[] {
+    return this.state.items.flatMap((i) => (i.kind === 'user' ? (i.hints ?? []).map((h) => h.path) : []));
   }
 
   // The chat's name from its first words, while it has no name of its own yet.
@@ -921,6 +944,7 @@ export class Tab {
 
   // AUTO on or off. On: the next message is routed. Off: the tab keeps the model and effort it has now.
   setAuto(on: boolean): void {
+    if (on && this.keptLocal()) return;
     if (on && this.switchRefused(null)) return;
     this.auto = on;
     this.state.info.auto = on;
@@ -928,14 +952,24 @@ export class Tab {
     this.onPersist?.();
   }
 
+  // A chat that opened a private note stays on the local model: another model would get the whole chat to read.
+  private keptLocal(): boolean {
+    if (!this.state.info.private) return false;
+    this.note('This chat opened a private note, so it stays on the local model. Press + for a chat with another model.');
+    this.patch('info'); // the picker goes back
+    return true;
+  }
+
   // The owner picking a model leaves AUTO; the router's own switches (byRouter) do not.
   async setModel(model: string, byRouter = false): Promise<void> {
+    if (!localChoice(model) && model !== IMAGE_MODEL && model !== VIDEO_MODEL && this.keptLocal()) return;
     if (this.switchRefused(model)) return;
     if (isGeminiModel(model) || isGptModel(model)) {
       this.pendingEffort = (isGptModel(model) ? fitGptEffort : fitEffort)(model, this.pendingEffort); // Gemini and GPT have their own levels
       this.state.info.effort = this.pendingEffort ?? '';
     }
     if (!byRouter) this.auto = false;
+    if (!localChoice(model) && !isImageModel(model)) Tab.marks.moved(this.state.meta.sessionId);
     const wasLocal = localWindow(this.pendingModel) !== null;
     // Each local model is its own Claude Code process too: its model name is fixed in that process's environment.
     const switching = !!this.q && localChoice(this.pendingModel)?.name !== localChoice(model)?.name;
@@ -1146,13 +1180,14 @@ export class Tab {
   // render it fresh (snapshot: false); other chats keep the record (a stable prompt cache).
   private systemPrompt() {
     const p = this.project;
-    const append = MISSION_HELP + (this.delegates ? DELEGATE_HELP : '') + (p ? projectHelp(p) + projectFilesNote(p, Tab.projects?.files?.(p.id) ?? []) + projectRules(p, Tab.projects?.instructions?.(p.id) ?? '') : '');
+    const append = MISSION_HELP + brainHelp(!!localChoice(this.pendingModel)) + (this.delegates ? DELEGATE_HELP : '') + (p ? projectHelp(p) + projectFilesNote(p, Tab.projects?.files?.(p.id) ?? []) + projectRules(p, Tab.projects?.instructions?.(p.id) ?? '') : '');
     return { type: 'preset' as const, preset: 'claude_code' as const, append, ...(p ? { snapshot: false } : {}) };
   }
 
   private start(): void {
     this.promptStale = false; // this process reads the current INSTRUCTIONS
     const local = localChoice(this.pendingModel);
+    if (local) Tab.marks.set(this.state.meta.sessionId, 'local');
     const run: Run = { inbox: [], closed: false };
     this.run = run;
     async function* input(): AsyncGenerator<SDKUserMessage> {
@@ -1166,7 +1201,7 @@ export class Tab {
       prompt: input(),
       options: {
         cwd: this.state.info.cwd,
-        additionalDirectories: [UPLOADS_DIR, ...(this.project ? [projectDir(this.project.id)] : [])], // attachments; a project's memory
+        additionalDirectories: [UPLOADS_DIR, ...(this.project ? [projectDir(this.project.id)] : []), ...(local && privateDir && existsSync(privateDir) ? [privateDir] : [])], // attachments; a project's memory; the private notes
         resume: this.state.meta.sessionId,
         systemPrompt: this.systemPrompt(),
         includePartialMessages: true,
@@ -1181,9 +1216,9 @@ export class Tab {
         allowDangerouslySkipPermissions: true, // lets the user pick BYPASS; nothing turns it on by itself
         enableFileCheckpointing: true, // backups before each edit, so UNDO can put files back
         canUseTool: this.canUseTool,
-        mcpServers: { phosphor: this.missionServer() },
-        allowedTools: [MISSION_TOOL, CANVAS_TOOL, ...PROJECT_TOOLS, ...DELEGATE_TOOLS],
-        hooks: { PreToolUse: [{ matcher: 'Edit|Write|MultiEdit|NotebookEdit', hooks: [this.beforeEdit] }, { matcher: [MISSION_TOOL, CANVAS_TOOL, ...PROJECT_TOOLS, ...DELEGATE_TOOLS].join('|'), hooks: [onlyMainMission] }] },
+        mcpServers: { phosphor: this.missionServer(!!local) },
+        allowedTools: [MISSION_TOOL, CANVAS_TOOL, ...NOTE_TOOLS, ...PROJECT_TOOLS, ...DELEGATE_TOOLS],
+        hooks: { PreToolUse: [{ matcher: 'Edit|Write|MultiEdit|NotebookEdit', hooks: [this.beforeEdit] }, { matcher: [MISSION_TOOL, CANVAS_TOOL, ...PROJECT_TOOLS, ...DELEGATE_TOOLS].join('|'), hooks: [onlyMainMission] }, ...(local && privateDir ? [{ hooks: [this.privateGate] }] : [])], ...(local && privateDir ? { PostToolUse: [{ hooks: [this.privateSeen] }] } : {}) },
       },
     });
     void this.pump(this.q, run);
@@ -1201,7 +1236,46 @@ export class Tab {
     return {};
   };
 
-  private missionServer() {
+  // Chats on a local model: a step that touches the private notes makes the chat private, and a private chat can no
+  // longer reach the web, outside tools or places cloud models read (server/brain.ts, privateDeny).
+  private privateGate: HookCallback = async (input) => {
+    if (input.hook_event_name !== 'PreToolUse') return {};
+    const args = (input.tool_input ?? {}) as Record<string, unknown>;
+    if (namesPrivate(args)) this.markPrivate();
+    const why = this.state.info.private ? privateDeny(input.tool_name, args, input.cwd || this.state.info.cwd) : '';
+    return why ? { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: why } } : {};
+  };
+
+  private privateSeen: HookCallback = async (input) => {
+    // A search result names the file it is from, so a private page in it is seen here.
+    if (input.hook_event_name === 'PostToolUse' && namesPrivate(input.tool_response)) this.markPrivate();
+    return {};
+  };
+
+  private markPrivate(): void {
+    Tab.marks.set(this.state.meta.sessionId, 'private');
+    if (this.state.info.private) return;
+    this.state.info.private = true;
+    this.patch('info');
+    this.note('PRIVATE: this chat opened your private notes. It stays on the local model, and web and outside tools are off in it.');
+  }
+
+  private noteTools(local: boolean) {
+    const url = local ? `http://127.0.0.1:${LOCAL_RELAY_PORT}` : undefined;
+    const answer = async (work: Promise<string>) => {
+      try {
+        return { content: [{ type: 'text' as const, text: await work }] };
+      } catch (e) {
+        return { content: [{ type: 'text' as const, text: e instanceof Error ? e.message : String(e) }], isError: true };
+      }
+    };
+    return [
+      tool('search_notes', "Search the user's second brain (their notes on projects, decisions, setup, people) by words. Gives the best pages with their paths.", { words: z.string().describe('The words to look for: names, places, products, the words the user would have written') }, (a) => answer(searchNotes(a.words, url)), { annotations: { readOnlyHint: true } }),
+      tool('read_note', 'Read one page of the second brain: a path from search_notes, or a page name such as home-server.', { page: z.string(), from: z.number().int().min(1).optional().describe('First line to read (long pages come in parts)') }, (a) => answer(readNote(a.page, a.from, url)), { annotations: { readOnlyHint: true } }),
+    ];
+  }
+
+  private missionServer(local = false) {
     return createSdkMcpServer({
       name: 'phosphor',
       alwaysLoad: true,
@@ -1237,6 +1311,7 @@ export class Tab {
             }
           },
         ),
+        ...(brainDir ? this.noteTools(local) : []),
         ...this.projectTools(),
         ...(this.delegates ? [this.askLocal()] : []),
       ],
@@ -1399,7 +1474,7 @@ export class Tab {
       const effort = (m as { effort?: string | null }).effort;
       // Keep the tab's own folder: init reports the shell's current folder, which moves when a command cd's
       // into a subfolder (saving that moved chats out of the workspace).
-      this.state.info = { cwd: this.state.info.cwd, model: m.model, permissionMode: this.shownMode(m.permissionMode), effort: effort ?? this.pendingEffort ?? this.state.info.effort, auto: this.auto };
+      this.state.info = { cwd: this.state.info.cwd, model: m.model, permissionMode: this.shownMode(m.permissionMode), effort: effort ?? this.pendingEffort ?? this.state.info.effort, auto: this.auto, ...(this.state.info.private ? { private: true } : {}) };
       Tab.lastModel = m.model;
       if (m.terminal_slash_commands) Tab.terminalCommands = new Set(m.terminal_slash_commands);
       this.patch('info');
@@ -1407,6 +1482,7 @@ export class Tab {
       this.patch('stats');
       if (this.state.meta.sessionId !== m.session_id) {
         this.state.meta.sessionId = m.session_id;
+        if (localChoice(this.pendingModel)) Tab.marks.set(m.session_id, this.state.info.private ? 'private' : 'local');
         this.patch('meta');
         this.onPersist?.();
         this.saveSessionTitle();
@@ -1860,12 +1936,13 @@ function historyToItems(msgs: SessionMessage[]): { items: Item[]; mission: Missi
     for (const b of blocks) {
       if (b.type === 'text' && typeof b.text === 'string') {
         if (m.type === 'user') {
+          const { hints } = splitHints(b.text);
           const { text, files } = splitAttachments(cleanUserText(b.text));
           if (!text && !files.length) continue;
           stats.turns++;
           // The transcript uuid is the UNDO key, so old chats can undo too (if they had checkpoints).
           const id = m.uuid && !items.some((i) => i.id === m.uuid) ? m.uuid : randomUUID();
-          userItem = { id, kind: 'user', text, ...(files.length ? { attachments: files } : {}), ...(text.startsWith('Auto-continue:') ? { auto: true } : {}) };
+          userItem = { id, kind: 'user', text, ...(files.length ? { attachments: files } : {}), ...(text.startsWith('Auto-continue:') ? { auto: true } : {}), ...(hints.length ? { hints } : {}) };
           items.push(userItem);
         } else {
           const text = b.text.trim();

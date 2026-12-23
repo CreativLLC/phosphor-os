@@ -136,14 +136,14 @@ function readBody(req: IncomingMessage): Promise<string | null> {
 
 // POST /api/voice/cleanup. Login is checked by the caller (index.ts). The body is JSON whatever its content type says:
 // the cookie is SameSite=Lax, so another site cannot send it, and nothing is changed by the call.
-export async function handleCleanup(req: IncomingMessage, res: ServerResponse, models: CleanupModels = cleanupModels): Promise<void> {
+export async function handleCleanup(req: IncomingMessage, res: ServerResponse, models: CleanupModels = cleanupModels, staysHere: (tab: string) => boolean = () => false): Promise<void> {
   if (req.method !== 'POST') {
     req.resume();
     return reply(res, 405, { error: 'POST only.' });
   }
   const body = await readBody(req);
   if (body === null) return reply(res, 413, { error: 'Too long for CLEAN UP.' });
-  let ask: { text?: unknown; style?: unknown } = {};
+  let ask: { text?: unknown; style?: unknown; tab?: unknown } = {};
   try {
     ask = JSON.parse(body);
   } catch {
@@ -155,7 +155,11 @@ export async function handleCleanup(req: IncomingMessage, res: ServerResponse, m
   if (running >= MAX_PARALLEL) return reply(res, 429, { error: 'Clean up is busy. Try again in a moment.' });
   running++;
   try {
-    reply(res, 200, await runCleanup(ask.text, style as CleanupStyle, models));
+    // The words are for a chat on a local model: they stay on this PC.
+    const here = typeof ask.tab === 'string' && staysHere(ask.tab);
+    const own: CleanupModels = here ? { local: models.local, haiku: { by: 'Haiku', ask: async () => Promise.reject(new Error('this chat stays on this PC')) } } : models;
+    if (here && !(await models.local())) return reply(res, 503, { error: 'The local model is not loaded, and words for a local chat are not sent to Claude. Send a message first, then try again.' });
+    reply(res, 200, await runCleanup(ask.text, style as CleanupStyle, own));
   } catch (e) {
     if (e instanceof CleanupError) reply(res, e.status, { error: e.message });
     else reply(res, 500, { error: 'Clean up failed.' });

@@ -18,6 +18,7 @@ export type Settings = {
   sound: boolean;
   size: 's' | 'm' | 'l';
   accent: 'cyan' | 'pink' | 'off';
+  hints: boolean; // NOTE HINTS: pages of your notes that fit go along with a message (server/brain.ts)
 };
 
 const KEY = 'phosphor.settings';
@@ -60,6 +61,7 @@ function load(): Settings {
     sound: saved.sound !== false,
     size: saved.size === 's' || saved.size === 'l' ? saved.size : 'm',
     accent: saved.accent === 'pink' || saved.accent === 'off' ? saved.accent : 'cyan',
+    hints: saved.hints !== false,
   };
 }
 
@@ -170,6 +172,10 @@ export function mountSettings(root: HTMLElement): void {
       { label: 'S', value: 's', title: 'Small text' },
       { label: 'M', value: 'm', title: 'Medium text' },
       { label: 'L', value: 'l', title: 'Large text' },
+    ]),
+    row('NOTE HINTS', 'hints', [
+      { label: 'ON', value: true, title: 'Pages of your second brain that fit your message go along with it' },
+      { label: 'OFF', value: false, title: 'Messages go out as typed. The AI can still search your notes itself' },
     ]),
     funSection(),
     cleanupSection(),
