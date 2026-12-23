@@ -11,6 +11,11 @@ import { el } from './ui.ts';
 const APP_COMMANDS: Record<string, { description: string; run: () => void }> = {
   mcp: { description: 'Open the MCP screen: servers, status, reconnect, on/off', run: openMcp },
 };
+// Commands of this app that chat.ts runs when sent; the terminal has its own of the same names.
+const OWN: SlashCommandInfo[] = [
+  { name: 'btw', hint: '<question>', description: 'Side question: a quick answer while Claude keeps working. It stays out of the chat', builtin: true },
+  { name: 'fork', hint: '', description: 'Copy this chat to a new tab and try another idea', builtin: true },
+];
 const CACHE_MS = 2 * 60 * 1000;
 const MAX_ROWS = 60;
 
@@ -96,7 +101,7 @@ async function update(): Promise<void> {
   let all: SlashCommandInfo[];
   try {
     if (!cache.has(tab)) menu.replaceChildren(el('div', 'slash-empty', 'Loading commands…'));
-    all = await commands(tab);
+    all = [...OWN, ...(await commands(tab)).filter((c) => !OWN.some((o) => o.name === c.name))];
   } catch {
     menu.replaceChildren(el('div', 'slash-empty', 'Could not load the commands. Type the command and send it.'));
     return;

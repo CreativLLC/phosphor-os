@@ -932,20 +932,25 @@ pre.code .del {
   }
 }
 
-#undo-dialog .undo-files {
+:is(#undo-dialog, #fork-dialog) > p {
+  max-width: 56ch;
+  padding: 0 14px; /* lined up with the title and the buttons */
+}
+
+:is(#undo-dialog, #fork-dialog) .undo-files {
   max-height: 40dvh;
   overflow-y: auto;
   margin: 6px 0;
-  padding-left: 2ch;
+  padding: 0 14px 0 calc(14px + 2ch);
   color: var(--ph-bright);
 }
 
-#undo-dialog .undo-what,
-#undo-dialog .undo-stats {
+:is(#undo-dialog, #fork-dialog) .undo-what,
+:is(#undo-dialog, #fork-dialog) .undo-stats {
   margin: 6px 0;
 }
 
-#undo-dialog .undo-stats {
+:is(#undo-dialog, #fork-dialog) .undo-stats {
   color: var(--ph-dim);
 }
 

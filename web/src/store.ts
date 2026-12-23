@@ -10,6 +10,7 @@ export type Change =
   | { kind: 'patch'; tab: string; key: PatchKey }
   | { kind: 'connection' }
   | { kind: 'sdk_update'; state: SdkUpdate } // a newer Claude Code (Agent SDK) waits, or the update runs (sdkupdate.ts)
+  | { kind: 'side'; answer: Extract<ServerEvent, { t: 'side_answer' }> }
   | { kind: 'undo'; result: Extract<ServerEvent, { t: 'undo_result' }> };
 
 class Store {

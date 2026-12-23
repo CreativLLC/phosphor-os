@@ -272,6 +272,8 @@ function onClientEvent(ev: ClientEvent): void {
   } else if (ev.t === 'ask') {
     const item = cur(ev.tab).items.find((i) => i.id === ev.id);
     if (item?.kind === 'ask') emit({ t: 'update', tab: ev.tab, item: { ...item, status: ev.answers ? 'answered' : 'cancelled', answers: ev.answers ?? undefined } });
+  } else if (ev.t === 'side_ask') {
+    setTimeout(() => emit({ t: 'side_answer', tab: ev.tab, id: ev.id, text: 'Demo mode: no real Claude here. A real answer uses **what the chat knows**, for example:\n\n- `server/tab.ts` is changed\n- the tests run next' }), 900);
   } else if (ev.t === 'stop') {
     emit({ t: 'patch', tab: ev.tab, key: 'meta', value: { ...cur(ev.tab).meta, busy: false } });
   } else if (ev.t === 'close_tab') {

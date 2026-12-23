@@ -1964,7 +1964,7 @@ html[data-theme='lcars'] {
     background: var(--lc-butter);
   }
 
-  #undo-dialog .undo-files {
+  :is(#undo-dialog, #fork-dialog) .undo-files {
     color: var(--lc-butter);
   }
 

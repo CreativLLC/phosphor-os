@@ -178,6 +178,9 @@ export function apply(ev: ServerEvent): void {
     case 'sdk_update':
       store.emit({ kind: 'sdk_update', state: ev.state });
       return;
+    case 'side_answer':
+      store.emit({ kind: 'side', answer: ev });
+      return;
     case 'undo_result':
       store.emit({ kind: 'undo', result: ev });
       return;

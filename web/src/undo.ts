@@ -35,8 +35,9 @@ function onResult(r: UndoResult): void {
     return;
   }
   if (!r.dryRun) {
-    const n = waiting.files.length;
-    toast(`Undone. ${n} file${n === 1 ? '' : 's'} put back.`);
+    const n = r.files.length;
+    const missed = waiting.files.length - n;
+    toast(`Undone. ${n} file${n === 1 ? '' : 's'} put back.${missed > 0 ? ` ${missed} could not go back: see the note in the chat.` : ''}`, missed > 0 ? 8000 : undefined);
     waiting = undefined;
     return;
   }

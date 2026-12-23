@@ -1,5 +1,6 @@
 import type { FoldersResponse, ProjectsResponse, TabState } from '../../shared/protocol.ts';
 import { firstMessage, type FirstMessage } from './firstmsg.ts';
+import { forkChat } from './fork.ts';
 import { newReq, send } from './net.ts';
 import { newProjectChat } from './projects.ts';
 import { openPanel } from './projectpanel.ts';
@@ -233,9 +234,10 @@ async function tabMenu(t: TabState, rename: () => void): Promise<void> {
   }
   // The lead of this chat's project is closed: bring it back from here.
   const leadGone = here && ![...store.tabs.values()].some((x) => x.meta.project?.id === here.id && x.meta.project.main);
-  type Pick = { do: 'rename' } | { do: 'lead' } | { do: 'panel' } | { do: 'move'; project: string | null };
+  type Pick = { do: 'rename' } | { do: 'fork' } | { do: 'lead' } | { do: 'panel' } | { do: 'move'; project: string | null };
   const pick = await pickBox<Pick>(t.meta.title.toUpperCase(), [
     { label: 'RENAME', value: { do: 'rename' } },
+    ...(t.info.agent ? [] : [{ label: 'FORK (COPY THIS CHAT)', value: { do: 'fork' as const } }]),
     ...(leadGone ? [{ label: 'OPEN THE LEAD CHAT', value: { do: 'lead' as const } }] : []),
     ...(here ? [{ label: 'PROJECT PANEL (INSTRUCTIONS, MEMORY, FILES)', value: { do: 'panel' as const } }] : []),
     ...(here ? [{ label: `REMOVE FROM PROJECT (${here.name.toUpperCase()})`, value: { do: 'move' as const, project: null } }] : []),
@@ -244,6 +246,7 @@ async function tabMenu(t: TabState, rename: () => void): Promise<void> {
   ]);
   if (!pick) return;
   if (pick.do === 'rename') rename();
+  else if (pick.do === 'fork') forkChat(t.meta.id);
   else if (pick.do === 'lead') send({ t: 'open_lead', project: here!.id, req: newReq() });
   else if (pick.do === 'panel') void openPanel(here!);
   else send({ t: 'move_to_project', tab: t.meta.id, project: pick.project });

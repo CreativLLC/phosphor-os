@@ -17,13 +17,14 @@ import {
 } from '@anthropic-ai/claude-agent-sdk';
 import { randomUUID } from 'node:crypto';
 import { appendFile, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve as resolvePath } from 'node:path';
 import { z } from 'zod';
-import { IMAGE_MODEL, VIDEO_MODEL, isGeminiModel, isGptModel, isHermesModel, isImageModel, appendThinking, LEAD_PREFIX, REPORT_PREFIX, type Agent, type ProjectRef, type AskQuestion, type Attachment, type Connector, type Effort, type ImageItem, type Item, type McpAction, type McpServer, type Mission, type Mode, type ModelsResponse, type PatchKey, type Resume, type ServerEvent, type SlashCommandInfo, type Stats, type TabState, type Canvas, type CanvasItem, CANVAS_MAX_ITEMS } from '../shared/protocol.ts';
+import { IMAGE_MODEL, VIDEO_MODEL, isGeminiModel, isGptModel, isHermesModel, isImageModel, appendThinking, LEAD_PREFIX, REPORT_PREFIX, type Agent, type ProjectRef, type AskQuestion, type Attachment, type Connector, type Effort, type ForkInfo, type ImageItem, type Item, type McpAction, type McpServer, type Mission, type Mode, type ModelsResponse, type PatchKey, type Resume, type ServerEvent, type SideAnswer, type SlashCommandInfo, type Stats, type TabState, type Canvas, type CanvasItem, CANVAS_MAX_ITEMS } from '../shared/protocol.ts';
 import { ttlFromUsage } from '../shared/cache.ts';
 import { clampEffort, decide, type RouteDecision } from '../shared/router.ts';
 import { DATA_DIR, geminiImage, imageModel, localChoice, localModel, videoModel } from './config.ts';
 import { askLocalTool, DELEGATE_HELP, DELEGATE_TOOLS, ledger, routerOn, threadModel, threadWorkers, WORKER_HELP, type ThreadModel } from './delegate.ts';
+import type { Forks } from './forks.ts';
 import { GeminiPainter } from './geminiimage.ts';
 import { fitEffort, GEMINI_MCP, GeminiChat, geminiGuards, noBypass } from './geminitab.ts';
 import { fitGptEffort, GPT_MCP, GptChat, gptGuards, noGptBypass } from './gpttab.ts';
@@ -487,6 +488,9 @@ export class Tab {
     painter && videoModel && videoEngines ? { painter, label: videoModel.label, ...videoEngines } : undefined;
   // The Gemini picture models (server/geminiimage.ts), by picker value. They can change an attached picture.
   // Projects (set by server/tabs.ts): start a thread for a lead, and a project's chats.
+  // FORK (set by server/tabs.ts): the files of chats that are copies of each other. working: another chat of this one's
+  // family that works on them now. changed: tell the pages whose files are on disk.
+  static forks?: { store: Forks; working(tab: Tab): Tab | undefined; changed(): void };
   static projects?: { thread(lead: Tab, title: string, brief: string, run?: ThreadModel): Tab; members(id: string): Tab[]; instructions?(id: string): string; files?(id: string): string[] };
   static gemini = new Map<string, Imager>(geminiImage.models.map((m) => [m.value, { painter: new GeminiPainter(m.model), model: { label: m.label, edit: true, turbo: '' } }]));
 
@@ -543,6 +547,10 @@ export class Tab {
   }
 
   send(text: string, files: StoredUpload[] = [], auto = false): void {
+    // A chat with copies goes on with its own files. The page checks first; this is for messages it did not send.
+    const paints = !auto && (this.pendingModel === VIDEO_MODEL || this.pendingModel === IMAGE_MODEL || Tab.gemini.has(this.pendingModel ?? ''));
+    const blocked = this.side || paints ? undefined : this.holdFiles();
+    if (blocked) return this.note(`Not sent. ${blocked}\nThe message was: ${text}`);
     if (!auto) this.clearResume(); // the owner took over
     this.sentAfterResult = true;
     if (this.state.meta.suggestion) {
@@ -814,6 +822,77 @@ export class Tab {
     this.onPersist?.();
   }
 
+  // FORK: this chat's own version of the files goes on disk before it goes on. Returns why not, if it cannot.
+  holdFiles(): string | undefined {
+    const forks = Tab.forks;
+    const sid = this.state.meta.sessionId;
+    if (!forks?.store.family(sid)) return undefined;
+    const other = forks.working(this);
+    if (other) return `The copy "${other.state.meta.title}" is still working on the same files. Wait until it is done, or press STOP there.`;
+    try {
+      const n = forks.store.hold(sid).length;
+      if (n) this.note(`FILES: this chat's own version is back (${n} file${n === 1 ? '' : 's'}). The other version is saved with its chat.`);
+    } catch (e) {
+      return `This chat's files could not be put back: ${e instanceof Error ? e.message : String(e)}`;
+    }
+    forks.changed();
+    return undefined;
+  }
+
+  // The state the page shows for a chat with copies (server/tabs.ts).
+  setFork(fork: ForkInfo | undefined): void {
+    const now = this.state.meta.fork;
+    if (now?.family === fork?.family && now?.other === fork?.other) return;
+    if (fork) this.state.meta.fork = fork;
+    else delete this.state.meta.fork;
+    this.patch('meta');
+  }
+
+  // Files Claude changed since user message `id`, for a copy that starts before it. None known: an old message.
+  async changedSince(id: string): Promise<string[]> {
+    if (!this.q) this.start();
+    const r = await this.q!.rewindFiles(id, { dryRun: true });
+    return r.canRewind ? (r.filesChanged ?? []) : [];
+  }
+
+  async rewindTo(id: string): Promise<void> {
+    const left = await this.putBack(id);
+    if (left.length) throw new Error(`${left.length} file${left.length === 1 ? '' : 's'} could not be put back (no saved copy): ${left.join(', ')}`);
+  }
+
+  // Put files back to before user message `id`. Returns the ones that did not go back: Claude Code says "done" even
+  // when a file's saved copy is gone (tested on 2026-12-23), so a second preview looks at what is still different.
+  private async putBack(id: string): Promise<string[]> {
+    const r = await this.q!.rewindFiles(id);
+    if (!r.canRewind) throw new Error(r.error ?? 'The files could not be put back.');
+    return (await this.q!.rewindFiles(id, { dryRun: true })).filesChanged ?? [];
+  }
+
+  // Goes to Claude with the next message, like the note after an UNDO.
+  tellNext(note: string): void {
+    this.undoNote = note;
+  }
+
+  // SIDE QUESTION: Claude Code answers from this chat's context, with no tools, beside the work that goes on. The
+  // question and answer are not part of the chat. askSideQuestion is in the SDK but not in its types (0.3.357).
+  async sideAsk(id: string, question: string, history: SideAnswer[]): Promise<void> {
+    const reply = (r: { text?: string; error?: string }) => this.emit({ t: 'side_answer', tab: this.id, id, ...r });
+    if (this.side || localChoice(this.pendingModel)) return reply({ error: 'Side questions work only in chats with Claude.' });
+    if (!this.q) this.start(); // reconnects to the saved session without sending anything
+    const q = this.q as Query & { askSideQuestion?(question: string, opts: { history: SideAnswer[] }): Promise<{ response: string } | null> };
+    if (!q.askSideQuestion) return reply({ error: 'This version of Claude Code has no side questions.' });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const late = new Promise<never>((_, no) => (timer = setTimeout(() => no(new Error('No answer after 2 minutes. Try again.')), 120_000)));
+      const r = await Promise.race([q.askSideQuestion(question, { history }), late]);
+      reply(r?.response ? { text: r.response } : { error: 'No answer came. Try again.' });
+    } catch (e) {
+      reply({ error: e instanceof Error ? e.message : String(e) });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   // UNDO: put files back to how they were before user message `id` (Claude Code file checkpoints).
   async undo(id: string, dryRun: boolean): Promise<void> {
     const reply = (r: { ok?: boolean; error?: string; files?: string[]; insertions?: number; deletions?: number }) =>
@@ -822,15 +901,18 @@ export class Tab {
     if (this.state.meta.busy) return reply({ error: 'Claude is still working. Wait until it is done, or press STOP.' });
     const item = this.state.items.find((i) => i.id === id);
     if (item?.kind !== 'user') return reply({ error: 'That message is not in this chat.' });
+    if (Tab.forks?.store.differs(this.state.meta.sessionId).length) return reply({ error: "The files on disk are another copy's now. Press USE THIS CHAT'S FILES first." });
     if (!this.q) this.start(); // reconnects to the saved session without sending anything
     try {
-      const r = await this.q!.rewindFiles(id, { dryRun });
+      const r = await this.q!.rewindFiles(id, { dryRun: true });
       if (!r.canRewind) return reply({ error: r.error ?? 'Nothing to undo from that message.' });
-      reply({ ok: true, files: r.filesChanged ?? [], insertions: r.insertions ?? 0, deletions: r.deletions ?? 0 });
+      const left = dryRun ? [] : await this.putBack(id);
+      reply({ ok: true, files: (r.filesChanged ?? []).filter((f) => !left.includes(f)), insertions: r.insertions ?? 0, deletions: r.deletions ?? 0 });
       if (!dryRun) {
         const what = shortTitle(item.text || item.attachments?.[0]?.name || 'attachment');
-        this.note(`UNDO: files put back to before "${what}".`);
-        this.undoNote = `[Note from the Phosphor-OS app: the user pressed UNDO. Every file change made since their message "${what}" was reverted; those files are back to how they were before that message.]`;
+        const missed = left.length ? ` These did NOT go back, because their saved copy is gone: ${left.join(', ')}` : '';
+        this.note(`UNDO: files put back to before "${what}".${missed}`);
+        this.undoNote = `[Note from the Phosphor-OS app: the user pressed UNDO. Every file change made since their message "${what}" was reverted; those files are back to how they were before that message.${missed}]`;
       }
     } catch (e) {
       reply({ error: e instanceof Error ? e.message : String(e) });
@@ -1101,11 +1183,23 @@ export class Tab {
         canUseTool: this.canUseTool,
         mcpServers: { phosphor: this.missionServer() },
         allowedTools: [MISSION_TOOL, CANVAS_TOOL, ...PROJECT_TOOLS, ...DELEGATE_TOOLS],
-        hooks: { PreToolUse: [{ matcher: [MISSION_TOOL, CANVAS_TOOL, ...PROJECT_TOOLS, ...DELEGATE_TOOLS].join('|'), hooks: [onlyMainMission] }] },
+        hooks: { PreToolUse: [{ matcher: 'Edit|Write|MultiEdit|NotebookEdit', hooks: [this.beforeEdit] }, { matcher: [MISSION_TOOL, CANVAS_TOOL, ...PROJECT_TOOLS, ...DELEGATE_TOOLS].join('|'), hooks: [onlyMainMission] }] },
       },
     });
     void this.pump(this.q, run);
   }
+
+  // FORK: what a file was before this chat (or a helper of it) changes it, kept for the chat's copies.
+  private beforeEdit: HookCallback = async (input) => {
+    const args = 'tool_input' in input ? (input.tool_input as { file_path?: unknown; notebook_path?: unknown }) : {};
+    const path = args.file_path ?? args.notebook_path;
+    try {
+      if (typeof path === 'string') Tab.forks?.store.beforeEdit(this.state.meta.sessionId, resolvePath(this.state.info.cwd, path));
+    } catch (e) {
+      console.warn(`FORK: could not keep ${path}:`, e);
+    }
+    return {};
+  };
 
   private missionServer() {
     return createSdkMcpServer({
@@ -1636,6 +1730,7 @@ export class Tab {
     } else {
       this.setActivity('');
       if (this.promptStale) setTimeout(() => this.restartIfStale(), 0); // out of the message loop that called this
+      if (this.state.meta.fork) Tab.forks?.changed();
     }
     this.patch('meta');
   }

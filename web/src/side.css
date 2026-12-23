@@ -1,0 +1,141 @@
+/* SIDE QUESTION (sidequestion.ts): a card between the progress row and the message box. */
+.side-card {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  max-height: min(46dvh, 460px);
+  border-top: 1px solid var(--accent);
+  background: rgb(var(--ph-rgb) / 0.06);
+}
+
+.side-card[hidden],
+.fork-bar[hidden] {
+  display: none;
+}
+
+.side-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px 4px 12px;
+}
+
+.side-title {
+  color: var(--accent);
+  letter-spacing: 1px;
+}
+
+.side-sub {
+  flex: 1;
+  color: var(--ph-dim);
+  font-size: var(--fs-sm, 0.88em);
+}
+
+.side-close {
+  min-height: var(--tap, 32px);
+  min-width: var(--tap, 32px);
+  border-color: transparent;
+}
+
+.side-list {
+  overflow-y: auto;
+  padding: 0 12px 6px;
+}
+
+.side-entry + .side-entry {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed rgb(var(--ph-rgb) / 0.3);
+}
+
+.side-q {
+  color: var(--ph-dim);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.side-q::before {
+  content: '? ';
+  color: var(--accent);
+}
+
+.side-a {
+  color: var(--ph-bright);
+  overflow-wrap: anywhere;
+}
+
+.side-wait {
+  color: var(--ph-dim);
+}
+
+.side-error {
+  color: var(--accent);
+}
+
+.side-ask {
+  display: flex;
+  gap: 8px;
+  padding: 4px 12px 8px;
+}
+
+.side-input {
+  flex: 1;
+  min-width: 0;
+  field-sizing: content;
+  max-height: 6em;
+  resize: none;
+}
+
+/* ASK sits inside the message box while Claude works: the button rows below are full on a phone. */
+#ask {
+  position: absolute;
+  top: calc(var(--input-top, 0px) + 5px);
+  right: 21px;
+  z-index: 1;
+  min-height: 0;
+  height: 34px;
+  padding: 0 10px;
+}
+
+#ask[hidden] {
+  display: none;
+}
+
+#composer.can-ask #input {
+  padding-right: 72px;
+}
+
+@media (max-width: 820px), (pointer: coarse) and (max-width: 1150px) {
+  #ask {
+    right: 13px;
+  }
+}
+
+/* FORK (fork.ts): the files on disk are another copy's. */
+.fork-bar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--ph-dim);
+  background: rgb(var(--ph-rgb) / 0.06);
+}
+
+.fork-bar-text {
+  flex: 1 1 220px;
+  line-height: 1.25;
+}
+
+.fork-bar button {
+  min-height: var(--tap, 32px);
+  padding: 2px 12px;
+}
+
+.item.user .who-btns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}

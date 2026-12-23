@@ -1,6 +1,8 @@
 import { IMAGE_MODEL, type ThinkingItem, VIDEO_MODEL, isImageModel, LEAD_PREFIX, MODES, REPORT_PREFIX, type Attachment, type ImageItem, type Item, type Mode } from '../../shared/protocol.ts';
 import { takeAttachments } from './attach.ts';
 import { runAppCommand } from './slash.ts';
+import { forkAtWork, forkChat, forkFrom, waitFor } from './fork.ts';
+import { askSide, canAsk, openSide } from './sidequestion.ts';
 import { askUndo } from './undo.ts';
 import { isDictating, stopDictation } from './voice.ts';
 import { setMarkdown } from './md.ts';
@@ -44,6 +46,14 @@ export function addToDraft(tab: string, text: string): void {
   drafts.set(tab, old ? `${old} ${text}` : text);
 }
 
+// The text of a tab's message box, shown now or later (fork.ts: the message a copy starts from).
+export function putDraft(tab: string, text: string): void {
+  drafts.set(tab, text);
+  if (store.active !== tab) return;
+  input.value = text;
+  autoGrow();
+}
+
 // Put text into the message box (used by the file explorer's "insert path" button).
 export function insertIntoChat(text: string): void {
   const before = input.value && !input.value.endsWith(' ') ? input.value + ' ' : input.value;
@@ -62,6 +72,7 @@ export function mountChat(logEl: HTMLElement, composer: HTMLElement): void {
   markTop();
   const sendBtn = composer.querySelector('#send') as HTMLButtonElement;
   const stopBtn = composer.querySelector('#stop') as HTMLButtonElement;
+  const askBtn = composer.querySelector('#ask') as HTMLButtonElement;
   const mode = composer.querySelector('#mode') as HTMLSelectElement;
 
   for (const m of PICKER_MODES) mode.append(new Option(MODE_LABELS[m] ?? m.toUpperCase(), m));
@@ -70,7 +81,7 @@ export function mountChat(logEl: HTMLElement, composer: HTMLElement): void {
     if (store.active) send({ t: 'mode', tab: store.active, mode: mode.value as Mode });
   };
 
-  const submit = async () => {
+  const submit = async (side = false) => {
     if (!store.active) return;
     // Sending ends dictation; its last words go into this message.
     if (isDictating()) {
@@ -81,12 +92,24 @@ export function mountChat(logEl: HTMLElement, composer: HTMLElement): void {
       if (store.active !== tab) return; // another chat is shown now: the box holds its text, not this message
     }
     const text = input.value.trim();
-    if (runAppCommand(text)) {
+    const clearBox = () => {
       input.value = '';
-      drafts.delete(store.active);
+      drafts.delete(store.active!);
       autoGrow();
-      return;
+    };
+    if (runAppCommand(text)) return clearBox();
+    // Ours, in chats with Claude: a side question, and a copy of the chat (the terminal's /btw and /fork).
+    const own = text.match(/^\/(btw|fork)(?:\s+([\s\S]*))?$/);
+    if ((own || side) && !store.current()?.info.agent) {
+      const question = own ? (own[1] === 'btw' ? own[2]?.trim() : undefined) : text;
+      if (own?.[1] === 'fork') forkChat(store.active);
+      else if (!question) openSide(store.active);
+      else if (!askSide(store.active, question)) return;
+      return clearBox();
     }
+    // Another copy of this chat works on the same files: the message stays in the box.
+    const other = store.current() && !store.demo ? forkAtWork(store.current()!) : undefined;
+    if (other) return toast(waitFor(other), 6000);
     const ids = takeAttachments(store.active);
     if (ids === null || (!text && !ids.length)) return;
     send({ t: 'send', tab: store.active, text, ...(ids.length ? { attachments: ids } : {}) });
@@ -97,6 +120,7 @@ export function mountChat(logEl: HTMLElement, composer: HTMLElement): void {
     stick();
   };
   sendBtn.onclick = () => void submit();
+  askBtn.onclick = () => void submit(true);
   stopBtn.onclick = () => store.active && send({ t: 'stop', tab: store.active });
   input.addEventListener('keydown', (e) => {
     // Tab in the empty box: the model's guess at the next message (shown grey as the placeholder) goes in.
@@ -122,6 +146,8 @@ export function mountChat(logEl: HTMLElement, composer: HTMLElement): void {
   let shownTab: string | null = null;
   watchActive(['meta', 'info'], (tab) => {
     stopBtn.hidden = !tab?.meta.busy;
+    askBtn.hidden = !tab?.meta.busy || !canAsk(tab);
+    composer.classList.toggle('can-ask', !askBtn.hidden);
     composer.classList.toggle('busy', !!tab?.meta.busy);
     mode.value = PICKER_MODES.includes(tab?.info.permissionMode ?? '') ? tab!.info.permissionMode : 'auto';
     const model = tab?.info.auto ? '' : tab?.info.model;
@@ -381,7 +407,11 @@ function render(item: Item): HTMLElement {
       if (!item.paint && !store.tabs.get(tab)?.info.agent) {
         const undo = button('UNDO FROM HERE', () => askUndo(tab, item.id, label), 'undo-btn');
         undo.title = "Put back every file Claude changed after this message";
-        who.append(undo);
+        const fork = button('FORK FROM HERE', () => forkFrom(tab, item.id, label, item.text), 'undo-btn');
+        fork.title = 'Try another idea: a copy of this chat in a new tab, from just before this message. This chat stays as it is.';
+        const btns = el('span', 'who-btns');
+        btns.append(fork, undo);
+        who.append(btns);
       }
       box.append(who);
       if (item.attachments?.length) box.append(attachRow(item.attachments));

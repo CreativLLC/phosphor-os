@@ -78,6 +78,7 @@ wss.on('connection', (ws) => {
     if (ev.t === 'move_to_project') return typeof ev.tab === 'string' && (typeof ev.project === 'string' || ev.project === null) ? tabs.moveToProject(ev.tab, ev.project) : undefined;
     if (ev.t === 'reorder_tabs') return Array.isArray(ev.ids) ? tabs.reorder(ev.ids.slice(0, 500).map(String)) : undefined;
     if (ev.t === 'reopen_closed') return void tabs.reopenClosed(ev.req);
+    if (ev.t === 'fork') return typeof ev.tab === 'string' ? void tabs.fork(ev.tab, typeof ev.id === 'string' ? ev.id : undefined, ev.back === true, ev.req) : undefined;
     if (ev.t === 'presence') return notePresence(ws, ev);
     const tab = tabs.get(ev.tab);
     if (!tab) return;
@@ -95,6 +96,14 @@ wss.on('connection', (ws) => {
     else if (ev.t === 'model' && typeof ev.model === 'string' && /^[\w.:[\]-]{1,80}$/.test(ev.model)) void tab.setModel(ev.model);
     else if (ev.t === 'effort' && EFFORTS.includes(ev.effort)) void tab.setEffort(ev.effort);
     else if (ev.t === 'undo' && typeof ev.id === 'string') void tab.undo(ev.id, ev.dryRun !== false);
+    else if (ev.t === 'fork_files') {
+      const why = tab.state.meta.busy ? undefined : tab.holdFiles();
+      if (why) ws.send(JSON.stringify({ t: 'toast', text: why } satisfies ServerEvent));
+    }
+    else if (ev.t === 'side_ask' && typeof ev.id === 'string' && typeof ev.question === 'string' && ev.question.trim()) {
+      const past = (Array.isArray(ev.history) ? ev.history : []).filter((h) => typeof h?.question === 'string' && typeof h.response === 'string');
+      void tab.sideAsk(ev.id, ev.question.trim().slice(0, 8000), past.slice(-10).map((h) => ({ question: h.question, response: h.response })));
+    }
     else if (ev.t === 'rename_tab' && typeof ev.title === 'string' && ev.title.trim()) tab.rename(ev.title.trim());
     else if (ev.t === 'canvas' && ['open', 'close', 'pick', 'remove'].includes(ev.action)) tab.canvasAction(ev.action, typeof ev.item === 'string' ? ev.item : undefined);
     else if (ev.t === 'canvas_show' && typeof ev.path === 'string')

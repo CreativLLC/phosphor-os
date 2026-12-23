@@ -1,4 +1,4 @@
-import { listSessions, query, type Query } from '@anthropic-ai/claude-agent-sdk';
+import { forkSession, getSessionMessages, listSessions, query, type Query } from '@anthropic-ai/claude-agent-sdk';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -11,6 +11,7 @@ import { setChatClaude } from './labrun.ts';
 import { hermesModels, hermesText, savedHermesChats } from './hermestab.ts';
 import { sameKey } from './canvas.ts';
 import { listFiles } from './projectfiles.ts';
+import { Forks } from './forks.ts';
 import { cleanDefaults, joinRef, ProjectBook } from './projects.ts';
 import { projectDir, projectMemory, Tab, type TabInit } from './tab.ts';
 import { APP_ENTRYPOINT, entrypointOf, matchAt, queryWords, snippet, textOf, transcriptPaths } from './transcripts.ts';
@@ -33,12 +34,14 @@ export class Tabs {
   private modelList?: Promise<ModelsResponse>;
   private modelsLoaded?: ModelsResponse;
   readonly book = new ProjectBook(); // projects and their closed chats (server/projects.ts)
+  private forks = new Forks(join(DATA_DIR, 'forks')); // FORK: each copy of a chat has its own files (server/forks.ts)
 
   constructor(private emit: (ev: ServerEvent) => void) {
     Tab.models = () => this.models();
     Tab.knownModels = () => this.modelsLoaded;
     setChatClaude(async () => (await this.models()).models); // the Lab gets new Claude models from this menu
     Tab.projects = { thread: (lead, title, brief, run) => this.thread(lead, title, brief, run), members: (id) => this.members(id), instructions: (id) => this.book.instructions(id).text.slice(0, INSTRUCTIONS_MAX), files: (id) => this.projectFiles(id).map((f) => f.name) };
+    Tab.forks = { store: this.forks, working: (tab) => this.forkAtWork(tab), changed: () => this.showForks() };
     // AUTO-CONTINUE: a chat stopped by the usage limit goes on once the limit resets (Tab.resumeIfDue).
     // A short interval, not one long timer: survives sleep, and the time can move.
     setInterval(() => {
@@ -58,6 +61,7 @@ export class Tabs {
       await tab.loadHistory().catch((e) => console.warn(`Could not load history for tab ${init.title}:`, e));
     }
     if (this.tabs.size === 0) this.make({ cwd: config.cwd, auto: true });
+    this.showForks();
     await Promise.all([...this.tabs.values()].map((t) => t.prefillInfo()));
     for (const t of this.tabs.values()) void t.syncSessionTitle();
     this.save();
@@ -215,8 +219,89 @@ export class Tabs {
     }
     void tab.syncSessionTitle();
     this.save();
+    this.showForks();
     this.emit({ t: 'tab', tab: tab.state, req });
     void tab.prefillInfo();
+  }
+
+  // FORK: a copy of a chat in a new tab beside it. msg: only what came before that user message; `back`: the files
+  // Claude changed since then go back to that point for the copy. The first chat keeps its own version either way.
+  async fork(tabId: string, msg: string | undefined, back: boolean, req?: string): Promise<void> {
+    const from = this.tabs.get(tabId);
+    if (!from) return;
+    const say = (text: string) => this.emit({ t: 'toast', text });
+    const sid = from.state.meta.sessionId;
+    if (from.state.info.agent) return say('FORK works only in chats with Claude.');
+    if (!sid) return say('Nothing to copy yet: send a message first.');
+    if (from.state.meta.busy) return say('Claude is still working. Wait until it is done, or press STOP.');
+    const why = from.holdFiles();
+    if (why) return say(why);
+    const cwd = from.state.info.cwd;
+    let child: string;
+    let changed: string[] = [];
+    let images: TabInit['images'];
+    // In front, so a narrow tab still shows it.
+    const mark = /^FORK(?: \d+)?: /;
+    const base = from.state.meta.title.replace(mark, '').slice(0, 48);
+    const n = [...this.tabs.values()].filter((t) => mark.test(t.state.meta.title) && t.state.meta.title.replace(mark, '') === base).length;
+    const title = `FORK${n ? ` ${n + 1}` : ''}: ${base}`;
+    try {
+      let msgs = await getSessionMessages(sid, { dir: cwd });
+      if (!msgs.length) msgs = await getSessionMessages(sid);
+      const cut = msg ? msgs.findIndex((m) => m.uuid === msg) : msgs.length;
+      if (cut < 0) return say('Cannot fork from that message: it is from before the chat was compacted, or it was never sent. Pick a newer one.');
+      if (cut === 0) return say('That is the first message of the chat, so there is nothing to copy. Press + for a new chat.');
+      if (msg) changed = await from.changedSince(msg);
+      child = (await forkSession(sid, { ...(msg ? { upToMessageId: msgs[cut - 1].uuid } : {}), title })).sessionId;
+      // The copy's messages have new ids; pictures made in the chat hang on them.
+      const copied = await getSessionMessages(child);
+      const ids = new Map(copied.length === cut ? copied.map((m, i) => [msgs[i].uuid as string, m.uuid as string]) : []);
+      images = from.images.flatMap((e) => (e.after === null ? [e] : ids.has(e.after) ? [{ ...e, after: ids.get(e.after)! }] : []));
+    } catch (e) {
+      return say(`Could not copy the chat: ${e instanceof Error ? e.message : e}`);
+    }
+    const rewind = !!msg && back && changed.length > 0;
+    try {
+      await this.forks.add(sid, child, rewind ? changed : [], rewind ? () => from.rewindTo(msg) : undefined);
+    } catch (e) {
+      say(`The chat was copied, but there was a problem with its files: ${e instanceof Error ? e.message : e}`);
+    }
+    const p = from.project;
+    const lead = p && this.members(p.id).find((t) => t.project?.main);
+    const tab = this.make({ cwd, title, sessionId: child, model: from.model, effort: from.effort, mode: from.mode, auto: from.autoModel, images, ...(p ? { project: joinRef(p.id, p.name, lead, { main: false, own: true }) } : {}) });
+    await tab.loadHistory().catch((e) => say(`Could not read the copy: ${e instanceof Error ? e.message : e}`));
+    if (changed.length && !rewind) tab.tellNext(`[Note from the Phosphor-OS app: this chat is a copy that starts at an earlier point. These files were changed after that point and may differ from what you know; read them again before you use them:\n${changed.slice(0, 40).join('\n')}]`);
+    const order = [...this.tabs.keys()].filter((k) => k !== tab.id);
+    order.splice(order.indexOf(from.id) + 1, 0, tab.id);
+    this.showForks();
+    this.emit({ t: 'tab', tab: tab.state, req });
+    this.reorder(order);
+    void tab.prefillInfo();
+  }
+
+  // Another open chat of this one's family that works on their files now. Helpers still running count too, unless
+  // this chat holds the files already.
+  private forkAtWork(tab: Tab): Tab | undefined {
+    const sid = tab.state.meta.sessionId;
+    const family = this.forks.family(sid);
+    const away = this.forks.differs(sid).length > 0;
+    return [...this.tabs.values()].find(
+      (t) => t !== tab && this.forks.family(t.state.meta.sessionId) === family && (t.state.meta.busy || (away && t.state.agents.some((a) => a.status === 'running'))),
+    );
+  }
+
+  // Tell the pages which chats are copies, and whose files are on disk.
+  private showForks(): void {
+    for (const t of this.tabs.values()) {
+      const sid = t.state.meta.sessionId;
+      const family = this.forks.family(sid);
+      if (!family && !t.state.meta.fork) continue;
+      try {
+        t.setFork(family ? { family, other: this.forks.differs(sid).length } : undefined);
+      } catch (e) {
+        console.warn('FORK: could not compare the files:', e);
+      }
+    }
   }
 
   // The tab menu: a chat goes into a project (as the user's own chat, like + CHAT) or out of it (project null). Not

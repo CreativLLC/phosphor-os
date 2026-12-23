@@ -129,7 +129,12 @@ export type TabMeta = {
   resume?: Resume | null; // the plan's usage limit stopped this chat's work; it continues by itself at `at`
   project?: ProjectRef; // the project this chat belongs to, if any
   suggestion?: string; // Claude Code's guess at the owner's next message (prompt suggestions); Tab in the empty box puts it in
+  fork?: ForkInfo; // this chat is a copy (FORK), or was copied
 };
+
+// FORK (server/forks.ts): the copies of one chat share `family`; each has its own version of the files. other: how
+// many files on disk are not this chat's now (another copy worked last). They come back when this chat goes on.
+export type ForkInfo = { family: string; other: number };
 
 // A project (owner's ask 2026-10-25): a named group of tabs with one shared memory file (data/projects/<id>/PROJECT.md).
 // Its main chat (the lead) starts thread chats and steers them with tools (server/tab.ts); each thread is a full
@@ -194,7 +199,9 @@ export type ServerEvent =
   | Patch
   | { t: 'toast'; text: string }
   // Answer to an 'undo' request. files: what changes (dry run) or changed.
-  | { t: 'undo_result'; tab: string; id: string; dryRun: boolean; ok: boolean; error?: string; files: string[]; insertions: number; deletions: number };
+  | { t: 'undo_result'; tab: string; id: string; dryRun: boolean; ok: boolean; error?: string; files: string[]; insertions: number; deletions: number }
+  // Answer to 'side_ask' (its id). It is not part of the chat.
+  | { t: 'side_answer'; tab: string; id: string; text?: string; error?: string };
 
 // bypassPermissions: no permission prompts at all. Hooks (e.g. the prod-write block) still run.
 export const MODES = ['default', 'acceptEdits', 'plan', 'auto', 'bypassPermissions'] as const;
@@ -224,6 +231,12 @@ export type ClientEvent =
   | { t: 'reopen_closed'; req?: string } // Ctrl+Shift+T: the tab closed last comes back, in its old place
   // Put files back to how they were before user message `id` (its item id). dryRun first to preview.
   | { t: 'undo'; tab: string; id: string; dryRun: boolean }
+  // FORK: a copy of the chat in a new tab. id: only what came before that user message (none: all of it). back: the
+  // files Claude changed since go back for the copy. fork_files: put this chat's own version of the files on disk now.
+  | { t: 'fork'; tab: string; id?: string; back?: boolean; req?: string }
+  | { t: 'fork_files'; tab: string }
+  // SIDE QUESTION: Claude answers from what this chat knows, without tools, while its work goes on.
+  | { t: 'side_ask'; tab: string; id: string; question: string; history: SideAnswer[] }
   // AUTO-CONTINUE: now = send the continue message now; otherwise cancel it.
   | { t: 'resume'; tab: string; now: boolean }
   // ALERTS: which tab this page shows and whether you are looking at it (visible and focused). Sent on change,
@@ -232,6 +245,9 @@ export type ClientEvent =
   // CANVAS: open or close it, pick or drop an item of its list, or show a file (a file link's canvas button).
   | { t: 'canvas'; tab: string; action: 'open' | 'close' | 'pick' | 'remove'; item?: string }
   | { t: 'canvas_show'; tab: string; path: string };
+
+// One side question and its answer; the ones before go along with a follow-up.
+export type SideAnswer = { question: string; response: string };
 
 // POST /api/upload?name=<file name> (raw bytes) -> Attachment. GET /api/upload/<id> -> the image (images only).
 

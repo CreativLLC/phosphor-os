@@ -22,7 +22,7 @@ import { mountAttach } from './attach.ts';
 import { startBoot } from './boot.ts';
 import { mountCleanup } from './cleanup.ts';
 import { startCrt } from './crt.ts';
-import { insertIntoChat, mountChat } from './chat.ts';
+import { insertIntoChat, mountChat, putDraft } from './chat.ts';
 import { startDemo } from './demo.ts';
 import { mountFocus, showRight } from './focus.ts';
 import { funCommands, startFun } from './fun.ts';
@@ -56,6 +56,8 @@ import { store } from './store.ts';
 import { mountTabs, openNewTab } from './tabs.ts';
 import { mountBigChat } from './context.ts';
 import { mountUndo } from './undo.ts';
+import { mountFork } from './fork.ts';
+import { mountSide } from './sidequestion.ts';
 import { mountVoice } from './voice.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -74,6 +76,8 @@ mountUpdate($<HTMLButtonElement>('btn-update'));
 mountChat($('log'), $('composer'));
 mountSlash($('composer'));
 mountUndo($<HTMLDialogElement>('undo-dialog'));
+mountFork($<HTMLDialogElement>('fork-dialog'), $('composer'), putDraft); // a copy of a chat, with its own files (fork.ts)
+mountSide($('composer')); // SIDE QUESTION: ASK and /btw (sidequestion.ts)
 mountAttach($('composer'), $('center'));
 mountBigChat($('composer'), () => void openNewTab($<HTMLDialogElement>('newtab')));
 mountVoice($<HTMLButtonElement>('dictate'), $<HTMLTextAreaElement>('input'));

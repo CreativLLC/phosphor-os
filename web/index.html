@@ -102,6 +102,7 @@
         <div id="composer">
           <div id="tray" hidden></div>
           <textarea id="input" rows="1" placeholder="Message Claude…" enterkeyhint="enter"></textarea>
+          <button id="ask" type="button" title="Side question: a quick answer while Claude keeps working. It stays out of the chat. Same as /btw" hidden>ASK</button>
           <div class="composer-tools">
             <button id="attach" type="button" title="Attach files. You can also paste a screenshot or drop files on the chat.">ATTACH</button>
             <input id="file" type="file" multiple hidden />
@@ -137,6 +138,7 @@
     <div id="station" class="drawer" hidden></div>
     <dialog id="newtab"></dialog>
     <dialog id="undo-dialog"></dialog>
+    <dialog id="fork-dialog"></dialog>
     <div id="toasts"></div>
     <script type="module" src="./src/main.ts"></script>
   </body>
