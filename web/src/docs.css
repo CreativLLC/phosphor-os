@@ -1355,11 +1355,17 @@ body.has-shell #btn-docs {
 }
 
 /* CANVAS: the document view docked in the canvas beside the chat (docs.ts dockDocs). No file list, no CLOSE. */
+/* position, z-index, padding: undo the phone rule above (full screen), or the document covers the canvas's own CHAT and
+   CLOSE buttons and there is no way back to the chat (2026-12-23). */
 .docs.dc-docked {
   grid-row: auto;
   grid-column: auto;
   flex: 1;
   height: 100%;
+  min-height: 0;
+  position: static;
+  z-index: auto;
+  padding: 0;
 }
 
 .docs.dc-docked .dc-body {

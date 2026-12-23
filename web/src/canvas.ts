@@ -152,6 +152,7 @@ export function mountCanvas(appEl: HTMLElement, toggle: HTMLButtonElement): void
     e.preventDefault();
   });
   matchMedia(NARROW).addEventListener('change', () => render());
+  addEventListener('popstate', onBack);
   render();
 }
 
@@ -165,6 +166,37 @@ function current(): CanvasItem | undefined {
 function render(): void {
   draw();
   syncToggle();
+  syncBack();
+}
+
+// Phones: the canvas covers the chat, so the Back button goes back to the chat, like DOCS and LAB (docs.ts).
+let covering = false;
+let pendingBack = 0;
+const isBackState = () => (history.state as { phosphorCanvas?: boolean } | null)?.phosphorCanvas === true;
+
+function syncBack(): void {
+  const covers = narrow() && document.body.classList.contains('canvas-on') && !document.body.classList.contains('canvas-peek');
+  if (covers === covering) return;
+  covering = covers;
+  try {
+    if (covers && !isBackState()) history.pushState({ phosphorCanvas: true }, '');
+    else if (!covers && isBackState()) {
+      pendingBack++;
+      history.back();
+    }
+  } catch {
+    /* fine without the back button */
+  }
+}
+
+function onBack(): void {
+  if (pendingBack > 0) {
+    pendingBack--;
+    return;
+  }
+  if (!covering || isBackState()) return;
+  covering = false; // the entry is gone already
+  setPeek(true);
 }
 
 function draw(): void {
@@ -233,6 +265,7 @@ function setFull(on: boolean): void {
 function setPeek(on: boolean): void {
   document.body.classList.toggle('canvas-peek', on);
   syncToggle();
+  syncBack();
 }
 
 function openOut(): void {
