@@ -92,6 +92,13 @@ const yes: [string, object][] = [
 ];
 for (const [n, i] of yes) ok(`private chat may: ${n} ${JSON.stringify(i).slice(0, 50)}`, !deny(n, i), deny(n, i));
 
+// ---------------------------------------------------------------- health
+const sick = [{ id: 'stopped', title: 'a', text: 'b' }];
+const h1 = b.newProblems(sick, {}, 1000);
+const h2 = b.newProblems(sick, h1.told, 3600_000);
+const h3 = b.newProblems(sick, h2.told, 4 * 24 * 3600_000);
+ok('a problem is told once, then again after three days, and a solved one is forgotten', h1.tell.length === 1 && h2.tell.length === 0 && h3.tell.length === 1 && Object.keys(b.newProblems([], h3.told).told).length === 0);
+
 rmSync(root, { recursive: true, force: true });
 console.log(bad ? `${bad} FAILED` : 'ALL PASS');
 process.exitCode = bad ? 1 : 0;

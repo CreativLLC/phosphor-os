@@ -87,9 +87,14 @@ export function verdict(call, folder, env = process.env, marksFile = '') {
     const cmds = text.split(/[\n;|&]+/);
     for (let up = dirname(dir); ; up = dirname(up)) {
       const at = up === sep ? '/' : esc(up);
-      const named = new RegExp(`(^|[\\s"'=(])${at}/?(?=$|[\\s"')])`);
+      const end = `${up === sep ? '' : '/?'}(?=$|[\\s"')])`;
+      const named = new RegExp(`(^|[\\s"'=(])${at}${end}`);
+      const walked = (c) => {
+        const cmd = c.search(TREE); // the command comes first, then the folder: words in a text do not count
+        return cmd >= 0 && named.test(c.slice(cmd));
+      };
       if (up !== sep && new RegExp(`${at}/[^\\s/"';|&)]*[*?[]`).test(text)) return NARROW(up);
-      if (cmds.some((c) => named.test(c) && (TREE.test(c) || (/^\s*(cd|pushd)\s/.test(c) && (walks || stars))))) return NARROW(up);
+      if (cmds.some((c) => walked(c) || (named.test(c) && /^\s*(cd|pushd)\s/.test(c) && (walks || stars)))) return NARROW(up);
       if (up === sep) break;
     }
     if (sealed.length && (walks || /\*/.test(text)) && /\.claude(\/projects(\/[^/\s"']*)?)?\/?([^\s"'/]*\*\S*)?(?=$|[\s"';|&)])/.test(text)) return NARROW(chats);

@@ -29,9 +29,9 @@ const BUZZ = { needs: [300, 120, 300, 120, 300], done: [180, 90, 180], test: [18
 const SAME_MS = 10000; // page and push alerts for one event land within a few seconds; real repeats are 20 s apart
 
 function showAlert(d) {
-  const kind = d.k === 'needs' || d.k === 'done' || d.k === 'comments' ? d.k : 'test';
+  const kind = d.k === 'needs' || d.k === 'done' || d.k === 'comments' || d.k === 'notes' ? d.k : 'test';
   const tab = typeof d.tab === 'string' ? d.tab.slice(0, 64) : '';
-  const tag = kind === 'comments' ? 'phosphor-comments' : tab ? 'phosphor-' + tab : 'phosphor-test';
+  const tag = kind === 'comments' || kind === 'notes' ? 'phosphor-' + kind : tab ? 'phosphor-' + tab : 'phosphor-test';
   const title = typeof d.title === 'string' && d.title ? d.title.slice(0, 60) : 'PHOSPHOR-OS';
   const body = typeof d.body === 'string' ? d.body.slice(0, 80) : '';
   return self.registration

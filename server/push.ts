@@ -343,10 +343,10 @@ export function watchForPush(ev: ServerEvent): void {
 }
 
 // Not about a chat (COMMENTS: new YouTube comments, server/comments.ts): a push to every device that wants it (prefs
-// `comments`, on unless turned off), outside quiet hours, plus a desktop note on this PC (the desktop app has no push).
-export function alertOwner(title: string, body: string): void {
-  const payload: PushPayload = { k: 'comments', tab: '', title: title.slice(0, 60), body: body.slice(0, 80), at: Date.now() };
-  const to = loadSubs().filter((s) => s.prefs.comments !== false && !inQuiet(s.prefs.quiet));
+// `comments`, on unless turned off; k 'notes', the second brain's own health: always), outside quiet hours, plus a desktop note on this PC (the desktop app has no push).
+export function alertOwner(title: string, body: string, k: 'comments' | 'notes' = 'comments'): void {
+  const payload: PushPayload = { k, tab: '', title: title.slice(0, 60), body: body.slice(0, k === 'notes' ? 200 : 80), at: Date.now() };
+  const to = loadSubs().filter((s) => (k === 'notes' || s.prefs.comments !== false) && !inQuiet(s.prefs.quiet));
   void Promise.allSettled(to.map((s) => deliver(s, payload)));
   const uid = process.getuid?.();
   const env = { ...process.env };

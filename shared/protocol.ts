@@ -435,7 +435,8 @@ export type PushDevice = { id: string; label: string; service: string; prefs: Pu
 export type PushStatusResponse = { publicKey: string; devices: PushDevice[] };
 // What the service worker gets, encrypted end to end (RFC 8291): no chat text, no file paths.
 // k 'comments': new YouTube comments (tab ''); the body is the newest one, cut short (public text anyway).
-export type PushPayload = { k: 'done' | 'needs' | 'test' | 'comments'; tab: string; title: string; body: string; at: number };
+// k 'notes': something about the second brain itself (server/brain.ts): counts and project names, never a note's text.
+export type PushPayload = { k: 'done' | 'needs' | 'test' | 'comments' | 'notes'; tab: string; title: string; body: string; at: number };
 // Boot screen checks (server/bootcheck.ts). GET /api/bootcheck -> BootCheckResponse, cached about 30 s.
 // Only checks that apply are listed (no Nextcloud line when the workspace is not in a Nextcloud folder;
 // no MCP line unless a chat's Claude process is already running). detail is short, plain text.

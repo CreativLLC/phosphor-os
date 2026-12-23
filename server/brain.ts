@@ -30,7 +30,7 @@ type Run = (args: string[], stdin: string, localUrl?: string) => Promise<string>
 const runTool: Run = (args, stdin, localUrl) =>
   new Promise((done, fail) => {
     const env = { ...process.env, ...(localUrl ? { [LOCAL_FLAG]: '1', ANTHROPIC_BASE_URL: localUrl } : {}) };
-    const child = execFile('python3', ['-I', tool, ...args], { env, timeout: 4000, maxBuffer: 4 * 1024 * 1024 }, (e, out, err) => (e ? fail(new Error(err.trim() || e.message)) : done(out)));
+    const child = execFile('python3', ['-I', tool, ...args], { env, timeout: args[0] === 'health' ? 60_000 : 4000, maxBuffer: 4 * 1024 * 1024 }, (e, out, err) => (e ? fail(new Error(err.trim() || e.message)) : done(out)));
     child.stdin?.on('error', () => {});
     child.stdin?.end(stdin);
   });
@@ -162,4 +162,37 @@ export function privateDeny(name: string, input: Record<string, unknown>, cwd: s
     if (shared.some((s) => p === s || p.startsWith(s + sep))) return `${why}it may not write to shared notes, memory or project files: cloud models read those. Private things from this chat are saved to the private notes by themselves.`;
   }
   return '';
+}
+
+// ---------------------------------------------------------------- health
+
+// Once an hour: is the note saver running, does search still find the right pages (`brain.py health`)? A new problem
+// goes to the phone and the desktop once; one that stays comes back after three days.
+type Problem = { id: string; title: string; text: string };
+const AGAIN_MS = 3 * 24 * 3600_000;
+export function newProblems(found: Problem[], told: Record<string, number>, now = Date.now()): { tell: Problem[]; told: Record<string, number> } {
+  const tell = found.filter((p) => !told[p.id] || now - told[p.id] > AGAIN_MS);
+  return { tell, told: Object.fromEntries(found.map((p) => [p.id, tell.includes(p) ? now : told[p.id]])) };
+}
+
+export function startBrainHealth(alert: (title: string, body: string) => void, file = join(DATA_DIR, 'brain-health.json'), run: Run = runTool): void {
+  if (!brainDir) return;
+  const look = async () => {
+    try {
+      const found = JSON.parse(await run(['health', '--json'], '')) as Problem[];
+      let told: Record<string, number> = {};
+      try {
+        told = JSON.parse(readFileSync(file, 'utf8')) as Record<string, number>;
+      } catch {
+        /* nothing told yet */
+      }
+      const next = newProblems(found, told);
+      for (const p of next.tell) alert(p.title, p.text);
+      writeFileSync(file, JSON.stringify(next.told));
+    } catch (e) {
+      console.warn('SECOND BRAIN: no health check:', e instanceof Error ? e.message.split('\n')[0] : e);
+    }
+  };
+  setTimeout(() => void look(), 60_000).unref();
+  setInterval(() => void look(), 3600_000).unref();
 }

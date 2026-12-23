@@ -483,6 +483,7 @@ The owner's notes for every model, so they need not explain what is written ther
 - **Tools:** `search_notes`, `read_note` in Claude and local chats. The search itself is not in this repo: `tools/search/brain.py` in the notes folder (word search; meaning search was tried and was too slow without a GPU, and agents ask again with other words).
 - **Private:** the hook `scripts/private-notes-hook.mjs` keeps cloud models out; a local chat that opens a private note is marked in `data/local-chats.json` and stays local, without web and outside tools (`privateDeny`). CLEAN UP of text for a local chat never goes to Haiku (503 while the local model is not loaded).
 - **Hints never name private pages**, also in a local chat: it can still be moved to a cloud model until it opens a private note. The tool guidance tells the local model to look there itself.
+- **Health:** once an hour the server asks `brain.py health`: note saver stopped, behind, failing, writing the same day again, too costly, search score down, or the list of old private notes is ready. A new problem goes to the phone and the desktop once (`startBrainHealth`, alert kind `notes`).
 - **Tests:** `tests/brain.ts`, `tests/private-notes-hook.ts`. Checked end to end on 2026-12-23 in a throwaway copy with a made-up private note: Haiku answered from a hint, could not read the private folder and said so; Qwen4 found the private note, and the chat went private.
 
 ## OPERATOR scene, built 2026-10-26

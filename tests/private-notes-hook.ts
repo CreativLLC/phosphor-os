@@ -70,6 +70,7 @@ const free: [string, string, object, string?][] = [
   ['rg with no path in the project', 'Bash', { command: 'rg x' }],
   ['two spaces are no root folder', 'Bash', { command: 'find .  -name "a b"  | head' }],
   ['a slash in the text of another command', 'Bash', { command: 'cp a b; sed "s/x/y /" f && echo "/ "' }],
+  ['a code comment with the word find', 'Bash', { command: "cat > x.ts <<'E'\n// does search still find the pages\nE" }],
   ['plain ls above it', 'Bash', { command: `ls ${up}` }],
   ['a neighbour with a longer name', 'Bash', { command: `cat ${dir}-old/x.md` }],
   ['one saved chat by name', 'Read', { file_path: join(homedir(), '.claude/projects/x/other.jsonl') }],
