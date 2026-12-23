@@ -46,8 +46,37 @@ let full = false;
 
 const narrow = () => matchMedia(NARROW).matches;
 
-export function mountCanvas(appEl: HTMLElement): void {
+// The CANVAS button in the top bar (and Ctrl+;): open and close this chat's canvas. Shown once the chat has a canvas.
+let toggleBtn: HTMLButtonElement;
+
+export function toggleCanvas(): void {
+  const tab = store.active;
+  const c = store.current()?.canvas;
+  if (!tab || !c?.current) return toast('This chat has no canvas yet. Ask for something to look at, or use the canvas button on a file link.');
+  if (c.open && document.body.classList.contains('canvas-peek')) return setPeek(false); // phone: behind the chat
+  document.body.classList.remove('canvas-peek');
+  send({ t: 'canvas', tab, action: c.open ? 'close' : 'open' });
+}
+
+export const canvasCommands = [{ id: 'canvas', label: 'CANVAS', hint: "Open or close this chat's canvas (Ctrl+;)", keywords: ['canvas', 'preview', 'show', 'pane'], run: toggleCanvas }];
+
+function syncToggle(): void {
+  const c = store.current()?.canvas;
+  const on = !!c?.open && !document.body.classList.contains('canvas-peek');
+  toggleBtn.hidden = !c?.current;
+  toggleBtn.setAttribute('aria-pressed', String(on));
+  toggleBtn.title = `${on ? 'Close' : 'Open'} this chat's canvas (Ctrl+;)`;
+}
+
+export function mountCanvas(appEl: HTMLElement, toggle: HTMLButtonElement): void {
   app = appEl;
+  toggleBtn = toggle;
+  toggleBtn.onclick = toggleCanvas;
+  document.addEventListener('keydown', (e) => {
+    if (e.code !== 'Semicolon' || !e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.isComposing || document.querySelector('dialog[open]')) return;
+    e.preventDefault();
+    toggleCanvas();
+  });
   pane = el('section', 'cv');
   pane.id = 'canvas';
   pane.setAttribute('aria-label', 'Canvas');
@@ -71,7 +100,7 @@ export function mountCanvas(appEl: HTMLElement): void {
     const tab = store.active;
     if (tab) send({ t: 'canvas', tab, action: 'close' });
   }, 'cv-btn cv-close');
-  closeBtn.title = 'Close the canvas. It comes back with the next thing shown, or from the list.';
+  closeBtn.title = 'Close the canvas. The CANVAS button in the top bar opens it again.';
   const tools = el('div', 'cv-tools');
   tools.append(reloadBtn, fullBtn, openBtn, chatBtn, closeBtn);
   const head = el('div', 'cv-head');
@@ -134,6 +163,11 @@ function current(): CanvasItem | undefined {
 }
 
 function render(): void {
+  draw();
+  syncToggle();
+}
+
+function draw(): void {
   const tab = store.current();
   const item = current();
   document.body.classList.toggle('canvas-on', !!item);
@@ -198,6 +232,7 @@ function setFull(on: boolean): void {
 
 function setPeek(on: boolean): void {
   document.body.classList.toggle('canvas-peek', on);
+  syncToggle();
 }
 
 function openOut(): void {

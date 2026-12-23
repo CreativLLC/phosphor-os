@@ -7,6 +7,39 @@
   display: none;
 }
 
+/* The top bar's button: opens and closes this chat's canvas. Lit while it is open. */
+#btn-canvas {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+#btn-canvas[hidden] {
+  display: none;
+}
+
+#btn-canvas svg {
+  width: 16px;
+  height: 16px;
+}
+
+#btn-canvas[aria-pressed='true'] {
+  background: var(--ph);
+  color: var(--bg);
+  text-shadow: none;
+}
+
+@media (max-width: 820px), (pointer: coarse) and (max-width: 1150px) {
+  #btn-canvas span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 /* ---------- wide screens: rail | chat | line | canvas | rail ---------- */
 
 @media not ((max-width: 820px) or ((pointer: coarse) and (max-width: 1150px))) {
