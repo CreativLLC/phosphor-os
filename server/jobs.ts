@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -24,6 +24,7 @@ const LATE_MS = 12 * 3600_000; // a run missed while the PC was off still runs w
 const QUIET_START_MS = 2 * 60_000;
 const TICK_MS = 30_000;
 const FAILS_TO_PAUSE = 3;
+const USD_MIN = 0.05; // a run with less than this cannot do much
 
 export type JobsOptions = {
   dir: string;
@@ -78,38 +79,50 @@ export function createJobs(o: JobsOptions) {
   const file = join(o.dir, 'jobs.json');
   const born = now();
   let store: Store = { jobs: [], spent: { day: day(born), usd: 0 } };
-  const queue: string[] = [];
-  type Running = { id: string; at: number; abort: AbortController; why?: 'user' | 'time'; done: Promise<void> };
+  let queue: { id: string; asked: boolean }[] = []; // asked: RUN NOW, not the schedule
+  const queued = (id: string) => queue.some((q) => q.id === id);
+  // usd: the most this run can cost. Fixed at its start: the job may be changed or deleted while it runs.
+  type Running = { id: string; at: number; usd: number; abort: AbortController; why?: 'user' | 'time'; done: Promise<void> };
   let current: Running | undefined;
 
-  const save = () => {
-    mkdirSync(o.dir, { recursive: true });
-    writeFileSync(`${file}.tmp`, JSON.stringify(store, null, 1), { mode: 0o600 });
-    renameSync(`${file}.tmp`, file);
+  // A full disk must not take the server down. Nothing new starts until saving works again (tick tries).
+  let unsaved = false;
+  const save = (): boolean => {
+    try {
+      mkdirSync(o.dir, { recursive: true });
+      writeFileSync(`${file}.tmp`, JSON.stringify(store, null, 1), { mode: 0o600 });
+      renameSync(`${file}.tmp`, file);
+      unsaved = false;
+    } catch (e) {
+      console.warn('JOBS: the job list could not be saved:', e instanceof Error ? e.message : e);
+      if (!unsaved) o.alert('JOBS: cannot save', 'The job list could not be saved (is the disk full?). No job runs until it can.');
+      unsaved = true;
+    }
+    return !unsaved;
   };
 
   function load(): void {
-    let raw: string;
+    if (!existsSync(file)) return; // first run
     try {
-      raw = readFileSync(file, 'utf8');
-    } catch {
-      return; // first run
-    }
-    try {
-      const s = JSON.parse(raw) as Partial<Store>;
+      const s = JSON.parse(readFileSync(file, 'utf8')) as Partial<Store>;
       if (!Array.isArray(s.jobs)) throw new Error('no jobs list');
       store = { jobs: s.jobs.filter((j) => j?.id && j.schedule && j.folders && Array.isArray(j.runs)), spent: s.spent ?? store.spent, toldCeiling: s.toldCeiling };
     } catch (e) {
       // Kept aside, not written over: the owner's jobs may still be in it.
-      renameSync(file, `${file}.broken-${born}`);
+      try {
+        renameSync(file, `${file}.broken-${born}`);
+      } catch {
+        unsaved = true; // the folder cannot be written either: nothing runs until it can
+      }
       console.warn(`JOBS: ${file} could not be read, kept as jobs.json.broken-${born}:`, e instanceof Error ? e.message : e);
       o.alert('JOBS: the job list broke', 'It was kept aside and a new, empty list was started. See data/jobs.');
       return;
     }
     for (const j of store.jobs) {
       if (!j.running) continue;
-      const at = j.running.at;
+      const { at, usd = 0 } = j.running;
       delete j.running;
+      spend(usd); // what it cost is not known
       add(j, { at, ms: 0, state: 'stopped', text: '', error: 'The server stopped during this run.' });
       o.alert(`JOB: ${j.title}`, 'The server stopped during this run.');
     }
@@ -120,6 +133,7 @@ export function createJobs(o: JobsOptions) {
   const find = (id?: string) => store.jobs.find((j) => j.id === id);
   const add = (j: Job, r: Run) => (j.runs = [r, ...j.runs].slice(0, KEEP_RUNS));
   const spentToday = () => (store.spent.day === day(now()) ? store.spent.usd : 0);
+  const spend = (usd: number) => (store.spent = { day: day(now()), usd: spentToday() + usd });
   const free = (j: Job) => o.locals.some((m) => m.value === j.model);
   const following = (j: Job, from: number) => (j.paused ? null : (nextRun(j.schedule, new Date(from), j.nextAt ?? undefined)?.getTime() ?? null));
 
@@ -127,9 +141,9 @@ export function createJobs(o: JobsOptions) {
 
   function tick(): void {
     const t = now();
-    if (o.off || t - born < QUIET_START_MS) return;
+    if (o.off || t - born < QUIET_START_MS || (unsaved && !save())) return;
     for (const j of store.jobs) {
-      if (j.paused || j.nextAt === null || j.nextAt > t || current?.id === j.id || queue.includes(j.id)) continue;
+      if (j.paused || j.nextAt === null || j.nextAt > t || current?.id === j.id || queued(j.id)) continue;
       // Missed by more than 12 h, and no later time of its schedule fell inside those hours either.
       const recent = nextRun(j.schedule, new Date(t - LATE_MS), j.nextAt);
       if (j.nextAt <= t - LATE_MS && !(recent && recent.getTime() <= t)) {
@@ -137,18 +151,21 @@ export function createJobs(o: JobsOptions) {
         j.nextAt = following(j, t);
         save();
         o.alert(`JOB: ${j.title}`, 'Missed: the PC was off.');
-      } else queue.push(j.id);
+      } else queue.push({ id: j.id, asked: false });
     }
     pump();
   }
 
   function pump(): void {
-    while (!current && queue.length) {
-      const j = find(queue.shift());
+    while (!current && !unsaved && queue.length) {
+      const { id, asked } = queue.shift()!;
+      const j = find(id);
       if (!j) continue;
       const t = now();
       const due = j.nextAt !== null && j.nextAt <= t;
-      if (!free(j) && spentToday() >= o.capUsd) {
+      if (!asked && !due) continue; // planned on to a later time while it waited
+      const usd = free(j) ? 0 : Math.min(j.maxUsd, o.capUsd - spentToday());
+      if (!free(j) && usd < USD_MIN) {
         const why = `Not run: jobs reached today's limit of $${o.capUsd}.`;
         add(j, { at: t, ms: 0, state: 'skipped', text: '', error: why });
         if (due) j.nextAt = following(j, t);
@@ -160,12 +177,15 @@ export function createJobs(o: JobsOptions) {
       }
       // Planned on before it starts, so a run that takes the server down does not come back at once.
       if (due) j.nextAt = following(j, t);
-      j.running = { at: t };
-      save();
+      j.running = { at: t, usd };
+      if (!save()) {
+        delete j.running;
+        return;
+      }
       const abort = new AbortController();
-      const me = { id: j.id, at: t, abort, done: Promise.resolve() } as Running;
+      const me = { id: j.id, at: t, usd, abort, done: Promise.resolve() } as Running;
       current = me;
-      me.done = execute(j, me).finally(() => {
+      me.done = execute(j, me).catch((e) => console.warn('JOBS: a run ended badly:', e)).finally(() => {
         current = undefined;
         pump();
       });
@@ -186,7 +206,7 @@ export function createJobs(o: JobsOptions) {
       const files = join(o.dir, j.id, 'files');
       mkdirSync(files, { recursive: true });
       const dir = realpathSync(files);
-      out = await o.run({ job: structuredClone(j), dir, ...runPrompts(j, dir, me.at), signal: me.abort.signal, onSession: (id) => (sessionId = id) });
+      out = await o.run({ job: { ...structuredClone(j), ...(me.usd ? { maxUsd: me.usd } : {}) }, dir, ...runPrompts(j, dir, me.at), signal: me.abort.signal, onSession: (id) => (sessionId = id) });
     } catch (e) {
       out = { ok: false, text: '', error: e instanceof Error ? e.message : String(e) };
     } finally {
@@ -199,9 +219,8 @@ export function createJobs(o: JobsOptions) {
     const j = find(id);
     // Cost not told (stopped or broke off): the job's whole limit counts against the day, so the ceiling holds.
     const unknown = out.unknownCost || (me.why && !!sessionId && out.costUsd === undefined);
-    const cost = out.costUsd ?? (unknown && j && !free(j) ? j.maxUsd : 0);
-    store.spent = { day: day(now()), usd: spentToday() + cost };
-    if (!j) return save(); // deleted while it ran
+    spend(out.costUsd ?? (unknown ? me.usd : 0));
+    if (!j) return void save(); // deleted while it ran
     delete j.running;
     const text = cut(out.text, out.secrets);
     const run: Run = { at: me.at, ms: now() - me.at, state: 'ok', text, ...(out.costUsd !== undefined ? { costUsd: out.costUsd } : {}), ...(sessionId ? { sessionId } : {}) };
@@ -229,23 +248,25 @@ export function createJobs(o: JobsOptions) {
   function command(id: string, what: 'run' | 'stop' | 'pause' | 'resume' | 'delete'): string {
     const j = find(id);
     if (!j) return 'There is no such job.';
-    const unqueue = () => {
-      const i = queue.indexOf(id);
-      if (i >= 0) queue.splice(i, 1);
-    };
     const halt = () => {
-      unqueue();
+      // Stopped while it waited for its turn: this time of the schedule is done with, or the next tick brings it back.
+      if (queued(id) && j.nextAt !== null && j.nextAt <= now()) {
+        j.nextAt = following(j, now());
+        save();
+      }
+      queue = queue.filter((q) => q.id !== id);
       if (current?.id !== id) return;
       current.why ??= 'user';
       current.abort.abort();
     };
     if (what === 'run') {
       if (o.off) return o.off;
-      if (current?.id !== id && !queue.includes(id)) queue.push(id);
+      if (unsaved && !save()) return 'The job list cannot be saved (is the disk full?), so nothing runs.';
+      if (current?.id !== id && !queued(id)) queue.push({ id, asked: true });
       pump();
     } else if (what === 'stop') halt();
     else if (what === 'pause') {
-      unqueue();
+      queue = queue.filter((q) => q.id !== id);
       Object.assign(j, { paused: true, nextAt: null });
       save();
     } else if (what === 'resume') {
@@ -317,7 +338,7 @@ export function createJobs(o: JobsOptions) {
     const maxMinutes = i.maxMinutes ?? old?.maxMinutes ?? 20;
     if (!(maxMinutes >= 1 && maxMinutes <= 120)) return 'maxMinutes is 1 to 120.';
     const maxUsd = i.maxUsd ?? old?.maxUsd ?? 1;
-    if (!(maxUsd >= 0.05 && maxUsd <= 10)) return 'maxUsd is 0.05 to 10.';
+    if (!(maxUsd >= USD_MIN && maxUsd <= 10)) return 'maxUsd is 0.05 to 10.';
     const read = i.read ? folders(i.read, false) : (old?.folders.read ?? []);
     if (typeof read === 'string') return read;
     const write = i.write ? folders(i.write, true) : (old?.folders.write ?? []);
@@ -379,7 +400,7 @@ export function createJobs(o: JobsOptions) {
     off: o.off,
     jobs: store.jobs.map(card),
     running: current ? { id: current.id, at: current.at } : null,
-    queued: [...queue],
+    queued: queue.map((q) => q.id),
     spentUsd: spentToday(),
     capUsd: o.capUsd,
   });

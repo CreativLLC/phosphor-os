@@ -1872,7 +1872,7 @@ function toolBody(name: string, input: Record<string, unknown>): string | undefi
   if ((name === 'Bash' || name === 'PowerShell') && typeof input.command === 'string') return cap(input.command);
   if (name === 'Edit') return cap(`${input.file_path}\n${lines(input.old_string, '- ')}\n${lines(input.new_string, '+ ')}`);
   if (name === 'Write') return cap(`${input.file_path}\n${lines(input.content, '+ ')}`);
-  if (name === JOBS_TOOL) return cap(JSON.stringify(input, null, 2)); // the whole plan is what the owner OKs
+  if (name === JOBS_TOOL) return JSON.stringify(input, null, 2).slice(0, 40000); // the whole plan is what the owner OKs
   if (name === 'ExitPlanMode' && typeof input.plan === 'string') return input.plan.length > 40000 ? input.plan.slice(0, 40000) + '\n…' : input.plan;
   return undefined;
 }

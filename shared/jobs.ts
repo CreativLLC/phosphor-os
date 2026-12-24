@@ -32,7 +32,7 @@ export type Job = {
   by?: string; // session id of the chat that planned it
   nextAt: number | null;
   fails: number; // failed runs in a row
-  running?: { at: number }; // saved, so a run the server stopped in the middle of is seen at the next start
+  running?: { at: number; usd?: number }; // usd: the most it can cost, 0 on a local model; saved, so a run the server stopped in the middle of is seen at the next start
   runs: Run[]; // newest first
 };
 

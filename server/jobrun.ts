@@ -67,7 +67,7 @@ async function modelEnv(job: Job): Promise<{ model: string; env: Record<string, 
       ANTHROPIC_DEFAULT_HAIKU_MODEL: name,
       CLAUDE_CODE_AUTO_COMPACT_WINDOW: String(localModel.contexts[name] ?? localModel.context),
     };
-    return { model: name, env, secrets: [], free: true };
+    return { model: name, env, secrets: [localModel.key], free: true };
   }
   if (!['haiku', 'sonnet', 'opus'].includes(job.model)) throw new Error(`The model ${job.model} is not set up any more.`);
   const key = process.env.ANTHROPIC_API_KEY;

@@ -2,7 +2,7 @@
 // refuses, the store. A fake runner: no model is called. Temp folders only.
 // Run: npx tsx tests/jobs.ts
 
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -240,6 +240,73 @@ try {
   go(24 * 60);
   await ticked(hub);
   eq('a new day', hub.job(a)!.runs[0].state, 'ok');
+  alerts.splice(0);
+
+  // money: never past the ceiling, and unknown costs count whatever happened to the job meanwhile
+  const given: number[] = [];
+  answer = async (i) => (given.push(i.job.maxUsd), { ok: true, text: 'fine', costUsd: i.job.maxUsd }) as RunOut;
+  hub = make(undefined, 1);
+  const big = addJob(hub, { title: 'Big', maxUsd: 0.7 });
+  for (let i = 0; i < 3; i++) {
+    hub.command(big, 'run');
+    await hub.idle();
+  }
+  eq('a run gets what is left of the day', [given.map((x) => x.toFixed(2)), hub.view().spentUsd.toFixed(2), hub.job(big)!.runs[0].state], [['0.70', '0.30'], '1.00', 'skipped']);
+  answer = (i) => new Promise((r) => i.signal.addEventListener('abort', () => r({ ok: false, text: '' })));
+  hub = make();
+  const gone = addJob(hub, { maxUsd: 2 });
+  hub.command(gone, 'run');
+  hub.command(gone, 'delete');
+  await hub.idle();
+  eq('deleted while it ran: still counted', hub.view().spentUsd, 2);
+  const cheaper = addJob(hub, { maxUsd: 2 });
+  hub.command(cheaper, 'run');
+  hub.act({ action: 'change', id: cheaper, model: 'qwen' });
+  hub.command(cheaper, 'stop');
+  await hub.idle();
+  eq('made free while it ran: still counted', hub.view().spentUsd, 4);
+  const cutDir = join(temp, 'cut');
+  hub = make(cutDir);
+  hub.command(addJob(hub, { maxUsd: 1.5 }), 'run');
+  eq('the server stopped during a run: counted', make(cutDir).view().spentUsd, 1.5);
+  hub.command(hub.view().jobs[0].id, 'stop');
+  await hub.idle();
+
+  // waiting jobs: STOP and a new time hold
+  const ran: string[] = [];
+  let letGo = () => {};
+  answer = (i) => (ran.push(i.job.title), new Promise((r) => (letGo = () => r({ ok: true, text: 'fine', costUsd: 0 }))));
+  clock = at('2027-02-10 07:00').getTime();
+  hub = make();
+  addJob(hub, { title: 'First' });
+  const second = addJob(hub, { title: 'Second' });
+  const third = addJob(hub, { title: 'Third' });
+  go(61);
+  hub.tick();
+  hub.command(second, 'stop');
+  hub.act({ action: 'change', id: third, at: '10:00' });
+  hub.tick();
+  letGo();
+  await hub.idle();
+  eq('stopped while waiting, and moved while waiting: neither runs', [ran, show(new Date(hub.job(second)!.nextAt!)), show(new Date(hub.job(third)!.nextAt!))], [['First'], '2027-02-11 08:00', '2027-02-10 10:00']);
+
+  // a disk that cannot be written
+  answer = async () => ({ ok: true, text: 'fine', costUsd: 0 });
+  const full = join(temp, 'full');
+  hub = make(full);
+  const w = addJob(hub);
+  hub.command(w, 'run');
+  await hub.idle();
+  alerts.splice(0);
+  chmodSync(full, 0o500);
+  hub.command(w, 'run');
+  await hub.idle();
+  go(24 * 60);
+  await ticked(hub);
+  eq('cannot save: nothing runs, told once', [hub.job(w)!.runs.length, hub.job(w)!.running, alerts.filter((x) => x.includes('cannot save')).length], [1, undefined, 1]);
+  chmodSync(full, 0o700);
+  await ticked(hub);
+  eq('and goes on when it can', hub.job(w)!.runs.length, 2);
   alerts.splice(0);
 
   // three failures pause
