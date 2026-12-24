@@ -56,6 +56,7 @@ export function mountMcp(drawerEl: HTMLElement, openBtn: HTMLElement): void {
 
 export function openMcp(): void {
   document.getElementById('history')!.hidden = true;
+  document.getElementById('jobs')!.hidden = true;
   drawer.hidden = false;
   drawer.focus();
   polls = 0;

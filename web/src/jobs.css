@@ -1,0 +1,206 @@
+/* JOBS (jobs.ts): the scheduled jobs. A drawer like HISTORY. Theme tokens only. */
+
+.drawer.jb {
+  width: min(720px, 100vw);
+}
+
+#jobs:focus {
+  outline: none;
+}
+
+.jb-sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2ch;
+  margin: 8px 0 0;
+  color: var(--ph-dim);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.jb-warn {
+  margin: 0;
+  color: var(--ph-bright);
+}
+
+.jb-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+  padding-bottom: 12px;
+}
+
+.jb-empty {
+  margin: 0;
+  color: var(--ph-dim);
+}
+
+.jb-card {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-raise);
+}
+
+.jb-card.jb-is-bad {
+  border-color: var(--ph-bright);
+  box-shadow: inset 4px 0 0 var(--ph-bright);
+}
+
+.jb-card.jb-is-run {
+  border-color: var(--accent);
+}
+
+/* The head of a card and of a run open them: full-width buttons that look like text. */
+.drawer.jb .jb-head,
+.drawer.jb .jb-past-head {
+  display: flex;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ph);
+  font: inherit;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.drawer.jb .jb-head {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.drawer.jb .jb-head:focus-visible,
+.drawer.jb .jb-past-head:focus-visible {
+  outline: 1px solid var(--ph-bright);
+}
+
+.jb-top {
+  display: flex;
+  align-items: baseline;
+  gap: 1ch;
+  min-width: 0;
+}
+
+.jb-lamp {
+  flex: 0 0 auto;
+  min-width: 8ch;
+  padding: 0 4px;
+  border: 1px solid var(--ph-dim);
+  color: var(--ph-dim);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+.jb-ok {
+  border-color: var(--ph);
+  color: var(--ph);
+}
+
+.jb-bad {
+  border-color: var(--ph-bright);
+  background: var(--ph-bright);
+  color: var(--bg);
+  text-shadow: none;
+}
+
+.jb-lamp.jb-run {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.jb-title {
+  flex: 1;
+  min-width: 0;
+  color: var(--ph-bright);
+  font-size: var(--fs-lg);
+  overflow-wrap: anywhere;
+}
+
+.jb-arrow {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--ph-dim);
+}
+
+.jb-meta {
+  margin: 0;
+  color: var(--ph-dim);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.jb-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.jb-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.jb-tools button,
+.jb-past > button:not(.jb-past-head) {
+  min-height: var(--tap);
+}
+
+.jb-tools .jb-sure {
+  border-color: var(--ph-bright);
+  color: var(--ph-bright);
+}
+
+.jb-detail {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.jb-detail h3 {
+  margin: 10px 0 2px;
+  color: var(--ph-dim);
+  font-size: var(--fs-sm);
+  letter-spacing: 3px;
+}
+
+.jb-prompt {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.jb-past {
+  border-bottom: 1px solid var(--line);
+}
+
+.drawer.jb .jb-past-head {
+  align-items: center;
+  gap: 2ch;
+}
+
+.jb-past-when {
+  min-width: 0;
+}
+
+.jb-text {
+  margin: 6px 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.jb-past > button:not(.jb-past-head) {
+  margin: 0 0 8px;
+}

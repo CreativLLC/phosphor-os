@@ -84,6 +84,7 @@ export function initAlerts(): void {
     const d = e.data as { t?: unknown; tab?: unknown } | null;
     if (d?.t === 'phosphor-open-tab' && typeof d.tab === 'string') openTab(d.tab);
     if (d?.t === 'phosphor-open-comments') window.dispatchEvent(new Event('phosphor-open-comments')); // comments.ts
+    if (d?.t === 'phosphor-open-jobs') window.dispatchEvent(new Event('phosphor-open-jobs')); // jobs.ts
   });
   watchPresence();
   watchTabs();
