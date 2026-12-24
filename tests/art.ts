@@ -1,4 +1,4 @@
-// "Own art": the server's picture folder (server/art.ts) and the hourly choice (web/src/themeart.ts). Temp folder only.
+// "Own art": the server's picture folder (server/art.ts) and the picture's turn (5 minutes) (web/src/themeart.ts). Temp folder only.
 //   npx tsx tests/art.ts
 
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
@@ -7,7 +7,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { artFile, listArt, serveArt } from '../server/art.ts';
-import { pickArt } from '../web/src/themeart.ts';
+import { pickArt, TURN } from '../web/src/themeart.ts';
 
 let pass = 0;
 let fail = 0;
@@ -68,9 +68,9 @@ server.close();
 rmSync(tmp, { recursive: true, force: true });
 
 const built = [{ id: 'one' }, { id: 'two' }];
-const h = 3_600_000;
-ok('auto: built-ins by the hour', pickArt('auto', [], built, 0) === 'built:one' && pickArt(undefined, [], built, h) === 'built:two' && pickArt('auto', [], built, 2 * h + 5) === 'built:one');
-ok('auto: same all hour', pickArt('auto', [], built, h) === pickArt('auto', [], built, 2 * h - 1));
+const h = TURN;
+ok('auto: built-ins take turns', pickArt('auto', [], built, 0) === 'built:one' && pickArt(undefined, [], built, h) === 'built:two' && pickArt('auto', [], built, 2 * h + 5) === 'built:one');
+ok('auto: same for the whole turn', pickArt('auto', [], built, h) === pickArt('auto', [], built, 2 * h - 1));
 ok('auto: own before built-in', pickArt('auto', ['x.png'], built, h) === 'own:x.png');
 ok('saved choice kept', pickArt('built:two', ['x.png'], built, 0) === 'built:two');
 ok('gone choice counts as auto', pickArt('own:gone.png', ['x.png'], built, 0) === 'own:x.png');

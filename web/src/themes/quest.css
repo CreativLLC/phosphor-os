@@ -1,7 +1,9 @@
 /* 16-BIT theme: the menus of an early 1990s console role-playing game. Blue windows in clear stripes with a silver
    frame, thick pixel type with a hard black shadow, a hand that points at the choice, pixel art behind (themeart.ts).
    What makes it look right, so keep it: ONE frame per window and no boxes inside it (lists and commands are plain text);
-   stripes, not a smooth fade; black shadow right and below, never a glow.
+   a dark bar with the name on top of each side window; tabs stand on a shelf and the open one breaks through its edge;
+   nothing bare on the picture: loose lines sit on a dark plate; every size is a multiple of --u (one drawing pixel);
+   room left and right of every word; stripes, not a smooth fade; black shadow right and below, never a glow.
    Color has a job: teal = labels and headings; white = text; yellow = the choice, the main action, what waits for you;
    grey window = you; grey text = done or off; green = healthy; coral = errors, STOP and DENY.
    Same selector habits as lcars.css. No CRT effects. Movement goes in steps, like the consoles did.
@@ -20,9 +22,18 @@
   --qs-red: #ff9484;
   --qs-grey: #a6abd0;
   --qs-ink: #05061c;
-  --qs-shadow: 2px 0 0 #000, 0 2px 0 #000, 2px 2px 0 #000;
-  --qs-shadow-1: 1px 0 0 #000, 0 1px 0 #000, 1px 1px 0 #000;
+  /* THE PIXEL: one pixel of the drawings, always a whole number of screen dots (--dpr comes from themes.ts), so frames,
+     letters and shadows stay even on a 125% screen too. Letter sizes: steps of 8 dots, where the stems are whole. */
+  --u: round(nearest, 1.5px, calc(1px / var(--dpr, 1)));
+  --t1: round(nearest, 16px, calc(8px / var(--dpr, 1)));
+  --t2: round(nearest, 19px, calc(8px / var(--dpr, 1)));
+  --t3: round(nearest, 24px, calc(8px / var(--dpr, 1)));
+  --t4: round(nearest, 32px, calc(8px / var(--dpr, 1)));
+  --th: calc(var(--u) * 8); /* headings: the 8-pixel capitals */
+  --qs-shadow: var(--u) 0 0 #000, 0 var(--u) 0 #000, var(--u) var(--u) 0 #000;
+  --qs-shadow-1: var(--qs-shadow);
   --qs-blue: linear-gradient(180deg, #6a6ed2 0 5.882%, #6165c9 0 11.76%, #595cc1 0 17.65%, #5053b8 0 23.53%, #484ab0 0 29.41%, #3f41a7 0 35.29%, #37399d 0 41.18%, #303293 0 47.06%, #282a89 0 52.94%, #21237f 0 58.82%, #1a1c75 0 64.71%, #14166b 0 70.59%, #111362 0 76.47%, #0e1059 0 82.35%, #0c0d50 0 88.24%, #090a47 0 94.12%, #06073e 0 100%);
+  --qs-blue-2: linear-gradient(180deg, #4245a8 0 8.33%, #3d409f 0 16.67%, #383b97 0 25.0%, #33368e 0 33.33%, #2e3186 0 41.67%, #292c7d 0 50.0%, #242775 0 58.33%, #1f226c 0 66.67%, #1b1e64 0 75.0%, #17195c 0 83.33%, #131554 0 91.67%, #0f114c 0 100.0%);
   --qs-grey-win: linear-gradient(180deg, #6a6c78 0 9.091%, #5c5e6a 0 18.18%, #4e505c 0 27.27%, #41434f 0 36.36%, #363743 0 45.45%, #2c2e39 0 54.55%, #22242f 0 63.64%, #1a1b26 0 72.73%, #15151f 0 81.82%, #0f1019 0 90.91%, #0a0a12 0 100%);
   --qs-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Cpath fill='%2305061c' d='M3 0h8v1h-8z'/%3E%3Cpath fill='%2305061c' d='M1 1h2v1h-2z'/%3E%3Cpath fill='%23f6f8ff' d='M3 1h8v1h-8z'/%3E%3Cpath fill='%2305061c' d='M11 1h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 2h10v1h-10z'/%3E%3Cpath fill='%2305061c' d='M12 2h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 3h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 3h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 3h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 3h9v1h-9z'/%3E%3Cpath fill='%23c8cce0' d='M12 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 4h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 4h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 4h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 4h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 4h7v1h-7z'/%3E%3Cpath fill='%2382889e' d='M11 4h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 5h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 5h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 5h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 5h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 5h2v1h-2z'/%3E%3Cpath fill='%233c4260' d='M8 5h3v1h-3z'/%3E%3Cpath fill='%2382889e' d='M11 5h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 6h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 6h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 6h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 6h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 6h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M9 6h2v1h-2z'/%3E%3Cpath fill='%2382889e' d='M11 6h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 7h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 7h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 7h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 7h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 7h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M9 7h2v1h-2z'/%3E%3Cpath fill='%2382889e' d='M11 7h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 7h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 7h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 8h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 8h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 8h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 8h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 8h2v1h-2z'/%3E%3Cpath fill='%233c4260' d='M8 8h3v1h-3z'/%3E%3Cpath fill='%2382889e' d='M11 8h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 8h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 8h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 9h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 9h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 9h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 9h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 9h7v1h-7z'/%3E%3Cpath fill='%2382889e' d='M11 9h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 9h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 9h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 10h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 10h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 10h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 10h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 10h6v1h-6z'/%3E%3Cpath fill='%2382889e' d='M10 10h2v1h-2z'/%3E%3Cpath fill='%23c8cce0' d='M12 10h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 10h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M1 11h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 11h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 11h8v1h-8z'/%3E%3Cpath fill='%23c8cce0' d='M11 11h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M12 11h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M1 12h2v1h-2z'/%3E%3Cpath fill='%23c8cce0' d='M3 12h8v1h-8z'/%3E%3Cpath fill='%2305061c' d='M11 12h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M3 13h8v1h-8z'/%3E%3C/svg%3E");
   --qs-frame-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Cpath fill='%2305061c' d='M3 0h8v1h-8z'/%3E%3Cpath fill='%2305061c' d='M1 1h2v1h-2z'/%3E%3Cpath fill='%23fff6c8' d='M3 1h8v1h-8z'/%3E%3Cpath fill='%2305061c' d='M11 1h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 2h10v1h-10z'/%3E%3Cpath fill='%2305061c' d='M12 2h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 3h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 3h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 3h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 3h9v1h-9z'/%3E%3Cpath fill='%23ffd85a' d='M12 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 4h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 4h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 4h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 4h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 4h7v1h-7z'/%3E%3Cpath fill='%23d08a1c' d='M11 4h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M12 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 5h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 5h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 5h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 5h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 5h2v1h-2z'/%3E%3Cpath fill='%236a3c08' d='M8 5h3v1h-3z'/%3E%3Cpath fill='%23d08a1c' d='M11 5h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M12 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 6h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 6h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 6h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 6h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 6h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M9 6h2v1h-2z'/%3E%3Cpath fill='%23d08a1c' d='M11 6h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M12 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 7h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 7h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 7h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 7h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 7h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M9 7h2v1h-2z'/%3E%3Cpath fill='%23d08a1c' d='M11 7h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M12 7h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 7h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 8h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 8h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 8h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 8h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 8h2v1h-2z'/%3E%3Cpath fill='%236a3c08' d='M8 8h3v1h-3z'/%3E%3Cpath fill='%23d08a1c' d='M11 8h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M12 8h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 8h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 9h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 9h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 9h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 9h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 9h7v1h-7z'/%3E%3Cpath fill='%23d08a1c' d='M11 9h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M12 9h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 9h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 10h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 10h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 10h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 10h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 10h6v1h-6z'/%3E%3Cpath fill='%23d08a1c' d='M10 10h2v1h-2z'/%3E%3Cpath fill='%23ffd85a' d='M12 10h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 10h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M1 11h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 11h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 11h8v1h-8z'/%3E%3Cpath fill='%23ffd85a' d='M11 11h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M12 11h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M1 12h2v1h-2z'/%3E%3Cpath fill='%23ffd85a' d='M3 12h8v1h-8z'/%3E%3Cpath fill='%2305061c' d='M11 12h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M3 13h8v1h-8z'/%3E%3C/svg%3E");
@@ -47,9 +58,9 @@
   --font: 'ChiKareGo', 'Pixel Operator', 'DotGothic16', monospace;
   --head: 'Pixel Operator 8', 'Pixel Operator', 'DotGothic16', monospace;
   --mono: 'Pixel Operator Mono', 'DotGothic16', ui-monospace, Consolas, monospace;
-  --fs: 24px; /* the font's letters are small: fonts/chikarego */
-  --fs-sm: 20px;
-  --fs-lg: 24px;
+  --fs: var(--t3); /* the font's letters are small: fonts/chikarego */
+  --fs-sm: var(--t2);
+  --fs-lg: var(--t3);
 
   --glow: var(--qs-shadow-1);
   --glow-strong: var(--qs-shadow);
@@ -59,14 +70,21 @@
 }
 
 :root[data-theme='quest'][data-size='s'] {
-  --fs: 20px;
-  --fs-sm: 16px;
+  --fs: var(--t2);
+  --fs-sm: var(--t1);
 }
 
 :root[data-theme='quest'][data-size='l'] {
-  --fs: 32px;
-  --fs-sm: 24px;
-  --fs-lg: 32px;
+  --fs: var(--t4);
+  --fs-sm: var(--t3);
+  --fs-lg: var(--t4);
+}
+
+/* An ordinary screen (100%): the step below 20px is too small to read. */
+@media (max-resolution: 1.1dppx) {
+  :root[data-theme='quest'] {
+    --t2: 20px;
+  }
 }
 
 /* The pixel crew in bright console colors. */
@@ -132,14 +150,15 @@ html[data-theme='quest'] body *::after {
 }
 
 :where(html[data-theme='quest']) body button {
-  border: 6px solid transparent;
-  border-image: var(--qs-edge) 3 / 6px;
+  border: calc(var(--u) * 3) solid transparent;
+  border-image: var(--qs-edge) 3 / calc(var(--u) * 3);
   border-radius: 0;
   background: #3336a0 padding-box;
+  background-clip: padding-box !important; /* never a colour behind the cut corners */
   color: #fff;
   text-shadow: var(--qs-shadow-1);
   font-weight: 400;
-  padding: 0 8px;
+  padding: 0 calc(var(--u) * 6);
 }
 
 @media (hover: hover) {
@@ -179,8 +198,8 @@ html[data-theme='quest'] body *::after {
 :where(html[data-theme='quest']) body input,
 :where(html[data-theme='quest']) body textarea,
 :where(html[data-theme='quest']) body select {
-  border: 6px solid transparent;
-  border-image: var(--qs-edge) 3 / 6px;
+  border: calc(var(--u) * 3) solid transparent;
+  border-image: var(--qs-edge) 3 / calc(var(--u) * 3);
   border-radius: 0;
   background: #0a0b48 padding-box;
   box-shadow: none;
@@ -205,7 +224,7 @@ html[data-theme='quest'] body *::after {
     linear-gradient(45deg, transparent 50%, #fff 50%) calc(100% - 13px) 52% / 6px 6px no-repeat,
     linear-gradient(135deg, #fff 50%, transparent 50%) calc(100% - 7px) 52% / 6px 6px no-repeat,
     #3336a0 padding-box;
-  padding: 0 26px 0 8px;
+  padding: 0 calc(var(--u) * 17) 0 calc(var(--u) * 6);
 }
 
 :where(html[data-theme='quest']) body select option {
@@ -231,6 +250,7 @@ html[data-theme='quest'] {
 
   body {
     background: #0a0b28 var(--art, url(./art/ruins.png)) center / cover no-repeat fixed;
+    transition: background-image 1.5s;
     text-shadow: var(--qs-shadow-1);
   }
   &:not([data-art='smooth']) body {
@@ -239,86 +259,99 @@ html[data-theme='quest'] {
 
   /* ---------------------------------------------------------------- frame */
 
-  #top,
-  #left,
-  #right,
   #composer,
   .top-tools {
-    border: 10px solid transparent;
-    border-image: var(--qs-frame) 5 / 10px;
+    border: calc(var(--u) * 5) solid transparent;
+    border-image: var(--qs-frame) 5 / calc(var(--u) * 5);
     background: var(--qs-blue) padding-box;
     box-shadow: none;
   }
-  #top {
-    background: #3c3ea4 padding-box;
-  }
   .brand {
+    align-self: center;
+    margin-bottom: calc(var(--u) * 5);
     color: #fff;
-    filter: drop-shadow(2px 2px 0 #000);
+    filter: drop-shadow(var(--u) var(--u) 0 #000);
   }
   /* Narrow columns: smaller letters. */
   #left,
   #right,
   #top {
-    --fs: 20px;
-    --fs-sm: 20px;
-    font-size: 20px;
+    --fs: var(--t2);
+    --fs-sm: var(--t2);
+    font-size: var(--t2);
     line-height: 1.15;
-  }
-  #left,
-  #right {
-    margin: 0;
   }
   #center {
     background: none;
   }
 
-  /* Chat tabs: menu entries; the hand points at the open one. */
-  .tab,
-  .tab-group,
-  #top .tab-group-label {
+  /* The top bar: a dark shelf with a silver edge. A tab stands on the edge; the open one is bright and breaks through it. */
+  #top {
+    align-items: flex-end;
+    gap: calc(var(--u) * 6);
+    padding: calc(var(--u) * 4) calc(var(--u) * 6) 0;
     border: 0;
-    border-image: none;
-    background: none;
+    background:
+      linear-gradient(to top, #05061c calc(var(--u) * 1), #82889e 0 calc(var(--u) * 2), #c8cce0 0 calc(var(--u) * 3), #f6f8ff 0 calc(var(--u) * 4), #05061c 0 calc(var(--u) * 5), transparent 0),
+      #0a0b3c;
+  }
+  #top > #btn-update,
+  #top > #btn-menu {
+    margin-bottom: calc(var(--u) * 7);
+  }
+  #tabs {
+    align-items: flex-end;
+    gap: calc(var(--u) * 2);
+  }
+  .tab,
+  #top .tab-group-label.folded,
+  .panel-switch button {
+    height: calc(var(--t2) + var(--u) * 15);
+    border: calc(var(--u) * 5) solid transparent;
+    border-bottom: 0;
+    border-image: var(--qs-frame) 5 / calc(var(--u) * 5) calc(var(--u) * 5) 0;
+    border-radius: 0;
+    background: #1a1c66 padding-box;
     box-shadow: none;
+    color: #b9bee6;
+  }
+  .tab,
+  .panel-switch button {
+    margin-bottom: calc(var(--u) * 4);
+  }
+  .tab.on,
+  .panel-switch button.on {
+    height: calc(var(--t2) + var(--u) * 21);
+    margin-bottom: 0;
+    background: linear-gradient(180deg, #7a7ee0 0 calc(var(--u) * 4), #6a6ed2 0 calc(var(--u) * 10), #5a5ec4 0) padding-box;
     color: #fff;
   }
-  #top .tab-group-label {
-    color: var(--qs-teal);
+  @media (hover: hover) {
+    .tab:not(.on):hover,
+    .panel-switch button:not(.on):hover {
+      background: #2c2f8c padding-box;
+      color: #fff;
+    }
   }
-  .tab .tab-label,
-  .tab .tab-close,
-  .tab .tab-add {
+  .tab :is(.tab-label, .tab-close, .tab-add) {
+    align-self: stretch;
+    min-height: 0;
     border: 0;
     border-image: none;
     background: none;
     color: inherit;
   }
   .tab .tab-label {
-    padding: 0 2px 0 30px;
+    padding: 0 calc(var(--u) * 2) 0 calc(var(--u) * 5);
   }
   .tab .tab-close {
-    padding: 0 8px 0 2px;
+    padding: 0 calc(var(--u) * 4) 0 calc(var(--u) * 2);
     color: var(--qs-grey);
   }
   .tab .tab-close:hover {
     color: var(--qs-red);
   }
-  @media (hover: hover) {
-    .tab:not(.on):hover {
-      background: none;
-      color: var(--qs-yellow);
-    }
-  }
-  .tab.on {
-    color: var(--qs-yellow);
-  }
-  .tab.on .tab-label {
-    background: var(--qs-hand) 0 50% / 27px auto no-repeat;
-    animation: qs-point 0.9s steps(2, jump-none) infinite;
-  }
   .tab.attention {
-    background: none;
     box-shadow: none;
     animation: none;
   }
@@ -327,7 +360,32 @@ html[data-theme='quest'] {
     background: none;
     color: var(--qs-yellow);
   }
+  .tab.attention:not(.on) {
+    color: var(--qs-yellow);
+  }
+  /* A project: its name in teal, then its tabs. */
+  .tab-group,
+  .tab-group.folded {
+    align-items: flex-end;
+    gap: calc(var(--u) * 2);
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+  }
+  #top .tab-group-label:not(.folded) {
+    align-self: center;
+    border: 0;
+    border-image: none;
+    background: none;
+    color: var(--qs-teal);
+  }
+  #top .tab-group-label.folded {
+    margin-bottom: calc(var(--u) * 4);
+    color: var(--qs-teal);
+  }
   #top .tab-add {
+    align-self: center;
     border: 0;
     border-image: none;
     background: none;
@@ -342,47 +400,121 @@ html[data-theme='quest'] {
     border: 0;
     border-image: none;
     background: none;
-    padding-left: 34px;
+    padding-left: calc(var(--u) * 22);
   }
   @media (hover: hover) {
     .top-tools > button:hover {
-      background: var(--qs-hand) 2px 50% / 27px auto no-repeat;
+      background: var(--qs-hand) 2px 50% / calc(var(--u) * 18) auto no-repeat;
     }
   }
 
-  /* ---------------------------------------------------------------- side panels: status screens */
+  /* ---------------------------------------------------------------- side panels: a stack of windows
+     Each part is a window of its own: a dark bar with its name, then the blue part. The picture shows between them. */
 
-  :is(.crew-h, .ms-h) {
-    align-items: baseline;
+  #left,
+  #right {
+    margin: 0;
+    padding: calc(var(--u) * 3);
+    border: 0;
+    background: none;
+  }
+  .crew,
+  #right .ms {
+    padding: 0;
+  }
+  #right .ms {
+    display: block;
+  }
+  #right .panel {
+    padding: 0;
+  }
+  #left > .crew > *,
+  #right .ms-sec,
+  #right .panel:not(:has(.ms-sec)) {
+    margin: 0 0 calc(var(--u) * 3);
+    padding: calc(var(--u) * 4) calc(var(--u) * 5);
+    border: calc(var(--u) * 5) solid transparent;
+    border-image: var(--qs-frame) 5 / calc(var(--u) * 5);
+    background: var(--qs-blue-2) padding-box;
+    color: #fff;
+  }
+  /* The name bar, the same in every window. */
+  :is(#left, #right) :is(.crew-h, .ms-h) {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 4);
+    margin: calc(var(--u) * -4) calc(var(--u) * -5) calc(var(--u) * 4);
+    padding: calc(var(--u) * 3) calc(var(--u) * 5) calc(var(--u) * 2);
+    border-bottom: var(--u) solid #05061c;
+    background: #0e1050;
     color: var(--qs-teal);
     font-family: var(--head);
     font-weight: 400;
-    font-size: 16px;
+    font-size: var(--th);
+    line-height: var(--t2);
     text-shadow: var(--qs-shadow);
+  }
+  /* OPERATOR and CREW: the name stands beside its window in the page, so the two halves of the frame meet here. */
+  #left > .crew > .crew-h {
+    margin: 0;
+    border: calc(var(--u) * 5) solid transparent;
+    border-bottom: 0;
+    border-image: var(--qs-frame) 5 / calc(var(--u) * 5) calc(var(--u) * 5) 0;
+    background: #0e1050 padding-box;
+  }
+  #left > .crew > .crew-h ~ :is(.op, .crew-list, .crew-empty) {
+    border-top: 0;
+    border-image: var(--qs-frame) 5 / 0 calc(var(--u) * 5) calc(var(--u) * 5);
+  }
+  /* TASK and what it is about: one window. */
+  #right .ms-sec:has(> .ms-title):has(+ .ms-sec:not([hidden]) > .ms-sum) {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+    border-image: var(--qs-frame) 5 / calc(var(--u) * 5) calc(var(--u) * 5) 0;
+    background: #4245a8 padding-box;
+  }
+  #right .ms-sec:not([hidden]):has(> .ms-title) + .ms-sec:has(> .ms-sum) {
+    padding-top: calc(var(--u) * 2);
+    border-top: 0;
+    border-image: var(--qs-frame) 5 / 0 calc(var(--u) * 5) calc(var(--u) * 5);
+    > .ms-h {
+      display: none;
+    }
   }
   :is(.crew-h, .ms-h)::after {
     content: '';
     flex: 1 1 0;
+    min-width: 0;
     height: 0;
     border: 0;
     background: none;
   }
   :is(.crew-h-extra, .ms-h-extra) {
     order: 2;
+    min-width: 0;
+    overflow: hidden;
     color: #fff;
     font-family: var(--font);
-    font-size: var(--fs-sm);
+    font-size: var(--t2);
+    text-overflow: ellipsis;
     text-shadow: var(--qs-shadow-1);
   }
   .crew-h .today-new {
     order: 3;
+    min-height: 0;
+    margin-block: calc(var(--u) * -4);
+    padding: 0;
     border: 0;
     border-image: none;
     background: none;
     color: var(--qs-yellow);
     font-family: var(--font);
-    font-size: var(--fs-sm);
+    font-size: var(--t2);
     text-shadow: var(--qs-shadow-1);
+    text-decoration: none;
+  }
+  .crew-h-link > span:first-child {
     text-decoration: none;
   }
   :is(.op, .agent, .thread, .today-ev, .today-rem, .ideas-row) {
@@ -392,9 +524,8 @@ html[data-theme='quest'] {
     box-shadow: none;
     outline: 0;
   }
-  .op,
   .agent {
-    padding: 2px 0 4px;
+    padding: 0;
   }
   .op-name {
     color: #fff;
@@ -414,7 +545,7 @@ html[data-theme='quest'] {
     color: var(--qs-red);
   }
   .scene {
-    border: 2px solid #000;
+    border: var(--u) solid #000;
   }
   .agent-name {
     color: #fff;
@@ -424,6 +555,17 @@ html[data-theme='quest'] {
   }
   .today-ev.now :is(.today-time, .today-title) {
     color: var(--qs-yellow);
+  }
+  :is(.today-ev, .today-rem) {
+    padding: calc(var(--u) * 1) 0;
+    margin: 0;
+  }
+  .ideas-row {
+    padding: calc(var(--u) * 3) 0;
+    margin: 0;
+  }
+  .ideas-row + .ideas-row {
+    border-top: var(--u) solid rgb(5 6 28 / 0.55);
   }
   .ideas-mark,
   .ideas-drop {
@@ -436,26 +578,21 @@ html[data-theme='quest'] {
   /* ---------------------------------------------------------------- mission: the quest log */
 
   .panel-switch {
+    align-items: flex-end;
+    gap: calc(var(--u) * 2);
+    margin-bottom: calc(var(--u) * 3);
     border: 0;
-    gap: 0;
+    background: linear-gradient(to top, #05061c calc(var(--u) * 1), #82889e 0 calc(var(--u) * 2), #c8cce0 0 calc(var(--u) * 3), #f6f8ff 0 calc(var(--u) * 4), #05061c 0 calc(var(--u) * 5), transparent 0);
   }
   .panel-switch button {
     flex: 1;
-    border: 0;
-    border-image: none;
-    background: none;
-    color: var(--qs-grey);
-  }
-  .panel-switch button.on {
-    color: #fff;
-    background: var(--qs-hand) 0 50% / 27px auto no-repeat;
-    padding-left: 30px;
-    text-shadow: var(--qs-shadow-1);
+    min-height: 0;
+    padding: 0 calc(var(--u) * 2);
   }
   .ms-title {
     color: #fff;
     font-family: var(--font);
-    font-size: 24px;
+    font-size: var(--t2);
   }
   .ms-step.done,
   .ms-step.done .mk {
@@ -469,7 +606,7 @@ html[data-theme='quest'] {
   .ms-step.cur .mk {
     color: transparent;
     text-shadow: none;
-    background: var(--qs-hand) 0 50% / 27px auto no-repeat;
+    background: var(--qs-hand) 0 50% / calc(var(--u) * 18) auto no-repeat;
   }
   .ms-row::after {
     border-color: transparent;
@@ -499,6 +636,11 @@ html[data-theme='quest'] {
   }
   .seg-bar .seg.cur {
     background: linear-gradient(180deg, #ffffff 0 25%, #c8cce0 25% 60%, #82889e 60%);
+  }
+  @media (max-width: 760px) {
+    .pg-bar {
+      height: 12px;
+    }
   }
   #progress {
     border: 0;
@@ -535,24 +677,31 @@ html[data-theme='quest'] {
     z-index: 1;
     display: flex;
     align-items: baseline;
-    gap: 12px;
+    gap: calc(var(--u) * 6);
     width: fit-content;
     max-width: 100%;
-    margin: 0 0 -10px;
-    padding: 0 8px;
-    border: 10px solid transparent;
-    border-image: var(--qs-frame) 5 / 10px;
-    background: #5a5ec4 padding-box;
+    margin: 0 0 calc(var(--u) * -5);
+    padding: 0 calc(var(--u) * 5);
+    border: calc(var(--u) * 5) solid transparent;
+    border-image: var(--qs-frame) 5 / calc(var(--u) * 5);
+    background: #0e1050 padding-box;
     color: var(--qs-teal);
     font-family: var(--head);
-    font-size: 16px;
-    line-height: 18px;
+    font-size: var(--th);
+    line-height: calc(var(--u) * 11);
     font-weight: 400;
     text-shadow: var(--qs-shadow);
   }
   .item.user .who {
-    background: #585a68 padding-box;
+    background: #22242f padding-box;
     color: #fff;
+  }
+  /* When it was said: small and quiet beside the name. */
+  .who .when {
+    margin: 0;
+    color: #b9bee6;
+    font-family: var(--font);
+    font-size: var(--t1);
   }
   .item.claude .who::after {
     content: none;
@@ -569,7 +718,7 @@ html[data-theme='quest'] {
   .item.user .undo-btn {
     border-color: transparent;
     font-family: var(--font);
-    font-size: 16px;
+    font-size: var(--t1);
     color: #fff;
   }
   .jump-latest {
@@ -579,35 +728,88 @@ html[data-theme='quest'] {
     text-shadow: var(--qs-shadow-1);
   }
   .item:is(.user, .claude) .body {
-    border: 10px solid transparent;
-    border-image: var(--qs-frame) 5 / 10px;
+    border: calc(var(--u) * 5) solid transparent;
+    border-image: var(--qs-frame) 5 / calc(var(--u) * 5);
     background: var(--qs-blue) padding-box;
-    padding: 10px 14px 8px;
+    padding: calc(var(--u) * 7) calc(var(--u) * 9) calc(var(--u) * 6);
     color: #fff;
     text-shadow: var(--qs-shadow);
   }
   .item.user .body {
     background: var(--qs-grey-win) padding-box;
   }
-  .tool-group,
-  .item.tool {
+  /* Lines between the windows (steps, thoughts, notes, readings): one dark plate, never bare letters on the picture. */
+  :is(.tool-group, .item.tool, .item.thinking, .item.note, .item > .route) {
+    border: 0;
+    background: none;
+    color: #dfe4ff;
+    opacity: 1;
     text-shadow: var(--qs-shadow-1);
   }
-  .tg-sum {
+  :is(.tg-sum, .item.tool > .line, .item.thinking > .line, .item.note .body, .item > .route) {
     width: fit-content;
-    padding: 3px 12px;
-    background: rgb(5 6 28 / 0.82);
-    color: #dfe4ff;
+    max-width: 100%;
+    padding: calc(var(--u) * 2) calc(var(--u) * 7);
+    background: rgb(5 6 28 / 0.86);
   }
-  .item.note .body {
-    padding: 2px 12px;
-    background: rgb(5 6 28 / 0.75);
+  .item > .route {
+    margin-top: calc(var(--u) * 3);
+  }
+  :is(.sys-error, .sys-note):not(:empty) {
+    margin: 0 0 calc(var(--u) * 4);
+    padding: calc(var(--u) * 4) calc(var(--u) * 7);
+    border: 0;
+    background: rgb(5 6 28 / 0.86);
+  }
+  /* More than four choices: two straight columns. */
+  .settings-pop .seg.seg-many {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    > button {
+      justify-self: start;
+    }
+  }
+  .cmt-btnlink {
+    display: inline-flex;
+    align-items: center;
+    border: calc(var(--u) * 3) solid transparent;
+    border-image: var(--qs-edge) 3 / calc(var(--u) * 3);
+    background: #3336a0 padding-box;
+    padding: 0 calc(var(--u) * 6);
+    color: #fff;
+    text-decoration: none;
+  }
+  .item.thinking .tw {
+    width: auto;
+    height: auto;
+    margin: 0;
+    border: 0;
+    background: none;
+    color: var(--qs-yellow);
+  }
+  .item.thinking .label {
+    color: var(--qs-teal);
+  }
+  .item.thinking .meta {
+    color: #b9bee6;
+  }
+  .item.thinking .gist,
+  .item.thinking > pre {
+    margin: 0;
+    padding: calc(var(--u) * 3) calc(var(--u) * 7) calc(var(--u) * 4);
+    border: 0;
+    background: rgb(5 6 28 / 0.86);
     color: #dfe4ff;
+    text-shadow: var(--qs-shadow-1);
+  }
+  .item.thinking .gist {
+    width: fit-content;
+    max-width: 100%;
   }
   pre.code,
   .md pre {
     font-family: var(--mono);
-    font-size: 20px;
+    font-size: var(--t2);
     border: 2px solid #000;
     background: #05062c;
     color: #dfe4ff;
@@ -635,21 +837,22 @@ html[data-theme='quest'] {
 
   /* Permission and question: the battle menu */
   :is(.item.ask, .item.perm) {
-    border: 10px solid transparent;
-    border-image: var(--qs-frame-gold) 5 / 10px;
+    border: calc(var(--u) * 5) solid transparent;
+    border-image: var(--qs-frame-gold) 5 / calc(var(--u) * 5);
     background: var(--qs-blue) padding-box;
     box-shadow: none;
-    padding: 4px 14px 10px;
+    padding: 0 calc(var(--u) * 9) calc(var(--u) * 7);
     text-shadow: var(--qs-shadow);
   }
   :is(.item.ask, .item.perm) .who {
-    margin: 0 0 8px;
-    padding: 0;
+    margin: 0 calc(var(--u) * -9) calc(var(--u) * 6);
+    padding: calc(var(--u) * 3) calc(var(--u) * 9) calc(var(--u) * 2);
+    border-bottom: var(--u) solid #05061c;
     color: var(--qs-teal);
     font-family: var(--head);
-    font-size: 16px;
+    font-size: var(--th);
     font-weight: 400;
-    background: none;
+    background: #0e1050;
   }
   :is(.item.ask, .item.perm) .who::after {
     color: var(--qs-yellow);
@@ -677,8 +880,8 @@ html[data-theme='quest'] {
 html[data-theme='quest'] {
   /* Windows: the full screens, drawers, dialogs, pop-ups. */
   :is(.docs, .lab, .keys, .cue, .cmt, .cv, .drawer, .settings-pop, .slash-menu, .toast, .fx-viewer, .lab-chat, .dc-c-box, dialog:not(.launcher), dialog.launcher .ln-inner) {
-    border: 10px solid transparent;
-    border-image: var(--qs-frame) 5 / 10px;
+    border: calc(var(--u) * 5) solid transparent;
+    border-image: var(--qs-frame) 5 / calc(var(--u) * 5);
     border-radius: 0;
     background: var(--qs-blue) padding-box;
     box-shadow: none;
@@ -727,7 +930,7 @@ html[data-theme='quest'] {
     color: var(--qs-teal);
     font-family: var(--head);
     font-weight: 400;
-    font-size: 16px;
+    font-size: var(--th);
     text-align: left;
     text-shadow: var(--qs-shadow);
   }
@@ -782,7 +985,7 @@ html[data-theme='quest'] {
     text-shadow: var(--qs-shadow-1);
   }
   :is(.history-row, .folder, .cue-saved button, .slash-row, .pick-list button, .dc-row, .lab-lib-row) {
-    padding-left: 34px;
+    padding-left: calc(var(--u) * 21 + 2px); /* the hand is 18 wide */
   }
   .folder::before {
     content: none;
@@ -791,14 +994,14 @@ html[data-theme='quest'] {
   .slash-row.on,
   .ln-row.on,
   .docs .dc-row.sel {
-    background: var(--qs-hand) 2px 50% / 27px auto no-repeat;
+    background: var(--qs-hand) 2px 50% / calc(var(--u) * 18) auto no-repeat;
     color: var(--qs-yellow);
     box-shadow: none;
   }
   @media (hover: hover) {
     :is(.history-row, .folder, .cue-saved button, .slash-row, .pick-list button, .dc-row, .lab-lib-row, .ln-row):hover,
     .docs .dc-row:hover {
-      background: var(--qs-hand) 2px 50% / 27px auto no-repeat;
+      background: var(--qs-hand) 2px 50% / calc(var(--u) * 18) auto no-repeat;
       color: var(--qs-yellow);
     }
     :is(.jb-head, .project-open, .fx-main, .fx-at, .fx-sec-head, .fx-more):hover {
@@ -847,13 +1050,13 @@ html[data-theme='quest'] {
     border-radius: 0;
     background: none;
     box-shadow: none;
-    padding: 0 4px 0 30px;
+    padding: 0 calc(var(--u) * 2) 0 calc(var(--u) * 21); /* the hand is 18 wide */
     color: #c4c9f0;
   }
   :is(.settings-pop .seg, .dc-seg, .lab-seg, .lab-nav, .keys-nav, .cue-nav, .cmt-nav, .cmt-filters) > button.on,
   .docs .dc-seg button.on,
   .lab-chip.on {
-    background: var(--qs-hand) 0 50% / 27px auto no-repeat;
+    background: var(--qs-hand) 0 50% / calc(var(--u) * 18) auto no-repeat;
     color: var(--qs-yellow);
   }
   @media (hover: hover) {
@@ -924,8 +1127,8 @@ html[data-theme='quest'] {
   body.offline #center::before {
     margin: 4px 12px;
     padding: 0 12px;
-    border: 10px solid transparent;
-    border-image: var(--qs-frame) 5 / 10px;
+    border: calc(var(--u) * 5) solid transparent;
+    border-image: var(--qs-frame) 5 / calc(var(--u) * 5);
     background: #3c3ea4 padding-box;
     color: var(--qs-red);
     text-align: center;
@@ -953,8 +1156,8 @@ html[data-theme='quest'] {
 
   /* Bars over the chat: side question, fork, the offer to send alerts. */
   :is(.side-card, .fork-bar, .alerts-offer) {
-    border: 10px solid transparent;
-    border-image: var(--qs-frame) 5 / 10px;
+    border: calc(var(--u) * 5) solid transparent;
+    border-image: var(--qs-frame) 5 / calc(var(--u) * 5);
     background: var(--qs-blue) padding-box;
     color: #fff;
   }
@@ -968,17 +1171,7 @@ html[data-theme='quest'] {
     border-top: 2px solid rgb(246 248 255 / 0.3);
   }
 
-  /* Project tabs in the top bar: no outline, the name in teal is enough. */
-  .tab-group,
-  .tab-group.folded {
-    outline: 0;
-    background: none;
-  }
-  #top .tab-group-label.folded {
-    border: 0;
-    box-shadow: none;
-    background: none;
-  }
+  /* A folded project in the top bar. */
   #top .tab-group-label.folded.on {
     color: var(--qs-yellow);
   }
@@ -1000,7 +1193,7 @@ html[data-theme='quest'] {
   }
   .docs .dc-ed,
   :is(.lab-title-in, .lab-prompt-in, .lab-search, .lab-note, .fx-code) {
-    font-size: 20px;
+    font-size: var(--t2);
   }
   .dc-pm :is(h1, h2, h3) {
     color: var(--qs-teal);
@@ -1014,7 +1207,7 @@ html[data-theme='quest'] {
     background: #05062c;
     color: #dfe4ff;
     text-shadow: none;
-    font-size: 20px;
+    font-size: var(--t2);
   }
   .dc-pm pre code {
     border: 0;
@@ -1112,8 +1305,8 @@ html[data-theme='quest'] {
 
 html[data-theme='quest'] {
   .login-box {
-    border: 10px solid transparent;
-    border-image: var(--qs-frame) 5 / 10px;
+    border: calc(var(--u) * 5) solid transparent;
+    border-image: var(--qs-frame) 5 / calc(var(--u) * 5);
     background: var(--qs-blue) padding-box;
     box-shadow: none;
   }
@@ -1122,7 +1315,12 @@ html[data-theme='quest'] {
     background: none;
     color: var(--qs-teal);
     font-family: var(--head);
-    font-size: 16px;
+    font-size: var(--th);
+  }
+  .login-head .login-tag {
+    font-family: var(--font);
+    font-size: var(--t2);
+    letter-spacing: 0;
   }
   :is(.login-tag, .login-sys, body.login label) {
     color: #dfe4ff;
@@ -1140,22 +1338,22 @@ html[data-theme='quest'] {
 /* Phones: smaller letters, and as many buttons in a row as before. */
 @media (max-width: 760px) {
   :root[data-theme='quest']:not([data-size='l']) {
-    --fs: 20px;
-    --fs-sm: 16px;
+    --fs: var(--t2);
+    --fs-sm: var(--t1);
   }
   html[data-theme='quest'] {
     #top button,
     #composer button,
     #composer select,
     .pg {
-      font-size: 16px;
+      font-size: var(--t1);
     }
     :is(.item.ask, .item.perm) .who {
       white-space: nowrap;
     }
     :is(.item.ask, .item.perm) .who::after {
       font-family: var(--font);
-      font-size: 16px;
+      font-size: var(--t1);
     }
     /* FORK and UNDO: small enough to stay on the screen. */
     .item.user .who {
@@ -1165,7 +1363,7 @@ html[data-theme='quest'] {
       border-width: 3px;
       border-image-width: 3px;
       padding: 0 1px;
-      font-size: 16px;
+      font-size: var(--t1);
     }
     .alerts-offer-text {
       flex-basis: 140px;
@@ -1187,10 +1385,10 @@ html[data-theme='quest'] {
 @container (max-width: 560px) {
   html[data-theme='quest'] #composer {
     button {
-      padding: 0 1px;
+      padding: 0 calc(var(--u) * 2);
       border-width: 3px;
       border-image-width: 3px;
-      font-size: 16px;
+      font-size: var(--t1);
     }
     .composer-tools {
       display: flex;
@@ -1202,14 +1400,14 @@ html[data-theme='quest'] {
       min-width: 0;
       min-height: 40px;
       padding: 0;
-      font-size: 16px;
+      font-size: var(--t1);
       white-space: nowrap;
     }
     .composer-tools > select {
       order: -1;
       flex: 1 1 30%;
       width: auto;
-      font-size: 16px;
+      font-size: var(--t1);
     }
     #stop::before {
       content: none;
@@ -1222,47 +1420,45 @@ html[data-theme='quest'] .ideas-proj {
   display: inline-block;
 }
 
-/* The left column on a laptop: a reading that does not fit ends in dots; the date and the turn count step aside. */
+/* The left column on a laptop: the date and the turn count step aside, the name bar stays on one line. */
 @media (min-width: 821px) and (max-width: 1499px) {
-  html[data-theme='quest'] #left {
-    .crew-h-extra {
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .crew-h-extra:has(+ .today-new),
-    #agents > h2:first-of-type > .crew-h-extra {
-      display: none;
-    }
-    .today-new {
-      margin-left: auto;
-    }
+  html[data-theme='quest'] #left :is(.crew-h-extra:has(+ .today-new), .crew > h2:first-of-type > .crew-h-extra) {
+    display: none;
   }
 }
 
-/* A chat between two open panels: tighter commands, the short CLEAN; when that is not enough, the pickers keep their
-   whole words on a row of their own. */
-@container (min-width: 561px) and (max-width: 900px) {
+/* The button row: CLEAN UP stands left of DICTATE, so the row does not jump when it comes and goes. */
+html[data-theme='quest'] .composer-tools {
+  gap: calc(var(--u) * 3);
+  > #cleanup {
+    order: 1;
+  }
+  > :is(#dictate, #stop, #send) {
+    order: 2;
+  }
+}
+
+/* A chat between two open panels: CLEAN only while there is something to clean, a little less room in the buttons; when
+   that is not enough, two rows. Never a word against its frame. */
+@container (min-width: 561px) and (max-width: 1080px) {
   html[data-theme='quest'] #composer {
-    .composer-tools {
-      gap: 4px;
-    }
-    .composer-tools > button {
-      padding-inline: 2px;
-    }
-    .composer-tools > select {
-      padding: 0 21px 0 5px;
-    }
+    #cleanup:disabled,
     #cleanup .clean-long {
       display: none;
     }
     #cleanup .clean-short {
       display: inline;
     }
+    .composer-tools > button {
+      padding-inline: calc(var(--u) * 4);
+    }
+    .composer-tools > select {
+      padding: 0 calc(var(--u) * 14) 0 calc(var(--u) * 4);
+    }
   }
 }
 
-@container (min-width: 561px) and (max-width: 800px) {
+@container (min-width: 561px) and (max-width: 760px) {
   html[data-theme='quest'] #composer .composer-tools {
     flex-wrap: wrap;
     justify-content: flex-end;
@@ -1271,14 +1467,32 @@ html[data-theme='quest'] .ideas-proj {
       order: 1;
       flex: 0 0 100%;
       height: 0;
-      margin-bottom: -4px;
+      margin-bottom: calc(var(--u) * -3);
     }
     > select {
       min-width: max-content;
       max-width: none;
     }
-    > :is(#dictate, #cleanup, #stop, #send) {
-      order: 2;
+  }
+}
+
+/* The same on a screen without zoom, where the letters are bigger. */
+@media (max-resolution: 1.1dppx) {
+  @container (min-width: 761px) and (max-width: 900px) {
+    html[data-theme='quest'] #composer .composer-tools {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      &::before {
+        content: '';
+        order: 1;
+        flex: 0 0 100%;
+        height: 0;
+        margin-bottom: calc(var(--u) * -3);
+      }
+      > select {
+        min-width: max-content;
+        max-width: none;
+      }
     }
   }
 }

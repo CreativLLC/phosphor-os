@@ -5,7 +5,7 @@ The CYBER and 16-BIT themes show a picture behind the windows. The repo ships fr
 - Folder: `data/art/<theme id>/` in the app folder, for example `data/art/cyber/` or `data/art/quest/` (16-BIT). Create it if it is missing.
 - Files: `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, up to 20 MB each, at most 200 per theme. Hidden files and links that lead out of the folder are skipped.
 - Sizes: wide pictures (2:1 or 16:9) fit best. Small pixel art (1000 px wide or less) stays sharp.
-- Choose in SETTINGS > PICTURE: a new one every hour (your own when you have any), or one picture. NEXT steps through the list. The choice is kept per device.
+- Choose in SETTINGS > PICTURE: a new one every 5 minutes (your own when you have any), or one picture. NEXT steps through the list. The choice is kept per device.
 
 ## Built-in pictures
 

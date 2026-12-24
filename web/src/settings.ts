@@ -151,7 +151,7 @@ export function mountSettings(root: HTMLElement): void {
     const sync = () => {
       const { list, choice } = artChoices(current.theme);
       r.hidden = !list.length;
-      pick.replaceChildren(...[{ value: 'auto', label: 'New one every hour' }, ...list].map((c) => new Option(c.label, c.value)));
+      pick.replaceChildren(...[{ value: 'auto', label: 'New every 5 min' }, ...list].map((c) => new Option(c.label, c.value)));
       pick.value = choice;
     };
     rows.push(sync);

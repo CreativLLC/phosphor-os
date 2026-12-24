@@ -391,7 +391,7 @@ function fillThinking(box: HTMLElement, item: ThinkingItem): void {
     box.append(pre);
   }
   const atEnd = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 30;
-  pre.textContent = item.text;
+  pre.textContent = item.text.trim();
   if (atEnd) pre.scrollTop = pre.scrollHeight;
 }
 

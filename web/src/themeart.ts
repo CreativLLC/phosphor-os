@@ -22,7 +22,7 @@ const BUILT: Record<string, Built[]> = {
 
 const KEY = 'phosphor.art'; // { [theme]: 'auto' | 'own:<file>' | 'built:<id>' }, kept per device
 const LAST = 'phosphor.art-last'; // [theme, choice, pixel or smooth, --art]
-const HOUR = 3_600_000;
+export const TURN = 5 * 60_000; // how long one picture stays on 'auto'
 
 let own: Record<string, string[]> = {};
 let shown = { theme: '', value: '' };
@@ -36,7 +36,7 @@ export function pickArt(saved: string | undefined, files: string[], built: { id:
   const theirs = built.map((b) => `built:${b.id}`);
   if (saved && (mine.includes(saved) || theirs.includes(saved))) return saved;
   const pool = mine.length ? mine : theirs;
-  return pool[Math.floor(now / HOUR) % pool.length] ?? '';
+  return pool[Math.floor(now / TURN) % pool.length] ?? '';
 }
 
 function saved(): Record<string, string> {
@@ -90,7 +90,7 @@ function show(): void {
   const choice = saved()[theme];
   const value = pickArt(choice, own[theme] ?? [], BUILT[theme] ?? [], Date.now());
   clearTimeout(timer);
-  if (artChoices(theme).choice === 'auto' && value) timer = setTimeout(show, HOUR - (Date.now() % HOUR) + 100);
+  if (artChoices(theme).choice === 'auto' && value) timer = setTimeout(show, TURN - (Date.now() % TURN) + 100);
   wanted = `${theme}/${value}`;
   if (shown.theme === theme && shown.value === value) return;
   if (shown.theme !== theme || !value) clear(); // never another theme's picture

@@ -51,3 +51,11 @@ export function themeOf(id: string | undefined): Theme {
 export function currentTheme(): Theme {
   return themeOf(document.documentElement.dataset.theme);
 }
+
+// Screen dots per CSS pixel as --dpr on <html>, for looks that draw in whole pixels (16-BIT). Follows zoom and moves to
+// another screen.
+function watchDpr(): void {
+  document.documentElement.style.setProperty('--dpr', String(devicePixelRatio));
+  matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', watchDpr, { once: true });
+}
+watchDpr();

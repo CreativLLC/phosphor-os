@@ -17,7 +17,7 @@
   --cy-red: #ff4d5e;
   --cy-ice: #d3e8f2;
   --cy-ink: #04070d; /* text on light blocks */
-  --cy-glass: rgb(5 9 17 / 0.56);
+  --cy-glass: rgb(5 9 17 / 0.76);
   --cy-glass-2: rgb(9 16 28 / 0.74);
   --cy-solid: #0a111d; /* things that lie over other text: menus, dialogs, drawers */
   --cy-cut: 10px; /* size of a cut corner */
@@ -223,6 +223,7 @@ html[data-theme='cyber'] {
     background:
       linear-gradient(180deg, rgb(4 7 13 / 0.2) 0, rgb(4 7 13 / 0) 30%, rgb(4 7 13 / 0.2) 100%),
       #05080f var(--art, url(./art/city.png)) center / cover no-repeat fixed;
+    transition: background-image 1.5s;
     text-shadow: none;
   }
   &:not([data-art='smooth']) body {
@@ -282,7 +283,7 @@ html[data-theme='cyber'] {
     box-shadow: inset 1px 0 rgb(53 228 255 / 0.22);
   }
   #center {
-    background: linear-gradient(90deg, rgb(5 9 17 / 0.5), rgb(5 9 17 / 0.3) 50%, rgb(5 9 17 / 0.5));
+    background: linear-gradient(90deg, rgb(5 9 17 / 0.62), rgb(5 9 17 / 0.45) 50%, rgb(5 9 17 / 0.62));
   }
 
   /* Chat tabs: slanted plates; the open one has a tube of light under it. */
@@ -555,7 +556,7 @@ html[data-theme='cyber'] {
     --cy-line: rgb(255 148 71 / 0.55);
     border: 1px solid var(--cy-line);
     border-left: 3px solid var(--cy-orange);
-    background: var(--cy-edge), linear-gradient(90deg, rgb(255 148 71 / 0.17), rgb(20 14 16 / 0.72) 60%);
+    background: var(--cy-edge), linear-gradient(90deg, rgb(255 148 71 / 0.17), transparent 60%), rgb(14 11 16 / 0.86);
     clip-path: var(--cy-shape);
     padding: 9px 16px;
     color: #ffeadb;
@@ -569,6 +570,20 @@ html[data-theme='cyber'] {
     content: '';
     height: 1px;
     background: linear-gradient(90deg, rgb(53 228 255 / 0.5), transparent);
+  }
+  /* Thoughts, readings and notes under a message: the same dark glass, never bare letters on the picture. */
+  :is(.item.thinking > .line, .item.thinking > .gist, .item.thinking > pre, .item > .route) {
+    width: fit-content;
+    max-width: 100%;
+    padding: 2px 10px;
+    background: rgb(5 9 17 / 0.78);
+    color: #b7c9d8;
+  }
+  .item.thinking .meta {
+    color: #8fb4c4;
+  }
+  :is(.item.note, .tool-group) {
+    opacity: 1;
   }
   .tg-sum,
   .item.tool .line {
