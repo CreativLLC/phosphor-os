@@ -12,16 +12,18 @@ Work a model does later, or again and again, with nobody watching.
 
 A run is in a box made by the kernel (bubblewrap, `server/jobbox.ts`):
 
-- It sees its own folder, the folders named for it (read, or change), the system's programs and the network. Nothing else of yours.
+- It sees its own folder, the folders named for it (read, or change), the system's programs and the public web (ports 80 and 443). Nothing else of yours.
+- It cannot reach this PC's own services, the router or the home network (`server/jobnet.ts`).
 - It cannot send mail, push or publish: it has no login for that. No sudo, no Docker, no other processes.
 - Tools: Bash, files, web. No connectors, no project tools, no private notes.
 - It holds the short-lived Claude sign-in of its own run (never the refresh token). A run on the local model holds none.
 
-Limits of the box, so plan with them in mind:
+Still possible, so plan with it in mind:
 
-- The network is open: a run can reach web pages, and also services on this PC and the home network. A web page can try to steer a run.
+- A web page can try to steer a run, and a run can send what it reads to the web. Name only folders it needs.
 - A run that may change a folder can leave files there that you or a later chat run or obey.
-- A named folder that contains this app can be read, its `data/` included (only `.env` files are blanked). Do not give a job such a folder.
+
+Never allowed as a folder: the private notes, this app's `data/`, hidden settings folders, and any folder that contains one of them. `.env` files in a named folder (up to three levels down) are blank in the box.
 
 ## Schedule and limits
 

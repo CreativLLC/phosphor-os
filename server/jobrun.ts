@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import type { Job } from '../shared/jobs.ts';
 import { localChoice, localModel } from './config.ts';
 import { boxEnv, boxSpawn } from './jobbox.ts';
+import { openNet } from './jobnet.ts';
 import { LOCAL_RELAY_PORT } from './localrelay.ts';
 
 // JOBS: one run of a job (server/jobs.ts): Claude Code inside the box (server/jobbox.ts), on the owner's sign-in or a
@@ -83,6 +84,7 @@ export const claudeRun: Runner = async ({ job, dir, prompt, append, signal, onSe
   const chats = join(homedir(), '.claude', 'projects', dir.replace(/[^a-zA-Z0-9]/g, '-'));
   let out: RunOut | undefined;
   let worked = false;
+  const net = await openNet(free ? LOCAL_RELAY_PORT : undefined);
   try {
     const q = query({
       prompt,
@@ -99,7 +101,7 @@ export const claudeRun: Runner = async ({ job, dir, prompt, append, signal, onSe
         maxTurns: MAX_TURNS,
         ...(free ? {} : { maxBudgetUsd: job.maxUsd }), // a local model costs nothing; the SDK's guess must not stop it
         env: boxEnv(env),
-        spawnClaudeCodeProcess: boxSpawn({ dir, chats, rules: join(homedir(), '.claude', 'CLAUDE.md'), folders: job.folders }),
+        spawnClaudeCodeProcess: boxSpawn({ dir, chats, rules: join(homedir(), '.claude', 'CLAUDE.md'), folders: job.folders, doors: net.doors }),
         abortController: abort,
       },
     });
@@ -120,6 +122,7 @@ export const claudeRun: Runner = async ({ job, dir, prompt, append, signal, onSe
     if (!out && !signal.aborted) out = { ok: false, text: '', error: e instanceof Error ? e.message : String(e), unknownCost: worked && !free };
   } finally {
     signal.removeEventListener('abort', stop);
+    net.close();
   }
   return { ...(out ?? { ok: false, text: '', error: 'the run ended without an answer', unknownCost: worked && !free }), secrets };
 };

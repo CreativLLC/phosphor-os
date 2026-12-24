@@ -419,8 +419,8 @@ export function jobs(): Jobs {
     alert: (title, body) => alertOwner(title, body, 'jobs'),
     capUsd: cap >= 0 ? cap : 5,
     off: jobsOff(),
-    never: [privateDir],
-    readOnly: [ROOT, brainDir, DATA_DIR],
+    never: [privateDir, DATA_DIR],
+    readOnly: [ROOT, brainDir],
     locals: (localModel?.models ?? []).map((m) => ({ value: m.value, name: m.name, chatOnly: !!localModel?.chatOnly?.includes(m.name) })),
   });
   return hub;

@@ -2,14 +2,17 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Options } from '@anthropic-ai/claude-agent-sdk';
+import { netEnv, type JobNet } from './jobnet.ts';
 
 // The box a scheduled job runs in (server/jobs.ts). A job works with nobody watching and reads web pages that may try
 // to steer it, so the limits are the kernel's (bubblewrap), not words in a prompt or patterns on commands:
 // - The home folder, /mnt, /media, /srv and /run are empty inside. The job sees its own folder, the folders named when
-//   it was planned (to read, or to change), the system's programs and the web. Nothing else.
+//   it was planned (to read, or to change), the system's programs and the public web. Nothing else.
 // - So no keys, logins, .env files, browser profiles, private notes or other chats; no Docker or systemd socket (both
 //   would be a way out); no other processes; no sudo. It cannot push, publish or send mail: it has no login for that.
+// - The network is the public web only (server/jobnet.ts): not this PC's own services, not the home network.
 // - Named folders: .env files are blanked, and .git/hooks and .git/config stay read-only (they run outside the box later).
 // - Memory is capped, so a job cannot take the server down.
 // One thing it does hold: the short-lived Claude sign-in of its own run (no refresh token), as the program needs it.
@@ -19,6 +22,7 @@ import type { Options } from '@anthropic-ai/claude-agent-sdk';
 export type BoxFolders = { read: string[]; write: string[] };
 
 const BWRAP = '/usr/bin/bwrap';
+const DOOR = fileURLToPath(new URL('jobdoor.mjs', import.meta.url));
 export const boxReady = (): boolean => existsSync(BWRAP);
 
 const under = (p: string, dir: string) => p === dir || p.startsWith(dir.endsWith(sep) ? dir : dir + sep);
@@ -30,7 +34,8 @@ const real = (p: string): string => {
   }
 };
 
-// Why a job may not get this folder, or '' when it may. never: folders no job sees (private notes). readOnly: folders a
+// Why a job may not get this folder, or '' when it may. never: folders no job sees (private notes,
+// this app's data: keys and logins). readOnly: folders a
 // job may read, not change (this app: its code runs outside the box; the shared notes: every model trusts them).
 export function folderRefused(path: string, write: boolean, never: string[], readOnly: string[], home = real(homedir())): string {
   const p = real(path.replace(/^~(?=\/|$)/, homedir()));
@@ -40,38 +45,39 @@ export function folderRefused(path: string, write: boolean, never: string[], rea
   const parts = p.slice(place.length).split(sep).filter(Boolean);
   if (parts.length < 2) return `${path} is too wide: name a folder deeper inside`;
   if (parts.some((x) => x.startsWith('.'))) return `${path} is a hidden settings folder`;
-  if (never.some((d) => d && (under(p, real(d)) || under(real(d), p)))) return `${path} holds private notes`;
+  if (never.some((d) => d && (under(p, real(d)) || under(real(d), p)))) return `${path} holds private notes or this app's keys: name another folder`;
   if (write && readOnly.some((d) => d && (under(p, real(d)) || under(real(d), p)))) return `${path} can only be read by a job`;
   return '';
 }
 
-const list = (dir: string): string[] => {
+// .env files in a named folder and up to three levels down.
+function secrets(dir: string, deep = 3): string[] {
+  let all;
   try {
-    return readdirSync(dir);
+    all = readdirSync(dir, { withFileTypes: true });
   } catch {
     return [];
   }
-};
-// .env files at the top of a named folder and one level down.
-const secrets = (dir: string): string[] =>
-  [dir, ...list(dir).filter((n) => !n.startsWith('.') && n !== 'node_modules').map((n) => join(dir, n))]
-    .flatMap((d) => list(d).filter((n) => /^\.env(\.|rc$|$)/.test(n) && !/\.(example|sample|template)$/.test(n)).map((n) => join(d, n)))
-    .filter((f) => statSync(f, { throwIfNoEntry: false })?.isFile());
+  return all.flatMap((e) => {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) return deep && !e.name.startsWith('.') && e.name !== 'node_modules' ? secrets(p, deep - 1) : [];
+    // A link cannot be covered; where it points to is outside the box or covered itself.
+    return e.isFile() && /^\.env(\.|rc$|$)/.test(e.name) && !/\.(example|sample|template)$/.test(e.name) ? [p] : [];
+  });
+}
 
 // dir: the job's own folder (its working folder). program: the Claude Code binary. chats: where its transcript goes.
-export function boxArgs(o: { dir: string; program: string; chats: string; rules?: string; folders: BoxFolders; home?: string }): string[] {
+export function boxArgs(o: { dir: string; program: string; chats: string; rules?: string; folders: BoxFolders; doors: JobNet['doors']; home?: string }): string[] {
   const home = o.home ?? real(homedir());
-  const a: string[] = ['--die-with-parent', '--new-session', '--unshare-user', '--unshare-pid', '--unshare-ipc', '--unshare-uts', '--unshare-cgroup-try', '--cap-drop', 'ALL'];
+  const a: string[] = ['--die-with-parent', '--new-session', '--unshare-user', '--unshare-pid', '--unshare-ipc', '--unshare-uts', '--unshare-net', '--unshare-cgroup-try', '--cap-drop', 'ALL'];
   const ro = (p: string, to = p) => a.push('--ro-bind', p, to);
   ro('/usr');
   ro('/etc');
   for (const l of ['bin', 'sbin', 'lib', 'lib64']) a.push('--symlink', l === 'lib64' ? 'usr/lib' : l.endsWith('bin') ? 'usr/bin' : 'usr/lib', `/${l}`);
   a.push('--proc', '/proc', '--dev', '/dev');
   for (const d of ['/tmp', '/run', '/var', '/mnt', '/media', '/srv', home]) a.push('--tmpfs', d);
-  if (existsSync('/etc/resolv.conf')) {
-    const dns = real('/etc/resolv.conf'); // on systemd it is a link into /run
-    if (dns.startsWith('/run/')) ro(dns);
-  }
+  for (const d of o.doors) a.push('--bind', d.socket, `/run/door/${d.port}`);
+  ro(DOOR, '/run/door/door.mjs');
   ro(dirname(o.program));
   // Node next to the server's own (a version manager keeps it in the home folder).
   const node = dirname(dirname(real(process.execPath)));
@@ -92,6 +98,7 @@ export function boxArgs(o: { dir: string; program: string; chats: string; rules?
 export function boxEnv(extra: Record<string, string>, home = homedir()): Record<string, string> {
   const node = dirname(real(process.execPath));
   return {
+    ...netEnv(),
     HOME: home,
     USER: basename(home),
     LANG: process.env.LANG ?? 'C.UTF-8',
@@ -115,7 +122,7 @@ export function boxSpawn(o: Omit<Parameters<typeof boxArgs>[0], 'program'>, memo
     // user's bus; bwrap takes those two names away again before the job starts.
     const names = ['XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS'];
     const bus = Object.fromEntries(names.flatMap((k) => (process.env[k] ? [[k, process.env[k]!]] : [])));
-    const cmd = [...cap, BWRAP, ...boxArgs({ ...o, program }), ...names.flatMap((k) => ['--unsetenv', k]), '--', program, ...s.args];
+    const cmd = [...cap, BWRAP, ...boxArgs({ ...o, program }), ...names.flatMap((k) => ['--unsetenv', k]), '--', real(process.execPath), '/run/door/door.mjs', ...o.doors.map((d) => `${d.port}=/run/door/${d.port}`), '--', program, ...s.args];
     return spawn(cmd[0], cmd.slice(1), { cwd: o.dir, env: { ...(s.env as Record<string, string>), ...bus }, stdio: ['pipe', 'pipe', 'pipe'], signal: s.signal });
   };
 }
