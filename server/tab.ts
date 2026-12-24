@@ -1270,8 +1270,8 @@ export class Tab {
       }
     };
     return [
-      tool('search_notes', "Search the user's second brain (their notes on projects, decisions, setup, people) by words. Gives the best pages with their paths.", { words: z.string().describe('The words to look for: names, places, products, the words the user would have written') }, (a) => answer(searchNotes(a.words, url)), { annotations: { readOnlyHint: true } }),
-      tool('read_note', 'Read one page of the second brain: a path from search_notes, or a page name such as home-server.', { page: z.string(), from: z.number().int().min(1).optional().describe('First line to read (long pages come in parts)') }, (a) => answer(readNote(a.page, a.from, url)), { annotations: { readOnlyHint: true } }),
+      tool('search_notes', "Search the user's second brain (their notes on projects, decisions, setup, people) by words. Gives the best pages with their paths, and old chats that fit.", { words: z.string().describe('The words to look for: names, places, products, the words the user would have written') }, (a) => answer(searchNotes(a.words, url)), { annotations: { readOnlyHint: true } }),
+      tool('read_note', 'Read one page of the second brain: a path or chat:... from search_notes, or a page name such as home-server.', { page: z.string(), from: z.number().int().min(1).optional().describe('First line to read (long pages come in parts)') }, (a) => answer(readNote(a.page, a.from, url)), { annotations: { readOnlyHint: true } }),
     ];
   }
 
