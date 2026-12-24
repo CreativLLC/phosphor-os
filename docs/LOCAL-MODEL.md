@@ -199,6 +199,24 @@ Its `/health` has no `loaded` key: `unloaded: true` after an idle unload, otherw
 `server/localrelay.ts`, also used by ask_local, CLEAN UP and SYS). To free the card the relay posts `/models/unload`
 (asked again on 409 while an answer runs, up to 5 minutes); if it still holds the card, the relay stops its unit.
 
+## Mistral 5 Nano 95B on Project Maya (2026-12-23)
+
+A 95B mixture-of-experts model (7B active) in the chat picker. Slower than Qwen4 35B, better scores (Artificial Analysis 36 against 24-25).
+
+| Part | Choice | Why |
+|---|---|---|
+| Engine | Project Maya v1.2.38 (`~/projects/project-maya-mistral`, own copy, own `.venv`), `build-hip/maya-nemochonk` for gfx1100 | the DeepSeek copy (v1.2.19) stays as it is |
+| Model | Maya-M (IQ3_S, 46 GB, `/mnt/c/maya-data/models/`) | Maya-S is about 10% faster but further from the original; 4-bit needs more RAM than is free (not tested) |
+| Server | port 8094, `phosphor-maya-mistral.service` (user, `MemoryMax=46G`), started by the relay | its own server, like DeepSeek |
+| Config | `mistral-m.json`: `--max-context 262144`, `--kv q8`, `--reserve-gb 3.0`, `--drafting mtp`, `--cpu-threads 8` (only the fast cores), `MAYA_NC_CPU_FLOW=0`, `idle_unload_s: 900` | the fastest safe set; lowest free VRAM 1.9 GB with a 200K prompt |
+| Expert profile | `MAYA_NC_PROFILE=profile-mistral-m.bin` | the most used experts go on the card: 46 -> about 70 tok/s |
+
+Measured on an RX 7900 XT, i7-12700K, DDR4-3200: writing 69 tok/s (short prompt), 61 tok/s with 200K tokens in the window. Reading 640 tok/s at 23K tokens, 351 tok/s over a 200K prompt (570 s); it found a hidden fact in that prompt.
+
+The profile is saved only when the engine ends by itself, so the unit has `KillMode=mixed` (only the server gets the stop signal). Thinking levels: low, high, max (`MISTRAL_LEVEL` in `server/localrelay.ts`); thinking off counts as low, the model always thinks a little. No pictures (no vision file); the relay swaps them for a note.
+
+Speed tests: `python3 tune/bench.py NAME ...` in the engine folder (port 8094, with a VRAM watchdog); results in `tune/results.txt`.
+
 ## Speed in the SYS panel
 
 With a local model set up, SYS shows its speed under LOADED (`server/localmeter.ts`, measured in the relay on a copy

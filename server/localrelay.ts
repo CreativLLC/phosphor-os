@@ -13,7 +13,9 @@ const QWEN_LEVEL: Record<string, string> = { low: 'low', medium: 'high', high: '
 // A model on its own server (Strata) reads Claude's levels itself: Qwen3.8 Flash-Next up to high; Qwen4 takes
 // low, high and xhigh (Strata reads medium and max as its default, high), so a Qwen4 name gets QWEN_LEVEL.
 const OWN_LEVEL: Record<string, string> = { low: 'low', medium: 'medium', high: 'high', xhigh: 'high', max: 'high' };
-export const ownLevel = (name: string): Record<string, string> => (/qwen4/i.test(name) ? QWEN_LEVEL : OWN_LEVEL);
+// Mistral 5 Nano on Project Maya knows low, high and max; Maya reads medium as high and xhigh as max.
+const MISTRAL_LEVEL: Record<string, string> = { low: 'low', medium: 'high', high: 'high', xhigh: 'max', max: 'max' };
+export const ownLevel = (name: string): Record<string, string> => (/qwen4/i.test(name) ? QWEN_LEVEL : /mistral/i.test(name) ? MISTRAL_LEVEL : OWN_LEVEL);
 // Callers that turn thinking off for a job (ask_local, CLEAN UP) send the chat template's switch
 // (chat_template_kwargs.enable_thinking=false). Strata ignores it and reads the Messages API's own switch.
 export function ownNoThinking(j: { chat_template_kwargs?: { enable_thinking?: unknown }; thinking?: unknown }): object | null {

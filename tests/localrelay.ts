@@ -212,6 +212,7 @@ function world(o: { router: Record<string, string>; ownUp: boolean; ownLoaded: b
 {
   check('own level: Qwen4 keeps xhigh, medium becomes high', ownLevel('qwen4-35b-strata').xhigh === 'xhigh' && ownLevel('qwen4-35b-strata').medium === 'high' && ownLevel('qwen4-35b-strata').max === 'xhigh');
   check('own level: other Strata models stop at high', ownLevel('strata-flash-next-iq3_xxs').xhigh === 'high' && ownLevel('strata-flash-next-iq3_xxs').medium === 'medium');
+  check('own level: Mistral knows low, high, max', ownLevel('mistral-5-nano').medium === 'high' && ownLevel('mistral-5-nano').xhigh === 'max' && ownLevel('mistral-5-nano').max === 'max' && ownLevel('mistral-5-nano').low === 'low');
   const q = ownNoThinking({ chat_template_kwargs: { enable_thinking: false } }) as { thinking?: { type: string } } | null;
   check('no thinking: the template switch becomes thinking disabled', q?.thinking?.type === 'disabled');
   check('no thinking: nothing to do without the switch, or with thinking already set', ownNoThinking({}) === null && ownNoThinking({ chat_template_kwargs: { enable_thinking: false }, thinking: { type: 'enabled' } }) === null);
