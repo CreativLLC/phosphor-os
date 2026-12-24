@@ -50,6 +50,7 @@ ok('a cloud chat searches without the flag; words cannot become options', cloud.
 const local = JSON.parse(await b.readNote('p', 5, 'http://127.0.0.1:4322')) as Seen;
 ok('a local chat has flag and address', local.flag === '1' && local.url === 'http://127.0.0.1:4322' && local.args.join('|') === 'read|--from|5|--|p', JSON.stringify(local));
 ok('the help tells a cloud chat to send the user to the local model', /local model can answer/.test(b.brainHelp(false)) && !/you may also read/.test(b.brainHelp(false)));
+ok('only a local chat hears about the list of old private notes', /brain private list/.test(b.brainHelp(true)) && !/brain private/.test(b.brainHelp(false)));
 ok('and a local chat that it may read them', b.brainHelp(true).includes(join(secret, 'INDEX.md')));
 
 // ---------------------------------------------------------------- marks
