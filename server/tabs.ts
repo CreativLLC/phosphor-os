@@ -1,7 +1,7 @@
 import { forkSession, getSessionMessages, listSessions, query, type Query } from '@anthropic-ai/claude-agent-sdk';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, join, sep } from 'node:path';
 import { EFFORTS, IMAGE_MODEL, VIDEO_MODEL, LEAD_PREFIX, isImageModel, LOCAL_MODEL, type Effort, type FoldersResponse, type HistoryEntry, type HistoryResponse, type HistorySearchResponse, type DocSaved, INSTRUCTIONS_MAX, type ProjectDefaults, type ProjectDocKind, type ProjectFile, type ModelsResponse, type ProjectsResponse, type ServerEvent, type TabState, type Canvas } from '../shared/protocol.ts';
 import { DATA_DIR, config, geminiImage, imageModel, localChoice, localModel, videoModel } from './config.ts';
 import type { ThreadModel } from './delegate.ts';
@@ -445,6 +445,7 @@ export class Tabs {
         .map(async (s) => {
           const tab = open.get(s.sessionId);
           const path = paths.get(s.sessionId);
+          if (!all && !tab && s.cwd!.startsWith(join(DATA_DIR, 'jobs') + sep)) return null; // a job's run: on the JOBS screen
           if (!all && !tab && !(path && (await entrypointOf(path)) === APP_ENTRYPOINT)) return null;
           return {
             sessionId: s.sessionId,

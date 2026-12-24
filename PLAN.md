@@ -486,6 +486,10 @@ The owner's notes for every model, so they need not explain what is written ther
 - **Health:** once an hour the server asks `brain.py health`: note saver stopped, behind, failing, writing the same day again, too costly, search score down, or the list of old private notes is ready. A new problem goes to the phone and the desktop once (`startBrainHealth`, alert kind `notes`).
 - **Tests:** `tests/brain.ts`, `tests/private-notes-hook.ts`. Checked end to end on 2026-12-23 in a throwaway copy with a made-up private note: Haiku answered from a hint, could not read the private folder and said so; Qwen4 found the private note, and the chat went private.
 
+## JOBS (work that runs later or again and again), built 2026-12-23
+
+A chat plans a job with the `jobs` tool ("every Monday at 8, check ..."); the JOBS screen (MENU > WORK) shows what exists. Each run is Claude Code in a kernel box with nobody watching. How it works, limits, files and how to turn it off: `docs/JOBS.md`.
+
 ## OPERATOR scene, built 2026-10-26
 
 Owner's ask: the big operator avatar took space and did nothing; a mascot should break up the text by acting out
@@ -616,6 +620,7 @@ Use a copy on another port (`PHOSPHOR_PORT`) and only the pids from that copy's 
 | Look | `theme.css` (token contract at top), `chat.css`, `settings.ts`, `sound.ts`, `boot.ts`, login page |
 | HUD | `mission.ts`, `mission.css` |
 | IDEAS panel | `shared/ideas.ts` (file format, parse, drop, the DO message), `server/ideas.ts` (`GET /api/ideas`, `POST /api/ideas/drop`, `PHOSPHOR_IDEAS_FILE`), `web/src/ideas.ts`, `ideas.css` (under TODAY, mounted by `agents.ts`), `newReq(then)` in `net.ts` (DO: new tab, then send), `tests/ideas.ts`; weekly suggestions `server/ideasweekly.ts` (Friday 07:00+, catch-up after 8 days, `PHOSPHOR_IDEAS_NOTES`, `POST /api/ideas/suggest`, log `data/ideas-weekly.log`), `tests/ideasweekly.ts` |
+| JOBS | `shared/jobs.ts` (types, schedule maths), `server/jobs.ts` (store, runner, `jobs` tool logic, `/api/jobs`), `server/jobrun.ts` (sign-in, one run), `server/jobbox.ts` (the box), `jobsTool` in `server/tab.ts`, `web/src/jobs.ts`, `jobs.css`, `jobsdemo.ts`, `tests/jobs.ts`, `tests/jobbox.ts`, `docs/JOBS.md` |
 | Cache clock | `shared/cache.ts` (TTL from usage, time left), `noteCache` in `server/tab.ts` (live replies + reopened chats), `cacheOf`/`watchCache` in `web/src/context.ts` (CTX gauge suffix), CACHE row in `mission.ts`, `tests/cache.ts` |
 | Agents | `agents.ts`, `agents.css`, `sprites/` |
 | OPERATOR scene | `web/src/scene.ts` (DOM, walking), `web/src/sceneplan.ts` (tool table, activity, crew roster; `tests/scene.ts`), `sprites/mascot.ts`, `sprites/troupe.ts`, `sprites/room.ts`, ramps in `sprites/engine.ts` + `sprites/palette.css`, demo pins in `demo.ts` |

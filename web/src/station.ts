@@ -125,7 +125,7 @@ export function mountStation(drawerEl: HTMLElement, btn: HTMLElement | null): vo
 }
 
 export function openStation(): void {
-  for (const id of ['history', 'mcp', 'usage']) {
+  for (const id of ['history', 'mcp', 'usage', 'jobs']) {
     const d = document.getElementById(id);
     if (d) d.hidden = true;
   }

@@ -26,6 +26,7 @@ import { DATA_DIR, geminiImage, imageModel, localChoice, localModel, videoModel 
 import { askLocalTool, DELEGATE_HELP, DELEGATE_TOOLS, ledger, routerOn, threadModel, threadWorkers, WORKER_HELP, type ThreadModel } from './delegate.ts';
 import { brainDir, brainHelp, ChatMarks, hintBlock, hintFor, LOCAL_FLAG, namesPrivate, NOTE_TOOLS, privateDeny, privateDir, readNote, searchNotes, splitHints } from './brain.ts';
 import type { Forks } from './forks.ts';
+import { jobs, jobsOff } from './jobs.ts';
 import { GeminiPainter } from './geminiimage.ts';
 import { fitEffort, GEMINI_MCP, GeminiChat, geminiGuards, noBypass } from './geminitab.ts';
 import { fitGptEffort, GPT_MCP, GptChat, gptGuards, noGptBypass } from './gpttab.ts';
@@ -74,13 +75,14 @@ const onlyMainMission: HookCallback = async (input) =>
         hookSpecificOutput: {
           hookEventName: 'PreToolUse',
           permissionDecision: 'deny',
-          permissionDecisionReason: 'The mission panel, the canvas and the project tools belong to the main Claude. Do not call these tools again; report in your reply.',
+          permissionDecisionReason: 'The mission panel, the canvas, jobs and the project tools belong to the main Claude. Do not call these tools again; report in your reply.',
         },
       }
     : {};
 
 // The project tools (Tab.projectTools): this app's own, so they run without asking.
 const CANVAS_TOOL = 'mcp__phosphor__show_canvas';
+const JOBS_TOOL = 'mcp__phosphor__jobs'; // not in allowedTools: in ASK FIRST the owner sees the plan and says OK
 const PROJECT_TOOLS = ['start_thread', 'send_to_thread', 'read_thread', 'list_threads', 'report_to_project'].map((n) => `mcp__phosphor__${n}`);
 
 const MISSION_HELP = `You are running inside Phosphor-OS, a custom UI on the user's PC and phone. It shows a progress bar and a mission panel that read the ${MISSION_TOOL} tool.
@@ -1218,7 +1220,7 @@ export class Tab {
         canUseTool: this.canUseTool,
         mcpServers: { phosphor: this.missionServer(!!local) },
         allowedTools: [MISSION_TOOL, CANVAS_TOOL, ...NOTE_TOOLS, ...PROJECT_TOOLS, ...DELEGATE_TOOLS],
-        hooks: { PreToolUse: [{ matcher: 'Edit|Write|MultiEdit|NotebookEdit', hooks: [this.beforeEdit] }, { matcher: [MISSION_TOOL, CANVAS_TOOL, ...PROJECT_TOOLS, ...DELEGATE_TOOLS].join('|'), hooks: [onlyMainMission] }, ...(local && privateDir ? [{ hooks: [this.privateGate] }] : [])], ...(local && privateDir ? { PostToolUse: [{ hooks: [this.privateSeen] }] } : {}) },
+        hooks: { PreToolUse: [{ matcher: 'Edit|Write|MultiEdit|NotebookEdit', hooks: [this.beforeEdit] }, { matcher: [MISSION_TOOL, CANVAS_TOOL, JOBS_TOOL, ...PROJECT_TOOLS, ...DELEGATE_TOOLS].join('|'), hooks: [onlyMainMission] }, ...(local && privateDir ? [{ hooks: [this.privateGate] }] : [])], ...(local && privateDir ? { PostToolUse: [{ hooks: [this.privateSeen] }] } : {}) },
       },
     });
     void this.pump(this.q, run);
@@ -1314,8 +1316,38 @@ export class Tab {
         ...(brainDir ? this.noteTools(local) : []),
         ...this.projectTools(),
         ...(this.delegates ? [this.askLocal()] : []),
+        ...(jobsOff() ? [] : [this.jobsTool()]),
       ],
     });
+  }
+
+  // JOBS (server/jobs.ts): plan work for later, run in a closed box with nobody watching.
+  private jobsTool() {
+    return tool(
+      'jobs',
+      "Plan, list and change the user's scheduled jobs: use it when they want something done later or again and again. A job's prompt must stand alone: the job knows nothing of this chat. It runs in a closed box and sees only its own folder and the folders you name; it cannot send mail, push or publish. model: local for simple work (free, if set up), else sonnet. A schedule is one of every, once, or at (with days or dayOfMonth). After add or change, tell the user the plan in one line.",
+      {
+        action: z.enum(['list', 'add', 'change', 'delete', 'pause', 'resume', 'run']),
+        id: z.string().optional(),
+        title: z.string().optional(),
+        prompt: z.string().optional(),
+        every: z.number().optional().describe('Minutes, 15 or more'),
+        at: z.string().optional().describe('HH:MM, local time'),
+        days: z.array(z.string()).optional().describe('mon..sun'),
+        dayOfMonth: z.number().optional(),
+        once: z.string().optional().describe('YYYY-MM-DD HH:MM'),
+        model: z.string().optional().describe('haiku, sonnet (default), opus or local'),
+        read: z.array(z.string()).optional().describe('Full paths of folders it may read'),
+        write: z.array(z.string()).optional().describe('Full paths of folders it may change'),
+        notify: z.enum(['always', 'news', 'problems']).optional().describe('When the phone is told (default always)'),
+        maxMinutes: z.number().optional().describe('Default 20'),
+        maxUsd: z.number().optional().describe('Default 1'),
+      },
+      async (args) => {
+        const r = jobs().act(args, { by: this.state.meta.sessionId, private: !!this.state.info.private });
+        return { content: [{ type: 'text' as const, text: r.text }], ...(r.isError ? { isError: true } : {}) };
+      },
+    );
   }
 
   // ROUTER (server/delegate.ts): a cloud chat hands jobs to the local model, when one is set up.
@@ -1840,6 +1872,7 @@ function toolBody(name: string, input: Record<string, unknown>): string | undefi
   if ((name === 'Bash' || name === 'PowerShell') && typeof input.command === 'string') return cap(input.command);
   if (name === 'Edit') return cap(`${input.file_path}\n${lines(input.old_string, '- ')}\n${lines(input.new_string, '+ ')}`);
   if (name === 'Write') return cap(`${input.file_path}\n${lines(input.content, '+ ')}`);
+  if (name === JOBS_TOOL) return JSON.stringify(input, null, 2).slice(0, 40000); // the whole plan is what the owner OKs
   if (name === 'ExitPlanMode' && typeof input.plan === 'string') return input.plan.length > 40000 ? input.plan.slice(0, 40000) + '\n…' : input.plan;
   return undefined;
 }

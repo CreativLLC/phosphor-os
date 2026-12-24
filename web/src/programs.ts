@@ -211,7 +211,7 @@ async function editSite(site: Site | null, start?: { name: string; url: string }
 // Sites are drawn above the page, so they would hide any page overlay. While one is open, the site hides.
 // Watches only these targets: the chat streams into the page, so a whole-page observer would fire constantly.
 function watchOverlays(): void {
-  const drawers = ['history', 'projects', 'mcp', 'usage', 'station'].map((id) => document.getElementById(id)).filter((d) => d !== null);
+  const drawers = ['history', 'projects', 'mcp', 'usage', 'station', 'jobs'].map((id) => document.getElementById(id)).filter((d) => d !== null);
   const settings = document.getElementById('settings');
   const isOpen = () =>
     document.body.classList.contains('menu-open') ||

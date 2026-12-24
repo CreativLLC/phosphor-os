@@ -234,7 +234,7 @@ async function deliver(sub: Sub, payload: PushPayload): Promise<{ status: number
       headers: {
         TTL: String(TTL_S), // RFC 8030 §5.2
         Urgency: 'high', // §5.3: wake the phone now
-        Topic: topicFor(payload.tab || payload.k), // §5.4
+        Topic: topicFor(payload.tab || (payload.k === 'jobs' ? payload.title : payload.k)), // §5.4 (each job its own)
         'Content-Type': 'application/octet-stream',
         'Content-Encoding': 'aes128gcm', // RFC 8291 §4: exactly this one coding
         Authorization: `vapid t=${vapidJwt(new URL(sub.endpoint).origin, k.priv)}, k=${b64url(k.pub)}`, // RFC 8292 §3
@@ -343,10 +343,10 @@ export function watchForPush(ev: ServerEvent): void {
 }
 
 // Not about a chat (COMMENTS: new YouTube comments, server/comments.ts): a push to every device that wants it (prefs
-// `comments`, on unless turned off; k 'notes', the second brain's own health: always), outside quiet hours, plus a desktop note on this PC (the desktop app has no push).
-export function alertOwner(title: string, body: string, k: 'comments' | 'notes' = 'comments'): void {
-  const payload: PushPayload = { k, tab: '', title: title.slice(0, 60), body: body.slice(0, k === 'notes' ? 200 : 80), at: Date.now() };
-  const to = loadSubs().filter((s) => (k === 'notes' || s.prefs.comments !== false) && !inQuiet(s.prefs.quiet));
+// `comments`, on unless turned off; k 'notes', the second brain's own health, and 'jobs', server/jobs.ts: always), outside quiet hours, plus a desktop note on this PC (the desktop app has no push).
+export function alertOwner(title: string, body: string, k: 'comments' | 'notes' | 'jobs' = 'comments'): void {
+  const payload: PushPayload = { k, tab: '', title: title.slice(0, 60), body: body.slice(0, k === 'comments' ? 80 : 200), at: Date.now() };
+  const to = loadSubs().filter((s) => (k !== 'comments' || s.prefs.comments !== false) && !inQuiet(s.prefs.quiet));
   void Promise.allSettled(to.map((s) => deliver(s, payload)));
   const uid = process.getuid?.();
   const env = { ...process.env };
