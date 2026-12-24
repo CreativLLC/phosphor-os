@@ -64,6 +64,19 @@
   position: relative;
 }
 
+/* More choices than one line holds (THEME): three in a row, the rest under them. */
+.seg.seg-many {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.seg.seg-many button {
+  flex: 1 0 30%;
+  margin-left: 0;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
 /* PICTURE: the list and NEXT on one line. */
 .set-picture {
   display: flex;
@@ -91,13 +104,17 @@
 
 /* SECURITY: fingerprint login and password change. */
 .set-security {
-  margin-top: 8px;
+  margin: 8px 12px 0;
   padding-top: 8px;
   border-top: 1px dashed var(--line, var(--ph-dim));
 }
 
 .set-security .seg {
   flex-wrap: wrap;
+}
+
+.set-security .seg button {
+  letter-spacing: 0;
 }
 
 .set-wide {

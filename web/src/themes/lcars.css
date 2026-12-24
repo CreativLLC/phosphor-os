@@ -2042,7 +2042,8 @@ html[data-theme='lcars'] {
     border-radius: 0 999px 999px 0;
   }
 
-  .seg button:only-child {
+  .seg button:only-child,
+  .seg.seg-many button {
     border-radius: 999px;
   }
 

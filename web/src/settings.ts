@@ -109,7 +109,7 @@ export function mountSettings(root: HTMLElement): void {
   // usedBy: rows that only some themes use (CRT, accent) go dim with a note under the others; the choice is kept.
   const row = <K extends keyof Settings>(label: string, key: K, choices: Choice<K>[], usedBy?: keyof Pick<Theme, 'crt' | 'accent'>) => {
     const r = el('div', 'set-row');
-    const seg = el('div', 'seg');
+    const seg = el('div', choices.length > 4 ? 'seg seg-many' : 'seg');
     seg.setAttribute('role', 'group');
     seg.setAttribute('aria-label', label);
     const btns = choices.map((c) => {
