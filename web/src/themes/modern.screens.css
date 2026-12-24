@@ -1098,8 +1098,11 @@ html:is([data-theme='plain'], [data-theme='halo']) {
   .sys-llm {
     margin-left: calc(4.5ch + 10px);
   }
-  .sys-gpu-model {
-    font-size: var(--fs);
+  .sys-d.sys-gpu-model {
+    font-size: var(--fs); /* its margin counts in ch, like the rows above */
+    .sys-unload {
+      font-size: var(--fs-sm);
+    }
   }
   .sys-gpu-model-name {
     font-size: 12px;
