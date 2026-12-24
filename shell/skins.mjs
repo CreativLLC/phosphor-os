@@ -73,6 +73,20 @@ export const PALETTES = {
     font: MONO, display: "'Pixel Operator', " + MONO, radius: '4px', pill: '4px', frame: '#c8cce0', frameW: '3px', frameTop: '3px', frameSide: '3px', frameR: '6px',
     glow: 'none', logo: 'none',
   },
+  parchment: {
+    bgRgb: '239, 226, 197', tri: { bg: '239 226 197', fg: '56 39 26', gray: '228 209 168', primary: '147 48 29', dim: '107 78 52', alert: '147 48 29', ok: '74 100 38' },
+    bg: '#efe2c5', raise: '#f8efd9', deep: '#e4d1a8', hover: '#ecd9ae', text: '#38271a', bright: '#1f120c', dim: '#6b4e34', rgb: '92, 58, 28',
+    head: '#93301d', primary: '#93301d', onPrimary: '#fdf3e0', second: '#4a301c', onSecond: '#f8efd9', alert: '#93301d', ok: '#4a6426',
+    font: "'Alegreya', 'Palatino Linotype', Palatino, Georgia, serif", display: "'IM Fell English SC', 'Alegreya', Georgia, serif",
+    radius: '3px', pill: '3px', frame: '#5c3a1c', frameW: '1px', frameTop: '1px', frameSide: '1px', frameR: '2px', glow: 'none', logo: 'none',
+  },
+  dungeon: {
+    bgRgb: '23, 18, 14', tri: { bg: '23 18 14', fg: '234 223 200', gray: '42 34 27', primary: '224 173 76', dim: '179 162 133', alert: '255 122 94', ok: '165 194 104' },
+    bg: '#17120e', raise: '#241c16', deep: '#0b0806', hover: '#33271d', text: '#eadfc8', bright: '#fff6e2', dim: '#b3a285', rgb: '224, 173, 76',
+    head: '#e0ad4c', primary: '#8f1811', onPrimary: '#fff1d6', second: '#e0ad4c', onSecond: '#17120e', alert: '#ff7a5e', ok: '#a5c268',
+    font: "'Vollkorn', 'Palatino Linotype', Palatino, Georgia, serif", display: "'Pirata One', 'Vollkorn', Georgia, serif",
+    radius: '2px', pill: '2px', frame: '#a87a2a', frameW: '2px', frameTop: '2px', frameSide: '2px', frameR: '0px', glow: 'none', logo: 'none',
+  },
 };
 
 const files = new Map();
@@ -104,6 +118,13 @@ function fonts(theme) {
   if (theme === 'lcars') return [face("'Antonio'", 'web/src/fonts/antonio/antonio-latin-400-normal.woff2'), face("'Antonio'", 'web/src/fonts/antonio/antonio-latin-700-normal.woff2', 700)].join('\n');
   if (theme === 'cyber') return [400, 600].map((w) => face("'Chakra Petch'", `web/src/fonts/chakra-petch/chakra-petch-latin-${w}-normal.woff2`, w)).join('\n');
   if (theme === 'quest') return face("'Pixel Operator'", 'web/src/fonts/pixel-operator/pixel-operator-bold.woff2');
+  if (theme === 'parchment')
+    return [
+      ...[400, 700].map((w) => face("'Alegreya'", `web/src/fonts/alegreya/alegreya-latin-${w}-normal.woff2`, w)),
+      face("'IM Fell English SC'", 'web/src/fonts/im-fell-english-sc/im-fell-english-sc-latin-400-normal.woff2'),
+    ].join('\n');
+  if (theme === 'dungeon')
+    return [...[400, 700].map((w) => face("'Vollkorn'", `web/src/fonts/vollkorn/vollkorn-latin-${w}-normal.woff2`, w)), face("'Pirata One'", 'web/src/fonts/pirata-one/pirata-one-latin-400-normal.woff2')].join('\n');
   return face("'RC VT323'", 'node_modules/@fontsource/vt323/files/vt323-latin-400-normal.woff2');
 }
 

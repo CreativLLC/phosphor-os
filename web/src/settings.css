@@ -64,14 +64,15 @@
   position: relative;
 }
 
-/* More choices than one line holds (THEME): three in a row, the rest under them. */
+/* More choices than one line holds (THEME): each as wide as its word, the lines are filled. */
 .seg.seg-many {
   flex-wrap: wrap;
   gap: 4px;
 }
 
 .seg.seg-many button {
-  flex: 1 0 30%;
+  flex: 1 1 auto;
+  min-width: max-content;
   margin-left: 0;
   letter-spacing: 1px;
   white-space: nowrap;

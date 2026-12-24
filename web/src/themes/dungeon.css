@@ -1,0 +1,1620 @@
+/* DUNGEON theme: high fantasy the old way. A big black rule book by torch light: leather, forged iron, gold leaf and
+   blood red, gothic titles, and the fire paintings of John Martin behind it. Original work: no logos, names or art from
+   any game.
+   What makes it look right, so keep it: weight. Iron plates with a light upper edge, a gold line inside the frame, red
+   gems at the corners; only big things get the big frame (cards that wait for you, windows, menus). Gothic type is for
+   titles only, never for reading.
+   Color has a job: bone = text; gold = titles, frames and the choice; red = the main action, "now", life (the progress
+   bar); blue = magic: links, code (squared paper, like the maps in old game books) and the context gauge; green = done
+   and healthy; orange = waits for you.
+   Same selector habits as cyber.css. No CRT effects. Only opacity moves (the torches). */
+
+@import '../fonts/pirata-one/pirata-one.css';
+@import '../fonts/vollkorn/vollkorn.css';
+@import '../fonts/courier-prime/courier-prime.css';
+
+/* ---------------------------------------------------------------- tokens */
+
+:root[data-theme='dungeon'] {
+  --du-bone: #eadfc8;
+  --du-dim: #b3a285;
+  --du-gold: #e0ad4c;
+  --du-gold-2: #a87a2a;
+  --du-blood: #8f1811;
+  --du-red: #ff7a5e; /* red for letters on black */
+  --du-ember: #ff9a3c;
+  --du-blue: #8fc1dc;
+  --du-green: #a5c268;
+  --du-ink: #0b0806;
+  --du-iron: linear-gradient(180deg, #51493f, #332d27 55%, #28231e);
+  --du-hide: rgb(17 13 10 / 0.86); /* leather over the picture */
+  --du-solid: #17120e;
+  --du-line: rgb(168 122 42 / 0.42);
+  --du-beam: 14px; /* the moulding under the top bar */
+  --du-plate: inset 0 1px 0 rgb(255 236 200 / 0.24), inset 0 -1px 0 rgb(0 0 0 / 0.5), 0 2px 4px rgb(0 0 0 / 0.55);
+
+  /* TOKEN CONTRACT (theme.css) */
+  --ph: var(--du-bone);
+  --ph-bright: #fff6e2;
+  --ph-dim: var(--du-dim);
+  --ph-faint: rgb(224 173 76 / 0.12);
+  --ph-rgb: 224 173 76;
+  --bg: #100c09;
+  --bg-raise: #1b1511;
+  --bg-deep: rgb(8 6 4 / 0.82);
+  --bg-hot: #2a1610;
+  --line: var(--du-line);
+  --accent: #c4281c;
+  --accent-bright: #ff7a5e;
+  --accent-rgb: 196 40 28;
+  --font: 'Vollkorn', 'Palatino Linotype', Palatino, Georgia, serif;
+  --head: 'Pirata One', 'Vollkorn', Georgia, serif;
+  --mono: 'Courier Prime', ui-monospace, Consolas, monospace;
+  --fs: 17.5px;
+  --fs-sm: max(14.5px, calc(var(--fs) * 0.88));
+
+  --glow: none;
+  --glow-strong: 0 0 12px rgb(255 140 50 / 0.45);
+  --scan: 0;
+  --vignette: 0;
+  --screen-r: 0px;
+
+  /* The big frame: an iron band, a gold line inside, a red gem at each corner. */
+  --du-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cg fill='none'%3E%3Crect x='4' y='4' width='52' height='52' stroke='%230a0705' stroke-width='8'/%3E%3Crect x='4.500' y='4.500' width='51' height='51' stroke='%23554c40' stroke-width='5'/%3E%3Crect x='2.500' y='2.500' width='55' height='55' stroke='%23988b76'/%3E%3Crect x='6.500' y='6.500' width='47' height='47' stroke='%232a251f'/%3E%3Crect x='10.500' y='10.500' width='39' height='39' stroke='%23b5832c'/%3E%3C/g%3E%3Cg stroke='%23e0ad4c' stroke-width='1.300' fill='%23221c17'%3E%3Cpath id='a' d='M9 .8 17.200 9 9 17.200.8 9z'/%3E%3Cpath d='M51 .8 59.200 9 51 17.200 42.800 9z'/%3E%3Cpath d='M9 42.800 17.200 51 9 59.200.8 51z'/%3E%3Cpath d='M51 42.800 59.200 51 51 59.200 42.800 51z'/%3E%3C/g%3E%3Cg fill='%23b3231a' stroke='%23ffb199' stroke-width='.6'%3E%3Cpath d='M9 4.800 13.200 9 9 13.200 4.800 9z'/%3E%3Cpath d='M51 4.800 55.200 9 51 13.200 46.800 9z'/%3E%3Cpath d='M9 46.800 13.200 51 9 55.200 4.800 51z'/%3E%3Cpath d='M51 46.800 55.200 51 51 55.200 46.800 51z'/%3E%3C/g%3E%3C/svg%3E");
+  /* A 20-sided die: the mark of the machine. A sword: the mark of the player. */
+  --du-d20: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.500' stroke-linejoin='round'%3E%3Cpath d='M12 1.200 21.400 6.600v10.800L12 22.800 2.600 17.400V6.600z'/%3E%3Cpath d='M12 6.200 18.200 16.400H5.800zM12 1.200v5M2.600 6.600 12 6.200l9.400.4-3.200 9.800 3.200 1M2.600 6.600l3.200 9.800-3.200 1M5.800 16.400 12 22.800l6.200-6.400'/%3E%3C/svg%3E");
+  --du-sword: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M22 2l-1.200 5.600L10.600 17.800l2 2-1.700 1.700-3-3-3.300 3.300a1.700 1.700 0 0 1-2.400-2.400l3.300-3.300-3-3 1.700-1.700 2 2L16.400 3.200z'/%3E%3C/svg%3E");
+}
+
+:root[data-theme='dungeon'][data-size='s'] {
+  --fs: 15.5px;
+}
+
+:root[data-theme='dungeon'][data-size='l'] {
+  --fs: 20.5px;
+}
+
+/* The pixel crew by torch light. Ramps: sprites/palette.css. */
+:root[data-theme='dungeon'] {
+  --sprite-dim: #6e5228;
+  --sprite: #c08a3a;
+  --sprite-bright: #ffe2a6;
+  --sprite-face: #ff5a36;
+  --sprite-outline: #070504;
+  --sprite-wall: #191411;
+  --sprite-wall-lit: #2c2420;
+  --sprite-deep: #4a2c18;
+  --sprite-white: #fff3da;
+  --sprite-face-dim: #5e1a10;
+  --sprite-skin-1: #8e4f2e;
+  --sprite-skin-2: #cf8f60;
+  --sprite-skin-3: #f7c898;
+  --sprite-cloth-1: #4c0f0a;
+  --sprite-cloth-2: #96231a;
+  --sprite-cloth-3: #dc5038;
+  --sprite-metal-1: #38332d;
+  --sprite-metal-2: #7a7062;
+  --sprite-metal-3: #c9bda6;
+  --sprite-fire-1: #e4531a;
+  --sprite-fire-2: #ffce58;
+  --sprite-sky-1: #234a62;
+  --sprite-sky-2: #6fa9c6;
+  --sprite-wood-1: #3e2413;
+  --sprite-wood-2: #7c4e2a;
+  --sprite-leaf-1: #46581e;
+  --sprite-leaf-2: #92aa48;
+}
+
+html[data-theme='dungeon']::before,
+html[data-theme='dungeon']::after {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- base controls (low specificity on purpose) */
+
+:where(html[data-theme='dungeon']) body ::selection {
+  background: #a3261b;
+  color: #fff6e2;
+}
+
+:where(html[data-theme='dungeon']) body :focus-visible {
+  outline: 2px solid var(--du-ember);
+  outline-offset: 2px;
+}
+
+:where(html[data-theme='dungeon']) body h1,
+:where(html[data-theme='dungeon']) body h2,
+:where(html[data-theme='dungeon']) body h3 {
+  font-family: var(--head);
+  font-weight: 400;
+  letter-spacing: 1px;
+}
+
+/* A button is a forged iron plate. */
+:where(html[data-theme='dungeon']) body button {
+  border: 1px solid #0a0705;
+  border-radius: 2px;
+  background: var(--du-iron);
+  box-shadow: var(--du-plate);
+  color: var(--du-bone);
+  text-shadow: 0 1px 1px #000;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  padding: 4px 13px;
+}
+
+@media (hover: hover) {
+  :where(html[data-theme='dungeon']) body button:hover {
+    background: linear-gradient(180deg, #665a4a, #40372e 55%, #332c25);
+    color: #ffd98c;
+  }
+}
+
+:where(html[data-theme='dungeon']) body button.on {
+  border-color: var(--du-gold);
+  color: #ffd98c;
+}
+
+:where(html[data-theme='dungeon']) body button:active {
+  background: #1f1a16;
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.8);
+}
+
+:where(html[data-theme='dungeon']) body button:disabled {
+  opacity: 1;
+  background: rgb(40 35 30 / 0.6);
+  box-shadow: none;
+  color: #80745f;
+}
+
+:where(html[data-theme='dungeon']) body button.primary {
+  border-color: var(--du-gold);
+  background: linear-gradient(180deg, #c93526, #951b12 55%, #74120b);
+  box-shadow: inset 0 1px 0 rgb(255 200 170 / 0.45), 0 2px 5px rgb(0 0 0 / 0.6);
+  color: #fff1d6;
+}
+
+:where(html[data-theme='dungeon']) body button.primary:hover,
+:where(html[data-theme='dungeon']) body button.primary:active {
+  background: linear-gradient(180deg, #e44a37, #ad2417 55%, #8a180f);
+  color: #fffaf0;
+}
+
+:where(html[data-theme='dungeon']) body input,
+:where(html[data-theme='dungeon']) body textarea {
+  border: 1px solid #5c5142;
+  border-radius: 2px;
+  background: var(--bg-deep);
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.7);
+  color: #fff6e2;
+  caret-color: var(--du-ember);
+}
+
+:where(html[data-theme='dungeon']) body input:focus,
+:where(html[data-theme='dungeon']) body textarea:focus,
+:where(html[data-theme='dungeon']) body select:focus {
+  border-color: var(--du-gold);
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.7), 0 0 10px rgb(255 140 50 / 0.22);
+}
+
+:where(html[data-theme='dungeon']) body ::placeholder {
+  color: #8d7f68;
+  font-style: italic;
+}
+
+:where(html[data-theme='dungeon']) body select {
+  border: 1px solid #0a0705;
+  border-radius: 2px;
+  background-color: #332d27;
+  background-image: linear-gradient(45deg, transparent 50%, var(--du-gold) 50%), linear-gradient(135deg, var(--du-gold) 50%, transparent 50%);
+  box-shadow: var(--du-plate);
+  color: var(--du-bone);
+  text-shadow: none;
+  font-weight: 700;
+}
+
+:where(html[data-theme='dungeon']) body select option {
+  background: var(--du-solid);
+  color: var(--du-bone);
+}
+
+:where(html[data-theme='dungeon']) body ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+:where(html[data-theme='dungeon']) body ::-webkit-scrollbar-thumb {
+  background: #6b5f4e;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+
+:where(html[data-theme='dungeon']) body ::-webkit-scrollbar-thumb:hover {
+  background: var(--du-gold);
+  background-clip: padding-box;
+}
+
+html[data-theme='dungeon'] {
+  /* ---------------------------------------------------------------- the world behind the book, and two torches */
+
+  body {
+    background:
+      linear-gradient(180deg, rgb(8 5 3 / 0.5), rgb(8 5 3 / 0.3) 40%, rgb(8 5 3 / 0.45)),
+      #0b0705 var(--art, url(./art/pandemonium.webp)) center / cover no-repeat fixed;
+    text-shadow: none;
+    font-variant-numeric: lining-nums;
+  }
+  body::before,
+  body::after {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    bottom: -18vh;
+    width: 62vw;
+    height: 74vh;
+    pointer-events: none;
+    background: radial-gradient(closest-side, rgb(255 122 30 / 0.34), rgb(255 90 20 / 0.12) 48%, transparent);
+    animation: du-torch 3.1s ease-in-out infinite alternate;
+    will-change: opacity;
+  }
+  body::before {
+    left: -24vw;
+  }
+  body::after {
+    right: -24vw;
+    animation-duration: 2.3s;
+    animation-delay: -1.2s;
+  }
+
+  /* ---------------------------------------------------------------- frame */
+
+  /* The top bar: leather with a gold edge, then a strip of red: the open tab is a banner that joins it. */
+  #top {
+    position: relative;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 7px 12px 0;
+    border: 0;
+    background:
+      url(./art/dungeon/moulding.webp) 0 100% / auto var(--du-beam) repeat-x,
+      linear-gradient(to top, #7d1710 calc(var(--du-beam) + 3px), var(--du-gold) 0 calc(var(--du-beam) + 4px), #0a0705 0 calc(var(--du-beam) + 5px), transparent 0),
+      url(./art/leather.webp) 0 0 / 256px,
+      #1d1611;
+    background-blend-mode: normal, normal, multiply, normal;
+    box-shadow: 0 2px 0 #050302, 0 8px 20px rgb(0 0 0 / 0.75);
+    z-index: 6;
+  }
+  #top > button {
+    margin-bottom: calc(11px + var(--du-beam));
+  }
+  .brand {
+    align-self: center;
+    margin-bottom: calc(8px + var(--du-beam));
+    color: var(--du-gold);
+    filter: drop-shadow(0 1px 1px #000);
+  }
+  #left,
+  #right {
+    border: 0;
+    background: var(--du-hide);
+  }
+  #left {
+    border-right: 1px solid #0a0705;
+    box-shadow: inset -1px 0 0 var(--du-line);
+  }
+  #right {
+    border-left: 1px solid #0a0705;
+    box-shadow: inset 1px 0 0 var(--du-line);
+  }
+  #center {
+    background: none;
+  }
+
+  /* Two iron columns with bronze capitals carry the top bar and part the chat from the side panels. Franz Sales Meyer drew
+     the parts (1892); the metal is painted under his lines. The shaft repeats, so a column fits every window height. */
+  @media not ((max-width: 820px) or ((pointer: coarse) and (max-width: 1150px))) {
+    #center {
+      margin-inline: 34px;
+    }
+    #log::before,
+    #log::after {
+      content: '';
+      position: absolute;
+      z-index: 5;
+      top: -3px;
+      bottom: 0;
+      left: -45px;
+      box-sizing: border-box;
+      width: 54px;
+      border: 0 solid transparent;
+      border-width: 42px 0 190px;
+      background:
+        url(./art/dungeon/column-top.webp) 50% 0 / 54px 42px no-repeat border-box,
+        url(./art/dungeon/column-base.webp) 50% 100% / 54px 190px no-repeat border-box,
+        url(./art/dungeon/column-mid.webp) 50% 0 / 54px 192px round padding-box;
+      filter: drop-shadow(0 0 5px rgb(0 0 0 / 0.9));
+      pointer-events: none;
+    }
+    #log::after {
+      left: auto;
+      right: -45px;
+    }
+    /* The bars at the foot run on under the columns. */
+    #center > #progress,
+    #center > #composer {
+      margin-inline: -34px;
+      border-inline: 34px solid transparent;
+      background-clip: border-box;
+    }
+    #left {
+      padding-right: 20px;
+    }
+    #right {
+      padding-left: 11px;
+    }
+  }
+
+  #tabs {
+    scrollbar-width: none; /* its bar would lie on the border */
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .tab,
+  .panel-switch button,
+  #top .tab-group-label.folded {
+    margin-bottom: calc(5px + var(--du-beam));
+    border: 1px solid #0a0705;
+    border-bottom: 0;
+    border-radius: 9px 9px 0 0 / 13px 13px 0 0;
+    background: linear-gradient(180deg, #4a4238, #2a2520);
+    box-shadow: inset 0 1px 0 rgb(255 236 200 / 0.26);
+    color: #c9b999;
+    text-shadow: 0 1px 1px #000;
+  }
+  .tab .tab-label,
+  .tab .tab-close,
+  .tab .tab-add {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+  }
+  .tab .tab-label {
+    padding-left: 13px;
+  }
+  .tab .tab-close {
+    padding: 0 11px 0 3px;
+    opacity: 0.6;
+  }
+  .tab .tab-close:hover {
+    opacity: 1;
+    color: var(--du-red);
+  }
+  @media (hover: hover) {
+    .tab:not(.on):hover,
+    .panel-switch button:not(.on):hover {
+      background: linear-gradient(180deg, #5e5446, #38312a);
+      color: #fff1d6;
+    }
+  }
+  .tab.on,
+  .panel-switch button.on {
+    margin-bottom: calc(3px + var(--du-beam));
+    padding-block: 4px 5px;
+    border-color: var(--du-gold);
+    background: linear-gradient(180deg, #b52b1e, #931c13 45%, #7d1710);
+    box-shadow: inset 0 1px 0 rgb(255 200 160 / 0.5);
+    color: #fff1d6;
+  }
+  .tab.attention {
+    box-shadow: inset 0 3px 0 var(--du-ember);
+    animation: none;
+  }
+  .tab.attention .tab-dot::before {
+    outline: 0;
+    border-radius: 2px;
+    background: var(--du-ember);
+    color: var(--du-ink);
+  }
+  .tab-group,
+  .tab-group.folded {
+    align-items: flex-end;
+    gap: 4px;
+    border: 0;
+    outline: 0;
+    background: none;
+  }
+  #top .tab-group-label:not(.folded),
+  #top .tab-add {
+    align-self: center;
+    margin-bottom: var(--du-beam);
+    font-family: var(--font);
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--du-gold);
+  }
+  .tab-group-count {
+    border-radius: 8px;
+    background: rgb(224 173 76 / 0.24);
+    color: #fff1d6;
+  }
+  #top .tab-group-label.folded.on {
+    border-color: var(--du-gold);
+  }
+  #top .tab-group-label.folded.attention {
+    background: #7a4214;
+    box-shadow: inset 0 3px 0 var(--du-ember);
+    animation: none;
+  }
+  #top > #btn-update {
+    border-color: #6b4a12;
+    background: linear-gradient(180deg, #f3cf7c, #c8922f 60%, #a87420);
+    color: #221503;
+    text-shadow: 0 1px 0 rgb(255 240 200 / 0.5);
+  }
+  body.menu-open #top #btn-menu,
+  #btn-canvas[aria-pressed='true'],
+  .docs.dc-show-side .dc-files-btn {
+    border-color: var(--du-gold);
+    background: linear-gradient(180deg, #b52b1e, #7d1710);
+    color: #fff1d6;
+  }
+  #top:has(.top-tools .st-badge:not([hidden]), .top-tools .news) #btn-menu::after {
+    background: var(--du-ember);
+    box-shadow: 0 0 8px var(--du-ember);
+  }
+  .top-tools > button {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+  @media (hover: hover) {
+    .top-tools > button:hover {
+      background: linear-gradient(90deg, rgb(163 38 27 / 0.75), rgb(163 38 27 / 0.1));
+    }
+  }
+  .menu-head {
+    color: var(--du-gold);
+    font-family: var(--head);
+    font-size: calc(var(--fs) * 1.16);
+    letter-spacing: 1px;
+  }
+
+  /* The big frame */
+  .top-tools,
+  dialog,
+  .settings-pop,
+  .slash-menu,
+  .login-box,
+  :is(.item.ask, .item.perm):not(:has(> .status)) {
+    border: 15px solid transparent;
+    border-image: url(./art/dungeon/frame-big.webp) 70 / 28px round;
+    border-radius: 0;
+    background: url(./art/leather.webp) 0 0 / 256px, var(--du-solid);
+    background-blend-mode: multiply;
+    background-clip: border-box;
+    background-origin: border-box;
+    box-shadow: 0 14px 44px rgb(0 0 0 / 0.75);
+  }
+  .top-tools {
+    width: 324px;
+    padding: 14px 16px 16px;
+  }
+
+  /* The foot of the left panel: a colored print, as much of it as there is room for. */
+  &.hide-left #left {
+    display: none;
+  }
+  &:not(.hide-left) #left {
+    display: flex;
+    flex-direction: column;
+    &::after {
+      content: '';
+      flex: 1 0 190px;
+      max-height: 372px;
+      margin: 14px 0 12px 10px;
+      border: 7px solid transparent;
+      border-image: url(./art/dungeon/frame-gold.webp) 80 / 32px;
+      background: url(./art/dungeon/knight-dragon.webp) 50% 34% / cover no-repeat border-box;
+    }
+  }
+
+  /* ---------------------------------------------------------------- headings of the side panels */
+
+  :is(.crew-h, .ms-h) {
+    align-items: center;
+    margin-bottom: 7px;
+    color: var(--du-gold);
+    font-family: var(--head);
+    font-weight: 400;
+    font-size: calc(var(--fs) * 1.34);
+    line-height: 1.1;
+    letter-spacing: 1.2px;
+    text-shadow: 0 2px 2px #000;
+  }
+  /* The line is a spear. */
+  :is(.crew-h, .ms-h)::after {
+    content: '';
+    align-self: center;
+    flex: 1 1 0;
+    min-width: 14px;
+    height: 15px;
+    border: 0;
+    background:
+      url(./art/dungeon/spear.webp) 100% 50% / auto 15px no-repeat,
+      linear-gradient(180deg, #0a0502 1px, #e7b862 1px 2px, #8a5c22 2px 4px, #0a0502 4px) 0 50% / calc(100% - 60px) 5px no-repeat;
+  }
+  :is(.crew-h-extra, .ms-h-extra) {
+    color: var(--du-dim);
+    font-family: var(--font);
+    font-size: calc(var(--fs) * 0.86);
+    letter-spacing: 0.3px;
+  }
+  .crew-h-link > span:first-child {
+    text-decoration: none;
+  }
+  .crew-h .today-new {
+    padding: 0 8px;
+    font-size: calc(var(--fs) * 0.8);
+  }
+
+  /* Operator and crew cards: iron plates */
+  :is(.op, .agent, .thread) {
+    border: 1px solid #0a0705;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #2c2620, #1d1814);
+    box-shadow: inset 0 0 0 1px rgb(152 139 118 / 0.32), 0 2px 5px rgb(0 0 0 / 0.5);
+  }
+  .op[data-state='alert'] {
+    box-shadow: inset 0 0 0 1px var(--du-ember);
+  }
+  .agent.st-failed {
+    box-shadow: inset 0 0 0 1px #c4281c;
+  }
+  .op-name {
+    letter-spacing: 1px;
+  }
+  :is(.op-name, .agent-name) {
+    color: #fff1d6;
+    font-weight: 700;
+  }
+  :is(.op-tag, .agent-tag) {
+    border: 0;
+    border-radius: 2px;
+    padding: 0 6px;
+    background: rgb(165 194 104 / 0.18);
+    color: var(--du-green);
+    font-weight: 700;
+    font-size: calc(var(--fs) * 0.74);
+    letter-spacing: 0.4px;
+    line-height: 1;
+    padding-block: 5px 2px;
+  }
+  .op[data-state='alert'] .op-tag {
+    padding: 5px 6px 2px;
+    background: var(--du-ember);
+    color: var(--du-ink);
+    animation: none;
+  }
+  .agent.st-failed .agent-tag {
+    background: rgb(196 40 28 / 0.3);
+    color: var(--du-red);
+  }
+  .scene {
+    border: 1px solid #0a0705;
+    box-shadow: 0 0 0 1px var(--du-gold-2);
+  }
+  :is(.op-time, .agent-time, .today-time) {
+    color: var(--du-dim);
+  }
+  :is(.today-ev, .today-rem, .ideas-row) {
+    border: 0;
+    border-bottom: 1px solid rgb(152 139 118 / 0.2);
+    background: none;
+    box-shadow: none;
+  }
+  .today-ev.now {
+    background: linear-gradient(90deg, rgb(163 38 27 / 0.5), transparent);
+  }
+  .today-ev.now :is(.today-time, .today-title) {
+    color: #fff1d6;
+    font-weight: 700;
+  }
+  .ideas-proj {
+    color: var(--du-blue);
+  }
+  .crew-empty {
+    border: 0;
+  }
+  .ideas-row button {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+  .who-btns {
+    margin-left: auto;
+  }
+
+  /* ---------------------------------------------------------------- mission */
+
+  .panel-switch {
+    --du-beam: 0px;
+    align-items: flex-end;
+    gap: 4px;
+    padding: 9px 10px 0;
+    border: 0;
+    background: linear-gradient(to top, #050302 1px, #7d1710 1px 4px, var(--du-gold) 4px 5px, #0a0705 5px 6px, transparent 6px);
+  }
+  .panel-switch button {
+    flex: 1;
+    padding-inline: 2px;
+    font-size: calc(var(--fs) * 0.82);
+    letter-spacing: 0;
+    text-align: center;
+  }
+  .ms-title {
+    color: #fff1d6;
+    font-family: var(--head);
+    font-size: calc(var(--fs) * 1.3);
+    line-height: 1.1;
+    letter-spacing: 0.6px;
+  }
+  .ms-step {
+    border: 0;
+    box-shadow: none;
+  }
+  /* The marks: an empty setting, a gold stud when done, a red gem where you are. */
+  .ms-step .mk {
+    font-size: 0;
+  }
+  .ms-step .mk::before {
+    content: '';
+    display: block;
+    width: 10px;
+    height: 10px;
+    margin: 0.3em 7px 0 3px;
+    border: 1px solid #8d7f68;
+    font-size: var(--fs);
+    transform: rotate(45deg);
+  }
+  .ms-step.done {
+    color: var(--du-dim);
+  }
+  .ms-step.done .mk::before {
+    border-color: #5c4312;
+    background: linear-gradient(135deg, #f3cf7c, #a87420);
+  }
+  .ms-step.cur {
+    background: linear-gradient(90deg, rgb(163 38 27 / 0.6), transparent);
+    color: #fff6e2;
+    font-weight: 700;
+  }
+  .ms-step.cur .mk::before {
+    border-color: #ffc0a8;
+    background: linear-gradient(135deg, #ff8a6a, #b3231a 55%, #6e0f08);
+    box-shadow: 0 0 9px rgb(255 90 50 / 0.9);
+  }
+  .ms-row::after {
+    color: rgb(168 122 42 / 0.5);
+    border-color: rgb(168 122 42 / 0.5);
+  }
+  .ms-v {
+    color: #fff1d6;
+  }
+
+  /* Progress: life in a glass tube. The context gauge: mana. */
+  .seg-bar {
+    gap: 0;
+    padding: 2px;
+    border: 1px solid #0a0705;
+    border-radius: 8px;
+    background: #0d0806;
+    box-shadow: 0 0 0 1px #8a7d69, inset 0 1px 4px #000;
+  }
+  .seg-bar .seg {
+    background: none;
+    box-shadow: none;
+  }
+  .seg-bar .seg:first-child {
+    border-radius: 5px 0 0 5px;
+  }
+  .seg-bar .seg:last-child {
+    border-radius: 0 5px 5px 0;
+  }
+  .seg-bar .seg.on {
+    background: linear-gradient(180deg, #ff9a80 0, #d9301f 28%, #9b150c 75%, #6a0c06);
+    box-shadow: none;
+  }
+  .seg-bar .seg.cur {
+    background: linear-gradient(180deg, #ffd98c, #e0862a 45%, #9b4c0c);
+  }
+  /* The progress bar is a dagger; the blade fills with red. */
+  .pg-bar {
+    position: relative;
+    margin-left: 84px;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    overflow: visible;
+    background: url(./art/dungeon/dagger-blade.webp) 0 50% / 100% 100% no-repeat;
+    box-shadow: none;
+    clip-path: none;
+  }
+  .pg-bar::before {
+    content: '';
+    position: absolute;
+    right: calc(100% - 7px);
+    top: 50%;
+    z-index: 1;
+    width: 90px;
+    height: 24px;
+    background: url(./art/dungeon/dagger-hilt.webp) 100% 50% / contain no-repeat;
+    transform: translateY(-50%);
+  }
+  .pg-bar .seg,
+  .pg-bar .seg:first-child,
+  .pg-bar .seg:last-child {
+    border-radius: 0;
+  }
+  .pg-bar .seg.on {
+    background: linear-gradient(180deg, transparent 1px, rgb(255 110 80 / 0.75) 2px, rgb(190 30 18 / 0.86) 40%, rgb(110 10 6 / 0.9) 90%, transparent 95%);
+  }
+  .pg-bar .seg.cur {
+    background: linear-gradient(180deg, transparent 1px, rgb(255 226 150 / 0.9) 2px, rgb(224 134 42 / 0.9) 40%, rgb(130 60 10 / 0.9) 90%, transparent 95%);
+  }
+  .ms-ctx .seg.on,
+  .pg-ctx-bar i.on {
+    background: linear-gradient(180deg, #bfe6ff, #3f86b8 40%, #1f4d78);
+  }
+  #progress {
+    border: 0;
+    border-top: 1px solid var(--du-line);
+    background: rgb(17 13 10 / 0.88);
+  }
+  .pg {
+    letter-spacing: 0.4px;
+  }
+  .pg-pct {
+    color: #fff1d6;
+    font-weight: 700;
+  }
+  .pg-bar {
+    height: 16px;
+  }
+  .pg-tag {
+    border: 0;
+    border-radius: 2px;
+    padding: 6px 8px 3px;
+    line-height: 1;
+    background: rgb(165 194 104 / 0.2);
+    color: var(--du-green);
+    font-weight: 700;
+  }
+  #progress[data-state='attn'] .pg-tag,
+  .ms-alert {
+    padding: 5px 8px 2px;
+    line-height: 1;
+    border-radius: 2px;
+    background: var(--du-ember);
+    color: var(--du-ink);
+    animation: none;
+  }
+
+  /* ---------------------------------------------------------------- chat */
+
+  .item .who {
+    color: var(--du-gold);
+    font-family: var(--head);
+    font-size: calc(var(--fs) * 1.3);
+    letter-spacing: 1.2px;
+    text-shadow: 0 2px 2px #000, 0 0 6px #000;
+  }
+  .item .who-p {
+    display: none;
+  }
+  .who .when {
+    color: #d9c9a8;
+    font-family: var(--font);
+    font-size: calc(var(--fs) * 0.84);
+    letter-spacing: 0;
+  }
+  .item.claude .who {
+    gap: 9px;
+    margin-bottom: 5px;
+  }
+  .item.claude .who::before,
+  .item.user .who::before {
+    content: '';
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 21px;
+    height: 21px;
+    background: currentColor;
+    -webkit-mask: var(--du-d20) center / contain no-repeat;
+    mask: var(--du-d20) center / contain no-repeat;
+  }
+  .item.user .who::before {
+    width: 17px;
+    height: 17px;
+    -webkit-mask-image: var(--du-sword);
+    mask-image: var(--du-sword);
+  }
+  .item.claude .who::after {
+    height: 15px;
+    border: 0;
+    background:
+      url(./art/dungeon/spear.webp) 100% 50% / auto 15px no-repeat,
+      linear-gradient(180deg, #0a0502 1px, #e7b862 1px 2px, #8a5c22 2px 4px, #0a0502 4px) 0 50% / calc(100% - 60px) 5px no-repeat;
+  }
+  .item.claude .body {
+    padding: 12px 18px;
+    border: 6px solid transparent;
+    border-image: url(./art/dungeon/frame-gold.webp) 80 / 32px;
+    background: linear-gradient(180deg, rgb(33 26 21 / 0.96), rgb(19 15 12 / 0.96)) border-box;
+    box-shadow: 0 5px 16px rgb(0 0 0 / 0.65);
+    color: var(--du-bone);
+    line-height: 1.4;
+  }
+  /* The first letter of an answer, gothic and gold. Raised, not dropped: it fits a one-line answer too. */
+  .item.claude .body.md > p:first-child::first-letter {
+    margin-right: 7px;
+    padding: 5px 8px 2px;
+    border: 2px solid #c08c3a;
+    background: url(./art/dungeon/letter.webp) 50% / 52px;
+    color: #ffe9b8;
+    font-family: var(--head);
+    font-size: 1.9em;
+    line-height: 1.1;
+    text-shadow: 0 0 3px #1c0603, 0 0 3px #1c0603, 1px 2px 2px #1c0603;
+  }
+  .item.user {
+    border: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .item.user .who {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 9px;
+    margin-bottom: 5px;
+    color: #ffb27e;
+  }
+  .item.user .body {
+    padding: 9px 20px;
+    border: 6px solid transparent;
+    border-image: url(./art/dungeon/frame-iron.webp) 80 / 32px;
+    background: linear-gradient(180deg, rgb(98 22 15 / 0.96), rgb(66 14 9 / 0.96)) border-box;
+    box-shadow: 0 5px 14px rgb(0 0 0 / 0.65);
+    color: #fff1d6;
+  }
+  /* Thoughts, readings and notes under a message: dark leather, never bare letters on the picture. */
+  :is(.item.thinking > .line, .item.thinking > .gist, .item.thinking > pre, .item > .route) {
+    width: fit-content;
+    max-width: 100%;
+    padding: 1px 10px;
+    background: rgb(17 13 10 / 0.86);
+    color: #cbbb9c;
+  }
+  .item.thinking {
+    opacity: 1;
+  }
+  .item.thinking .meta {
+    color: var(--du-dim);
+  }
+  .item.thinking :is(.gist, pre) {
+    font-style: italic;
+  }
+  .item.image {
+    width: fit-content;
+    max-width: 100%;
+    padding: 9px 13px;
+    background: rgb(17 13 10 / 0.86);
+  }
+  :is(.item.note, .tool-group) {
+    opacity: 1;
+  }
+  .tg-sum {
+    width: fit-content;
+    max-width: 100%;
+    padding: 2px 11px;
+    background: rgb(17 13 10 / 0.86);
+    color: #cbbb9c;
+  }
+  .item.tool .line {
+    color: #cbbb9c;
+  }
+  .item.tool .name {
+    color: var(--du-blue);
+  }
+  .item.note .body {
+    padding: 1px 11px;
+    background: rgb(17 13 10 / 0.86);
+    color: #cbbb9c;
+    font-style: italic;
+  }
+  /* Code: blue squared paper, like the maps in old game books. */
+  pre.code,
+  .md pre {
+    border: 1px solid #0a0705;
+    background:
+      linear-gradient(rgb(150 205 240 / 0.1) 1px, transparent 1px) 0 0 / 14px 14px,
+      linear-gradient(90deg, rgb(150 205 240 / 0.1) 1px, transparent 1px) 0 0 / 14px 14px,
+      #10273b;
+    box-shadow: inset 0 0 0 1px rgb(143 193 220 / 0.4);
+    color: #d5e8f4;
+    font-family: var(--mono);
+    font-size: calc(var(--fs) * 0.88);
+    line-height: 1.35;
+  }
+  .md code {
+    padding: 0 0.3em;
+    border: 0;
+    border-radius: 2px;
+    background: rgb(63 134 184 / 0.26);
+    color: #bfe0f3;
+    font-family: var(--mono);
+    font-size: 0.9em;
+  }
+  .md pre code {
+    padding: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+  }
+  .md a {
+    color: var(--du-blue);
+    text-underline-offset: 3px;
+  }
+  .md b,
+  .md strong {
+    color: #ffd98c;
+    font-weight: 700;
+  }
+  .md ul > li::before {
+    content: '';
+    left: -1.05em;
+    top: 0.52em;
+    width: 6px;
+    height: 6px;
+    background: #c4281c;
+    transform: rotate(45deg);
+  }
+  .md ol > li::marker {
+    color: var(--du-gold);
+    font-family: var(--head);
+    font-size: 1.15em;
+  }
+  .md blockquote {
+    border-left: 3px solid #c4281c;
+    background: rgb(196 40 28 / 0.12);
+    color: var(--du-bone);
+    font-style: italic;
+  }
+  .md :is(h1, h2, h3, h4) {
+    color: var(--du-gold);
+    font-family: var(--head);
+    font-weight: 400;
+    letter-spacing: 0.8px;
+  }
+  .md :is(h1, h2) {
+    border-bottom: 1px solid var(--du-line);
+  }
+  .md th {
+    background: rgb(143 24 17 / 0.7);
+    color: #ffe2a6;
+  }
+  .md th,
+  .md td {
+    border-color: var(--du-line);
+  }
+  .md hr {
+    border-color: var(--du-line);
+  }
+  pre.code .add {
+    background: rgb(165 194 104 / 0.18);
+    color: #dcefb0;
+  }
+  pre.code .del {
+    background: rgb(196 40 28 / 0.28);
+    color: #ffc4b6;
+  }
+
+  /* Permission and question: the big frame, shut with a clasp */
+  #log > :is(.item.ask, .item.perm):not(:has(> .status)) {
+    position: relative;
+    content-visibility: visible; /* else the clasp is cut off at the edge */
+    margin-top: 26px;
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      top: -29px;
+      left: 50%;
+      width: 118px;
+      height: 42px;
+      background: url(./art/dungeon/latch.webp) center / contain no-repeat;
+      transform: translateX(-50%);
+      filter: drop-shadow(0 2px 3px #000);
+    }
+  }
+  :is(.item.ask, .item.perm) {
+    padding: 0 16px 13px;
+    border: 1px solid #5c5142;
+    background: rgb(23 18 14 / 0.94);
+    box-shadow: none;
+  }
+  :is(.item.ask, .item.perm) .who {
+    align-items: center;
+    margin: 0 0 9px;
+    padding: 11px 0 6px;
+    border-bottom: 1px solid var(--du-line);
+    background: none;
+    color: var(--du-gold);
+    font-size: calc(var(--fs) * 1.5);
+    letter-spacing: 1.5px;
+  }
+  :is(.item.ask, .item.perm) .who::after {
+    padding: 2px 9px;
+    border-radius: 2px;
+    background: var(--du-ember);
+    color: var(--du-ink);
+    font: 700 calc(var(--fs) * 0.78) / 1.35 var(--font);
+    letter-spacing: 0.6px;
+    text-shadow: none;
+    animation: none;
+  }
+  :is(.item.ask, .item.perm) .title {
+    color: #fff1d6;
+    font-weight: 700;
+  }
+  .item.ask button.option.on {
+    border-color: var(--du-gold);
+    background: linear-gradient(180deg, #b52b1e, #7d1710);
+    color: #fff1d6;
+  }
+  :is(.item.ask, .item.perm):has(> .status) .who {
+    color: var(--du-dim);
+  }
+  .item:is(.ask, .perm):has(> .status) .who::after {
+    background: none;
+    color: var(--du-dim);
+  }
+  .jump-latest {
+    background: var(--du-iron);
+    color: #ffd98c;
+  }
+
+  /* ---------------------------------------------------------------- composer */
+
+  #composer {
+    border: 0;
+    border-top: 1px solid #0a0705;
+    background: url(./art/leather.webp) 0 0 / 256px, #1d1611;
+    background-blend-mode: multiply;
+    box-shadow: inset 0 1px 0 var(--du-gold-2);
+  }
+  #input {
+    background: rgb(8 6 4 / 0.8);
+  }
+  #stop,
+  .item.perm .buttons button:not(.primary) {
+    background: linear-gradient(180deg, #4e2620, #331612);
+    color: #ffc4b6;
+  }
+  #mode.bypass {
+    border-color: #c4281c;
+    background-color: #571710;
+    color: #ffd9cc;
+  }
+  .side-card,
+  .fork-bar {
+    border-top: 1px solid var(--du-gold-2);
+    background: var(--du-solid);
+  }
+  .side-title {
+    color: var(--du-gold);
+    font-family: var(--head);
+  }
+
+  /* ================================================================ every other screen */
+
+  .drawer {
+    border: 0;
+    border-left: 2px solid var(--du-gold-2);
+    background: url(./art/leather.webp) 0 0 / 256px, #1b1511;
+    background-blend-mode: multiply;
+    box-shadow: -18px 0 46px rgb(0 0 0 / 0.75);
+  }
+  .drawer-head {
+    border-bottom: 1px solid var(--du-line);
+  }
+  dialog {
+    color: var(--du-bone);
+  }
+  dialog::after {
+    display: none;
+  }
+  dialog::backdrop {
+    background: rgb(6 3 2 / 0.76);
+  }
+  .drawer-head h2,
+  dialog h2,
+  .set-head,
+  :is(.dc-tag, .lab-tag, .keys-tag, .cue-tag, .cmt-tag, .ln-tag),
+  .dc-c-title {
+    background: none;
+    color: var(--du-gold);
+    font-family: var(--head);
+    font-weight: 400;
+    font-size: calc(var(--fs) * 1.5);
+    letter-spacing: 1.4px;
+    text-shadow: 0 2px 2px #000;
+  }
+  dialog h2,
+  .set-head {
+    padding: 10px 16px 7px;
+    border-bottom: 1px solid var(--du-line);
+  }
+  dialog p {
+    color: var(--du-bone);
+  }
+  .set-label {
+    color: var(--du-gold);
+    font-family: var(--head);
+    font-size: calc(var(--fs) * 1.16);
+    letter-spacing: 0.8px;
+  }
+  .set-row.set-unused :is(.set-label, .seg) {
+    opacity: 0.55;
+  }
+  .settings-pop .set-row > .seg {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .settings-pop .set-row > .seg button {
+    flex: 1 0 28%;
+    min-width: 0;
+    margin: 0;
+    letter-spacing: 0.3px;
+  }
+  .settings-pop .set-row > .seg.seg-many button {
+    flex: 1 1 auto;
+    min-width: max-content;
+    padding-inline: 9px;
+  }
+  .settings-pop {
+    overflow-x: hidden;
+  }
+  /* Small actions inside a line of figures are words, not buttons. */
+  .ms-toggle,
+  .ms-sub button {
+    border: 0;
+    padding: 0 2px;
+    background: none;
+    box-shadow: none;
+    font-weight: 400;
+    letter-spacing: 0.4px;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    color: var(--du-gold);
+  }
+  .op-title:not(:focus) {
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  #left .crew > h2:first-of-type > .crew-h-extra {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .seg button.on,
+  .docs .dc-seg button.on,
+  .cmt-filters button.on,
+  .dc-tpls button.on,
+  .sys-mute.on {
+    border-color: var(--du-gold);
+    background: linear-gradient(180deg, #b52b1e, #7d1710);
+    color: #fff1d6;
+  }
+  :is(input[type='checkbox'], input[type='radio'], input[type='range']) {
+    accent-color: #c4281c;
+    box-shadow: none;
+  }
+  input[type='range'] {
+    border: 0;
+    background: transparent;
+  }
+  .dc-pm input[type='checkbox']:checked {
+    border-color: var(--du-gold);
+    background: #b3231a;
+  }
+
+  /* Picked row in a list: a red banner with a gold edge. */
+  .ln-row.on,
+  .slash-row.on,
+  .docs .dc-row.sel,
+  .docs .dc-row:active,
+  .fx-row > .fx-main:active,
+  .fx-row > .fx-at:active {
+    background: linear-gradient(90deg, rgb(163 38 27 / 0.8), rgb(163 38 27 / 0.15));
+    box-shadow: inset 3px 0 0 var(--du-gold);
+    color: #fff6e2;
+  }
+  .ln-row.on *,
+  .ln-row.on .ln-ico::before,
+  .slash-row.on *,
+  .docs .dc-row:active * {
+    color: #fff6e2;
+  }
+  .h-title {
+    color: #fff1d6;
+  }
+  .h-snip mark {
+    background: rgb(255 154 60 / 0.35);
+    color: #fff6e2;
+  }
+  :is(.cmt-card, .jb-card, .lab-card, .un-card, .un-disk, .cal-card) {
+    border-color: rgb(152 139 118 / 0.32);
+    background: rgb(255 240 210 / 0.035);
+  }
+  :is(.cmt-card.cmt-new, .lab-card.lab-top, .jb-card.jb-is-run) {
+    border-color: var(--du-gold);
+  }
+  :is(.jb-card.jb-is-bad, .un-disk.un-bad) {
+    border-color: #c4281c;
+  }
+  .un-disk.un-warm {
+    border-color: var(--du-ember);
+  }
+
+  /* States: red = wrong, orange = look */
+  :is(.jb-bad, .st-down .st-lamp, .un-lamp.un-down, .un-lv-alert .un-tag, .un-chip.un-badchip, .dc-st-conflict, .dc-st-error, .un-disk-temp.un-hot, .un-g.un-hot .un-k, .un-kv.un-hot .un-kvv) {
+    border-color: #c4281c;
+    background: #b3231a;
+    color: #fff1d6;
+  }
+  :is(.un-g.un-hot, .sys-g.hot, .sys-disk.hot, .ms-ctx.hot) .seg.on,
+  :is(.use-sec.hot, .use-pl.hot) .use-bar .seg.on,
+  .pg-use.hot .pg-use-bar i.on,
+  .pg-ctx.hot .pg-ctx-bar i.on {
+    background: linear-gradient(180deg, #ffd98c, #ff7a1e 50%, #b03c06);
+  }
+  :is(.sys-g.hot .sys-k, .use-sec.hot .ms-h-label, .pg-use.hot .pg-use-k) {
+    background: #b3231a;
+    color: #fff1d6;
+  }
+  .st-badge {
+    background: var(--du-ember);
+    color: var(--du-ink);
+    text-shadow: none;
+  }
+  :is(.site-remove, .project-delete, .pf-row .pf-delete, .jb-card button.jb-delete) {
+    color: #ffb3a2;
+  }
+  .jb-card button.jb-sure,
+  body.offline #center::before {
+    border-color: #c4281c;
+    background: #b3231a;
+    color: #fff1d6;
+  }
+  :is(.site-err, .lab-err, .mcp-error, .fx-err, .use-error, .side-error, .sys-error) {
+    color: var(--du-red);
+  }
+  .toast {
+    border: 1px solid var(--du-gold);
+    border-left-width: 4px;
+    border-radius: 2px;
+    background: var(--du-solid);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.75);
+    color: #fff1d6;
+  }
+  #log > .empty::after {
+    background: #c4281c;
+    box-shadow: 0 0 8px rgb(255 90 50 / 0.8);
+  }
+  :is(.cv-rb-badge, .lab-rank, .cv-tag) {
+    background: rgb(224 173 76 / 0.22);
+    color: #ffe2a6;
+  }
+  .cal-day.sel {
+    outline-color: var(--du-gold);
+  }
+  .cal-day.now .cal-num {
+    background: #b3231a;
+    color: #fff1d6;
+  }
+
+  /* Login */
+  .login-head {
+    border-bottom: 1px solid var(--du-line);
+    background: none;
+    color: var(--du-gold);
+    font-family: var(--head);
+    font-weight: 400;
+    font-size: calc(var(--fs) * 1.5);
+    text-shadow: 0 2px 2px #000;
+  }
+  .login-tag,
+  .login-sys {
+    color: var(--du-dim);
+  }
+  .login-sys::after {
+    background: #c4281c;
+  }
+
+  /* A creature at the end of a page: the bronze griffin on the big screens, the lion of a door knocker in the drawers (both
+     Franz Sales Meyer, 1892). After the content, never behind it. */
+  :is(.lab-main, .keys-main, .cmt-main, .cue-main, .dc-empty, .ln-list)::after,
+  :is(.history-list, .jb-list, .mcp-list, .use-body, .st-body)::after {
+    content: '';
+    display: block;
+    flex: none;
+    grid-column: 1 / -1;
+    align-self: center;
+    width: min(330px, 70%);
+    aspect-ratio: 620 / 385;
+    margin: 34px auto 18px;
+    background: url(./art/dungeon/griffin.webp) 50% 50% / contain no-repeat;
+    filter: drop-shadow(0 5px 7px rgb(0 0 0 / 0.8));
+  }
+  :is(.history-list, .jb-list, .mcp-list, .use-body, .st-body)::after {
+    width: 112px;
+    aspect-ratio: 190 / 207;
+    background-image: url(./art/dungeon/lion.webp);
+  }
+  /* A drawer opens behind a column of its own. */
+  @media (min-width: 821px) {
+    .drawer {
+      padding-left: 48px;
+      border-left: 0;
+    }
+    .drawer::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: -14px;
+      box-sizing: border-box;
+      width: 54px;
+      border: 0 solid transparent;
+      border-width: 42px 0 190px;
+      background:
+        url(./art/dungeon/column-top.webp) 50% 0 / 54px 42px no-repeat border-box,
+        url(./art/dungeon/column-base.webp) 50% 100% / 54px 190px no-repeat border-box,
+        url(./art/dungeon/column-mid.webp) 50% 0 / 54px 192px round padding-box;
+      filter: drop-shadow(0 0 5px rgb(0 0 0 / 0.9));
+      pointer-events: none;
+    }
+  }
+  /* An empty chat is a title page. */
+  #log > .empty {
+    box-sizing: border-box;
+    width: min(520px, 100%);
+    margin: clamp(8px, 13vh, 150px) auto 0;
+    padding: 26px 24px 20px;
+    border: 7px solid transparent;
+    border-image: url(./art/dungeon/frame-gold.webp) 80 / 32px;
+    background: rgb(17 13 10 / 0.9) border-box;
+    text-align: center;
+    overflow-wrap: anywhere;
+    &::before {
+      content: '';
+      display: block;
+      width: min(330px, 86%);
+      aspect-ratio: 620 / 385;
+      margin: 0 auto 18px;
+      background: url(./art/dungeon/griffin.webp) 50% 50% / contain no-repeat;
+      filter: drop-shadow(0 5px 7px #000);
+    }
+  }
+  /* The login page is a door with a knocker. */
+  .login-box {
+    position: relative;
+    margin-top: 92px;
+    padding-top: 26px;
+    &::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% - 20px);
+      width: 116px;
+      aspect-ratio: 190 / 207;
+      margin-left: -58px;
+      background: url(./art/dungeon/lion.webp) 50% 50% / contain no-repeat;
+      filter: drop-shadow(0 6px 8px #000);
+    }
+  }
+  /* Words behind a heading need the room of the spear. */
+  #left :is(.crew-h, .ms-h):has(> .crew-h-extra:not(:empty))::after {
+    display: none;
+  }
+  .dc-empty {
+    flex-direction: column;
+  }
+  .dc-empty::after {
+    flex: none;
+    margin: 22px 0 0;
+  }
+  .login-tag {
+    font-family: var(--font);
+  }
+  /* The narrow left panel: words before room. */
+  #left {
+    overflow-x: hidden;
+  }
+  #left .op-head {
+    gap: 4px;
+  }
+  #left .op-title {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 0;
+  }
+  #left .op-name {
+    letter-spacing: 0.3px;
+  }
+  #left :is(.op-tag, .agent-tag) {
+    padding-inline: 4px;
+    font-size: calc(var(--fs) * 0.66);
+    letter-spacing: 0;
+  }
+  #left .crew-h {
+    gap: 7px;
+  }
+  #left .crew-h-extra {
+    margin-left: auto;
+    font-size: calc(var(--fs) * 0.76);
+    letter-spacing: 0;
+  }
+  #left .today-new {
+    padding: 0 5px;
+    font-family: var(--font);
+    font-size: calc(var(--fs) * 0.72);
+    letter-spacing: 0;
+  }
+  .cv-rb-label {
+    font-size: calc(var(--fs) * 0.6);
+    letter-spacing: 0;
+  }
+  .drawer-head {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 820px), (pointer: coarse) and (max-width: 1150px) {
+    /* The side panels slide over the chat: solid, so no text shows through. */
+    #left,
+    #right {
+      background: var(--du-solid);
+      box-shadow: 0 0 50px #000;
+    }
+    .drawer-head h2 {
+      white-space: nowrap;
+    }
+  }
+  @container (max-width: 560px) {
+    /* Equal cells, so the letters follow the width of the screen; six buttons while Claude works. */
+    #composer .composer-tools > button {
+      padding-inline: 0;
+      letter-spacing: 0;
+      font-size: min(calc(var(--fs) * 0.8), 3.7cqw);
+    }
+    #composer.busy .composer-tools > button {
+      letter-spacing: -0.1px;
+      font-size: min(calc(var(--fs) * 0.8), 3cqw);
+    }
+  }
+}
+
+/* A chat between two open panels: CLEAN only while there is something to clean, a little less room in the buttons. */
+@container (min-width: 561px) and (max-width: 1000px) {
+  html[data-theme='dungeon'] #composer {
+    #cleanup {
+      order: 1;
+    }
+    #dictate,
+    #stop,
+    #send {
+      order: 2;
+    }
+    #cleanup:disabled,
+    #cleanup .clean-long {
+      display: none;
+    }
+    #cleanup .clean-short {
+      display: inline;
+    }
+    .composer-tools {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .composer-tools > button {
+      padding-inline: 9px;
+      letter-spacing: 0.2px;
+    }
+    .composer-tools > select {
+      min-width: max-content;
+      max-width: none;
+      padding-inline: 9px 27px;
+      letter-spacing: 0.2px;
+    }
+    #attach {
+      margin-right: auto;
+    }
+  }
+}
+/* Less room yet, or large text: smaller letters in the buttons, so SEND stays in the row (Firefox needs a little more
+   room than Chromium). */
+@container (min-width: 561px) and (max-width: 860px) {
+  html[data-theme='dungeon'] #composer .composer-tools > :is(button, select) {
+    padding-left: 7px;
+    font-size: calc(var(--fs) * 0.9);
+    letter-spacing: 0;
+  }
+  html[data-theme='dungeon'][data-size='l'] #composer .composer-tools > :is(button, select) {
+    font-size: calc(var(--fs) * 0.8);
+  }
+  html[data-theme='dungeon'] #composer .composer-tools > button {
+    padding-right: 7px;
+  }
+}
+/* That is not enough: the pickers keep their whole words on a row of their own. */
+@container (min-width: 561px) and (max-width: 645px) {
+  html[data-theme='dungeon'] #composer .composer-tools {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    &::before {
+      content: '';
+      order: 1;
+      flex: 0 0 100%;
+      height: 0;
+      margin-bottom: -4px;
+    }
+    > select {
+      min-width: max-content;
+      max-width: none;
+    }
+  }
+}
+
+@keyframes du-torch {
+  0% {
+    opacity: 0.75;
+  }
+  35% {
+    opacity: 0.95;
+  }
+  60% {
+    opacity: 0.82;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme='dungeon'] body::before,
+  html[data-theme='dungeon'] body::after {
+    animation: none;
+  }
+}
+
+/* The phone: YOU stays one word. */
+html[data-theme='dungeon'] .item.user .who > span:first-child {
+  flex: none;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  html[data-theme='dungeon'] .item.user .who-btns button {
+    padding-inline: 7px;
+    font-family: var(--font);
+    font-size: calc(var(--fs) * 0.7);
+    letter-spacing: 0;
+  }
+}

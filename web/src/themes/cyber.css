@@ -819,6 +819,11 @@ html[data-theme='cyber'] {
     margin: 0;
     letter-spacing: 1px;
   }
+  /* THEME: seven words of very different length. */
+  .settings-pop .set-row > .seg.seg-many button {
+    flex: 1 1 auto;
+    min-width: max-content;
+  }
   input[type='checkbox'],
   input[type='radio'],
   input[type='range'] {

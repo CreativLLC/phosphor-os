@@ -7,7 +7,8 @@ import { currentTheme, type Theme } from './themes.ts';
 // - two-tone alert when a tab starts waiting for you (permission or question)
 // - short chime when Claude finishes in a tab
 // Phosphor themes get square-wave blips; LCARS short sine chirps that slide in pitch; 16-BIT menu ticks and little
-// tunes with an echo; CYBER low synth swells (themes.ts 'sounds').
+// tunes with an echo; CYBER low synth swells; PARCHMENT a quill and a lute; DUNGEON iron, a horn and a bell
+// (themes.ts 'sounds').
 // Also puts "(!) " in front of the page title while any tab is waiting.
 // Browsers only allow sound after the user has tapped or pressed a key, so nothing plays before that.
 
@@ -101,6 +102,44 @@ function tune(notes: [freq: number, at: number, dur: number][], vol: number): vo
   }
 }
 
+// A plucked string: the note, with two overtones that die sooner.
+function pluck(freq: number, at: number, dur: number, vol: number): void {
+  tone(freq, at, dur, 'triangle', vol);
+  tone(freq * 2, at, dur * 0.5, 'sine', vol * 0.4);
+  tone(freq * 3, at, dur * 0.25, 'sine', vol * 0.22);
+}
+
+// Struck metal: overtones that are not in tune with each other. Short = a latch, long = a bell.
+function strike(freq: number, at: number, dur: number, vol: number): void {
+  for (const [ratio, part, length] of [[0.5, 0.5, 1], [1, 1, 0.8], [1.19, 0.6, 0.6], [2, 0.5, 0.45], [2.74, 0.35, 0.3], [3.76, 0.25, 0.2]] as const) {
+    tone(freq * ratio, at, dur * length, 'sine', vol * part);
+  }
+}
+
+// A breath of noise in one band: a pen on paper.
+function scratch(at: number, dur: number, band: number, vol: number): void {
+  const a = audio();
+  if (!a || !clean) return;
+  const t = a.currentTime + 0.01 + at;
+  const buf = a.createBuffer(1, Math.ceil(a.sampleRate * dur), a.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const src = a.createBufferSource();
+  src.buffer = buf;
+  const bp = a.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = band;
+  bp.Q.value = 1.4;
+  const g = a.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.3);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(bp);
+  bp.connect(g);
+  g.connect(clean);
+  src.start(t);
+}
+
 type SoundSet = { key(): void; alert(): void; done(): void };
 
 const SETS: Record<Theme['sounds'], SoundSet> = {
@@ -158,6 +197,35 @@ const SETS: Record<Theme['sounds'], SoundSet> = {
     },
     done(): void {
       swell([146.8, 220, 329.6, 440], 0, 1.3, 0.035, 2600);
+    },
+  },
+  lute: {
+    key(): void {
+      scratch(0, 0.05, 3600, 0.09);
+      scratch(0.06, 0.07, 2900, 0.07);
+    },
+    alert(): void {
+      pluck(587.3, 0, 0.5, 0.09);
+      pluck(440, 0.18, 0.7, 0.09);
+    },
+    done(): void {
+      pluck(293.7, 0, 0.9, 0.075);
+      pluck(440, 0.09, 0.8, 0.07);
+      pluck(587.3, 0.18, 0.8, 0.07);
+      pluck(740, 0.27, 1, 0.06);
+    },
+  },
+  hall: {
+    key(): void {
+      strike(930, 0, 0.09, 0.03);
+      tone(150, 0, 0.07, 'sine', 0.1, 85);
+    },
+    alert(): void {
+      swell([146.8], 0, 0.4, 0.075, 1500);
+      swell([220], 0.32, 0.75, 0.075, 1700);
+    },
+    done(): void {
+      strike(220, 0, 2, 0.055);
     },
   },
 };

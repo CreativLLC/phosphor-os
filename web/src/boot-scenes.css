@@ -1,13 +1,14 @@
-/* Boot screens of 16-BIT and CYBER (boot-scenes.ts). They load with the app, not with the theme, so every rule stands
-   under its own class. Movement: opacity and transform only, except the picture's blocks in 16-BIT. */
+/* Boot screens of 16-BIT, CYBER, PARCHMENT and DUNGEON (boot-scenes.ts). They load with the app, not with the theme, so every rule stands
+   under its own class. Movement: opacity and transform only, except the picture's blocks in 16-BIT and the ink in
+   PARCHMENT. */
 
-:is(.qb, .cb)#boot {
+:is(.qb, .cb, .pb, .db)#boot {
   padding: 0;
   overflow: hidden;
   background: #000;
 }
 
-:is(.qb, .cb) .boot-skip {
+:is(.qb, .cb, .pb, .db) .boot-skip {
   position: absolute;
   left: 0;
   right: 0;
@@ -18,7 +19,7 @@
   opacity: 0.6;
 }
 
-:is(.qb-art, .cb-art) {
+:is(.qb-art, .cb-art, .pb-art, .db-art) {
   position: absolute;
   inset: 0;
   background: var(--art, none) center / cover no-repeat;
@@ -260,5 +261,286 @@
 @keyframes cb-on {
   from {
     opacity: 0;
+  }
+}
+
+/* ---------- PARCHMENT ---------- */
+
+.pb#boot {
+  background: #e3cfa2;
+}
+
+.pb-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(246 230 195 / 0.72);
+}
+
+.pb .boot-skip {
+  color: #4a301c;
+}
+
+.pb-page {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 20px));
+  max-height: calc(100dvh - 70px);
+  overflow: hidden;
+  transform: translate(-50%, -52%);
+  padding: 20px 34px 22px;
+  border: 24px solid transparent;
+  border-image: url(./themes/art/parchment/frame-vine.webp) 54 / 24px round;
+  background: #f8efd9 padding-box;
+  box-shadow: 0 18px 50px rgb(70 42 16 / 0.45);
+  color: #33211a;
+  text-align: center;
+  animation: pb-lay 0.35s ease-out both;
+}
+
+.pb-knight {
+  width: min(400px, 100%);
+  aspect-ratio: 560 / 328;
+  margin: 0 auto 10px;
+  background: url(./themes/art/parchment/knight.webp) 50% 50% / contain no-repeat;
+  animation: pb-ink 0.8s ease-in-out calc(var(--d) * 1ms) both;
+}
+
+.pb-title {
+  color: #9b2d20;
+  font: 400 clamp(30px, 8vw, 54px) / 1.05 var(--head);
+  letter-spacing: 0.04em;
+  animation: cb-on 0.4s linear calc(var(--d) * 1ms) both;
+}
+
+.pb-sub {
+  margin: 4px 0 14px;
+  font: italic 400 19px / 1.3 var(--font);
+  animation: cb-on 0.4s linear calc(var(--d) * 1ms) both;
+}
+
+.pb-checks {
+  padding-top: 10px;
+  border-top: 1px solid rgb(92 58 28 / 0.5);
+  font: 400 16px / 1.5 var(--font);
+}
+
+/* A table of contents: a word, dots, a word. */
+:is(.pb, .db) .bs-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  animation: cb-on 0.25s linear calc(var(--d) * 1ms) both;
+}
+
+:is(.pb, .db) .bs-label {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: baseline;
+  gap: 8px;
+}
+
+:is(.pb, .db) .bs-label::after {
+  content: '';
+  flex: 1;
+  border-bottom: 2px dotted currentColor;
+  opacity: 0.45;
+}
+
+:is(.pb, .db) .bs-val {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pb .bs-row:is([data-state='warn'], [data-state='fail']) .bs-val {
+  color: #9b2d20;
+  font-weight: 700;
+}
+
+@keyframes pb-lay {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -49%) rotate(-1.2deg);
+  }
+}
+
+@keyframes pb-ink {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* ---------- DUNGEON ---------- */
+
+.db-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 62% 52% at 50% 48%, rgb(8 5 3 / 0.86), rgb(8 5 3 / 0.35) 80%);
+}
+
+.db-hall {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(520px, calc(100vw - 120px));
+  transform: translate(-50%, -52%);
+  color: #eadfc8;
+  text-align: center;
+}
+
+.db-title {
+  color: #e0ad4c;
+  font: 400 clamp(38px, 10vw, 92px) / 1 var(--head);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  text-shadow: 0 3px 3px #000, 0 0 30px rgb(255 120 40 / 0.55);
+  animation: cb-on 0.5s linear calc(var(--d) * 1ms) both;
+}
+
+.db-sub {
+  margin: 8px 0 18px;
+  font: italic 400 21px / 1.3 var(--font);
+  animation: cb-on 0.5s linear calc(var(--d) * 1ms) both;
+}
+
+.db-checks {
+  padding: 12px 18px;
+  border: 7px solid transparent;
+  border-image: url(./themes/art/dungeon/frame-gold.webp) 80 / 32px;
+  background: rgb(17 13 10 / 0.86) border-box;
+  font: 400 17px / 1.5 var(--font);
+}
+
+.db .bs-val {
+  color: #e0ad4c;
+}
+
+.db .bs-row:is([data-state='warn'], [data-state='fail']) .bs-val {
+  color: #ff9a3c;
+}
+
+/* A leaf of the gate: leather on iron, the big frame, and a lion that holds the ring. */
+.db-leaf {
+  position: absolute;
+  top: 26px;
+  bottom: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: 50.1%;
+  border: 30px solid transparent;
+  border-image: url(./themes/art/dungeon/frame-big.webp) 70 / 56px round;
+  /* Two iron straps with studs hold the leather. */
+  --strap: linear-gradient(180deg, #17130f 0 2px, #6b6256 2px 4px, #453d34 4px 50%, #2b2620 calc(100% - 4px), #0c0906);
+  background:
+    url(./themes/art/dungeon/boss.webp) 0 16% / 46px repeat-x,
+    var(--strap) 0 calc(16% - 1px) / 100% 60px no-repeat,
+    url(./themes/art/dungeon/boss.webp) 0 86% / 46px repeat-x,
+    var(--strap) 0 calc(86% + 2px) / 100% 60px no-repeat,
+    linear-gradient(rgb(20 12 8 / 0.3) 0 0),
+    url(./themes/art/leather.webp) 0 0 / 256px,
+    #3a2417;
+  background-blend-mode: normal, normal, normal, normal, normal, multiply;
+  background-clip: border-box;
+  box-shadow: 0 0 60px #000;
+  animation: db-open-left 0.95s cubic-bezier(0.6, 0, 0.3, 1) calc(var(--d) * 1ms) both;
+}
+
+.db-leaf.right {
+  left: auto;
+  right: 0;
+  animation-name: db-open-right;
+}
+
+.db-lion {
+  position: absolute;
+  top: 50%;
+  right: 4%;
+  width: min(210px, 72%);
+  aspect-ratio: 190 / 207;
+  transform: translateY(-50%);
+  background: url(./themes/art/dungeon/lion.webp) 50% 50% / contain no-repeat;
+  filter: drop-shadow(0 8px 10px #000);
+}
+
+.db-leaf.right .db-lion {
+  right: auto;
+  left: 4%;
+}
+
+.db .boot-skip {
+  bottom: 66px;
+  text-shadow: 0 0 4px #000, 0 1px 3px #000;
+}
+
+.db-beam {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 28px;
+  background: url(./themes/art/dungeon/moulding.webp) 0 0 / auto 28px repeat-x;
+  box-shadow: 0 4px 14px #000;
+}
+
+.db-column {
+  position: absolute;
+  top: 24px;
+  bottom: 0;
+  left: -8px;
+  box-sizing: border-box;
+  width: 72px;
+  border: 0 solid transparent;
+  border-width: 56px 0 253px;
+  background:
+    url(./themes/art/dungeon/column-top.webp) 50% 0 / 72px 56px no-repeat border-box,
+    url(./themes/art/dungeon/column-base.webp) 50% 100% / 72px 253px no-repeat border-box,
+    url(./themes/art/dungeon/column-mid.webp) 50% 0 / 72px 256px round padding-box;
+  filter: drop-shadow(0 0 8px #000);
+}
+
+.db-column.right {
+  left: auto;
+  right: -8px;
+}
+
+@media (max-width: 560px) {
+  .pb-page {
+    padding: 14px 14px 16px;
+    border-width: 18px;
+    border-image-width: 18px;
+  }
+
+  .db-column {
+    left: -34px;
+  }
+
+  .db-column.right {
+    right: -34px;
+  }
+
+  .db-hall {
+    width: calc(100vw - 90px);
+  }
+
+  .db-checks {
+    padding: 8px 4px;
+    font-size: 15px;
+  }
+}
+
+@keyframes db-open-left {
+  to {
+    transform: translateX(-101%);
+  }
+}
+
+@keyframes db-open-right {
+  to {
+    transform: translateX(101%);
   }
 }

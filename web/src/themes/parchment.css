@@ -1,0 +1,1515 @@
+/* PARCHMENT theme: a hand-made book on a map table. Warm paper, brown ink, fine ruled lines, old printing type, and an
+   old sea map so faint that it stays paper. The only light theme.
+   What makes it look right, so keep it: calm. Lines are hairlines of ink, never boxes in boxes; shadows are soft and
+   short, like paper on paper; no pure black and no pure white.
+   Color has a job: brown ink = text and lines; red = what a scribe wrote in red: headings, the first letter, the main
+   action, errors and STOP; blue ink = links; gold = now and waiting; green ink = done and healthy.
+   Same selector habits as cyber.css: tokens on :root[data-theme='parchment'], bare elements through :where() so any
+   class rule still wins, the rest nested. No CRT effects. Nothing moves by itself. */
+
+@import '../fonts/im-fell-english-sc/im-fell-english-sc.css';
+@import '../fonts/alegreya/alegreya.css';
+@import '../fonts/courier-prime/courier-prime.css';
+
+/* ---------------------------------------------------------------- tokens */
+
+:root[data-theme='parchment'] {
+  --pa-ink: #38271a;
+  --pa-ink-2: #6b4e34; /* quiet ink: readings, notes */
+  --pa-red: #93301d;
+  --pa-gold: #8f6410;
+  --pa-gilt: #c99a35; /* gold leaf: fills only, never text */
+  --pa-blue: #2b4f72;
+  --pa-green: #4a6426;
+  --pa-paper: #efe2c5;
+  --pa-sheet: #f8efd9; /* the clean sheet a message is written on */
+  --pa-slip: #e6d5ae; /* a darker slip: you, tabs that are not open */
+  --pa-hair: rgb(92 58 28 / 0.28);
+  --pa-rule: rgb(92 58 28 / 0.5);
+  --pa-band: 14px; /* the vine under the top bar */
+  --pa-lift: 0 1px 2px rgb(84 54 24 / 0.2), 0 3px 10px rgb(84 54 24 / 0.12);
+
+  /* TOKEN CONTRACT (theme.css) */
+  --ph: var(--pa-ink);
+  --ph-bright: #20130a;
+  --ph-dim: var(--pa-ink-2);
+  --ph-faint: rgb(92 58 28 / 0.1);
+  --ph-rgb: 92 58 28;
+  --bg: var(--pa-paper);
+  --bg-raise: var(--pa-sheet);
+  --bg-deep: #fbf4e3;
+  --bg-hot: #ead7ad;
+  --line: var(--pa-hair);
+  --accent: var(--pa-red);
+  --accent-bright: #b5442c;
+  --accent-rgb: 147 48 29;
+  --font: 'Alegreya', 'Palatino Linotype', Palatino, Georgia, serif;
+  --head: 'IM Fell English SC', 'Alegreya', Georgia, serif;
+  --mono: 'Courier Prime', ui-monospace, Consolas, monospace;
+  --fs: 18.5px;
+  --fs-sm: max(15px, calc(var(--fs) * 0.88));
+
+  --glow: none;
+  --glow-strong: none;
+  --scan: 0;
+  --vignette: 0;
+  --screen-r: 0px;
+  color-scheme: light;
+
+  /* A small ivy leaf, the mark old printers set before a new part. */
+  --pa-leaf: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M23 12.2c-3.6-.6-5.2-5.8-9.8-7.1C8.900 3.900 5.400 6.500 5.600 9.200c.1 1.500 1.200 2.500 2.900 2.900-1.700.4-2.900 1.500-2.900 3 0 2.700 3.500 5 7.700 3.800 4.500-1.300 6.100-6.100 9.700-6.700zM19 12.200c-3 .2-6.500.1-10.500-.1C5 12 2.500 11 1.200 8.500c.3 3.300 3.200 4.700 7.300 4.500 4 0 7.500-.3 10.500-.8z'/%3E%3C/svg%3E");
+  --pa-leaf-red: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2393301d' d='M23 12.2c-3.6-.6-5.2-5.8-9.8-7.1C8.900 3.900 5.400 6.500 5.600 9.200c.1 1.500 1.200 2.500 2.900 2.900-1.700.4-2.900 1.500-2.900 3 0 2.700 3.500 5 7.700 3.800 4.500-1.300 6.100-6.100 9.700-6.700zM19 12.200c-3 .2-6.500.1-10.500-.1C5 12 2.500 11 1.200 8.500c.3 3.300 3.200 4.700 7.300 4.500 4 0 7.500-.3 10.500-.8z'/%3E%3C/svg%3E");
+}
+
+:root[data-theme='parchment'][data-size='s'] {
+  --fs: 16.5px;
+}
+
+:root[data-theme='parchment'][data-size='l'] {
+  --fs: 21.5px;
+}
+
+/* The pixel crew: drawn in ink and washed with watercolor. Ramps: sprites/palette.css. */
+:root[data-theme='parchment'] {
+  --sprite-dim: #b08a55;
+  --sprite: #8a5a2c;
+  --sprite-bright: #4a2c14;
+  --sprite-face: #93301d;
+  --sprite-outline: #38271a;
+  --sprite-wall: #ead9b2;
+  --sprite-wall-lit: #dcc692;
+  --sprite-deep: #c4a468;
+  --sprite-white: #fffaec;
+  --sprite-face-dim: #d8a48c;
+  --sprite-skin-1: #a8683c;
+  --sprite-skin-2: #d9a06c;
+  --sprite-skin-3: #f3cda0;
+  --sprite-cloth-1: #6e2416;
+  --sprite-cloth-2: #a5402a;
+  --sprite-cloth-3: #cf7250;
+  --sprite-metal-1: #5e5140;
+  --sprite-metal-2: #94836a;
+  --sprite-metal-3: #cbbb9c;
+  --sprite-fire-1: #c25a1e;
+  --sprite-fire-2: #e8b440;
+  --sprite-sky-1: #57809a;
+  --sprite-sky-2: #a4c4cc;
+  --sprite-wood-1: #5a3a1e;
+  --sprite-wood-2: #946638;
+  --sprite-leaf-1: #55702c;
+  --sprite-leaf-2: #94ab54;
+}
+
+html[data-theme='parchment']::before,
+html[data-theme='parchment']::after {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- base controls (low specificity on purpose) */
+
+:where(html[data-theme='parchment']) body ::selection {
+  background: #d9b769;
+  color: #20130a;
+}
+
+:where(html[data-theme='parchment']) body :focus-visible {
+  outline: 2px solid var(--pa-gilt);
+  outline-offset: 2px;
+}
+
+:where(html[data-theme='parchment']) body h1,
+:where(html[data-theme='parchment']) body h2,
+:where(html[data-theme='parchment']) body h3 {
+  font-family: var(--head);
+  font-weight: 400;
+  letter-spacing: 0.5px;
+}
+
+:where(html[data-theme='parchment']) body button {
+  border: 1px solid var(--pa-rule);
+  border-radius: 3px;
+  background: linear-gradient(180deg, #faf2de, #efdfba);
+  box-shadow: inset 0 0 0 1px rgb(255 251 238 / 0.7), 0 1px 2px rgb(84 54 24 / 0.16);
+  color: var(--pa-ink);
+  text-shadow: none;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  padding: 4px 13px;
+  transition: background-color 0.12s, color 0.12s, border-color 0.12s;
+}
+
+@media (hover: hover) {
+  :where(html[data-theme='parchment']) body button:hover {
+    border-color: var(--pa-red);
+    background: linear-gradient(180deg, #fffaec, #f3e3bd);
+    color: var(--pa-red);
+  }
+}
+
+:where(html[data-theme='parchment']) body button.on {
+  border-color: var(--pa-red);
+  background: #f3dfc0;
+  color: var(--pa-red);
+}
+
+:where(html[data-theme='parchment']) body button:active {
+  background: #e2cc9b;
+}
+
+:where(html[data-theme='parchment']) body button:disabled {
+  opacity: 1;
+  border-color: var(--pa-hair);
+  background: none;
+  box-shadow: none;
+  color: #a08968;
+}
+
+/* The main action: sealing wax. */
+:where(html[data-theme='parchment']) body button.primary {
+  border-color: #6d1f11;
+  background: linear-gradient(180deg, #a83c27, #8a2b19);
+  box-shadow: inset 0 0 0 1px rgb(255 214 190 / 0.28), 0 1px 3px rgb(84 34 14 / 0.4);
+  color: #fdf3e0;
+  text-shadow: 0 1px 0 rgb(70 16 6 / 0.5);
+}
+
+:where(html[data-theme='parchment']) body button.primary:hover,
+:where(html[data-theme='parchment']) body button.primary:active {
+  border-color: #6d1f11;
+  background: linear-gradient(180deg, #bb4a32, #99331f);
+  color: #fffaf0;
+}
+
+:where(html[data-theme='parchment']) body input,
+:where(html[data-theme='parchment']) body textarea {
+  border: 1px solid var(--pa-rule);
+  border-radius: 3px;
+  background: var(--bg-deep);
+  box-shadow: inset 0 1px 3px rgb(84 54 24 / 0.16);
+  color: var(--ph-bright);
+  text-shadow: none;
+  caret-color: var(--pa-red);
+}
+
+:where(html[data-theme='parchment']) body input:focus,
+:where(html[data-theme='parchment']) body textarea:focus,
+:where(html[data-theme='parchment']) body select:focus {
+  border-color: var(--pa-red);
+}
+
+:where(html[data-theme='parchment']) body ::placeholder {
+  color: #94795a;
+  font-style: italic;
+}
+
+:where(html[data-theme='parchment']) body select {
+  border: 1px solid var(--pa-rule);
+  border-radius: 3px;
+  background-color: #f6ebd2;
+  background-image: linear-gradient(45deg, transparent 50%, var(--pa-red) 50%), linear-gradient(135deg, var(--pa-red) 50%, transparent 50%);
+  color: var(--pa-ink);
+  text-shadow: none;
+  font-weight: 700;
+}
+
+:where(html[data-theme='parchment']) body select option {
+  background: var(--pa-sheet);
+  color: var(--pa-ink);
+}
+
+:where(html[data-theme='parchment']) body ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+:where(html[data-theme='parchment']) body ::-webkit-scrollbar-thumb {
+  background: rgb(92 58 28 / 0.32);
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background-clip: padding-box;
+}
+
+:where(html[data-theme='parchment']) body ::-webkit-scrollbar-thumb:hover {
+  background: rgb(92 58 28 / 0.6);
+  background-clip: padding-box;
+}
+
+html[data-theme='parchment'] {
+  /* ---------------------------------------------------------------- the paper: fibres, a browned edge, and the map drawn
+     in the paper's own color (luminosity), under a thin wash */
+
+  body {
+    background:
+      url(./art/paper.webp) 0 0 / 512px,
+      radial-gradient(ellipse at 50% 45%, transparent 55%, rgb(150 104 48 / 0.24) 100%),
+      linear-gradient(rgb(250 236 205 / 0.86), rgb(250 236 205 / 0.86)),
+      #dcae66 var(--art, url(./art/islandia.webp)) center / cover no-repeat fixed;
+    background-blend-mode: multiply, multiply, normal, luminosity;
+    text-shadow: none;
+    font-variant-numeric: lining-nums;
+  }
+  *,
+  *::before,
+  *::after {
+    text-shadow: none;
+  }
+
+  /* ---------------------------------------------------------------- frame */
+
+  #top {
+    position: relative;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 7px 12px 0;
+    border: 0;
+    background:
+      url(./art/parchment/vine-band.webp) 0 100% / auto var(--pa-band) repeat-x,
+      linear-gradient(180deg, rgb(201 170 116 / 0.55), rgb(186 150 92 / 0.55));
+    box-shadow: 0 2px 0 #4a301c, 0 3px 0 #e9c873, 0 4px 0 #4a301c, 0 7px 12px rgb(84 54 24 / 0.25);
+    z-index: 6;
+  }
+  #top::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: auto 0 var(--pa-band);
+    height: 2px;
+    background: #4a301c;
+  }
+  #top > button {
+    margin-bottom: calc(7px + var(--pa-band));
+  }
+  .brand {
+    align-self: center;
+    margin-bottom: calc(5px + var(--pa-band));
+    color: var(--pa-red);
+    filter: none;
+  }
+  #left,
+  #right {
+    border: 0;
+    background: rgb(244 233 206 / 0.6);
+  }
+  #left {
+    border-right: 1px solid var(--pa-hair);
+  }
+  #right {
+    border-left: 1px solid var(--pa-hair);
+  }
+  #center {
+    background: none;
+  }
+
+  /* The page border: William Morris's vine from the Kelmscott Chaucer (1896), colored by hand, between ink lines. */
+  @media not ((max-width: 820px) or ((pointer: coarse) and (max-width: 1150px))) {
+    #left,
+    #right {
+      border: 0;
+    }
+    #center {
+      margin-inline: 24px;
+    }
+    #log::before,
+    #log::after {
+      content: '';
+      position: absolute;
+      z-index: 5;
+      inset: 0 auto 0 -30px;
+      width: 36px;
+      background: url(./art/parchment/vine.webp) 50% 0 / 36px auto repeat-y;
+      box-shadow: 0 0 0 1px #4a301c, 0 0 0 3px #ecd9ae, 0 0 0 4px #4a301c, 0 0 10px 4px rgb(84 54 24 / 0.22);
+      pointer-events: none;
+    }
+    #log::after {
+      left: auto;
+      right: -30px;
+      transform: scaleX(-1);
+    }
+    /* The bars at the foot run on under the border. */
+    #center > #progress,
+    #center > #composer {
+      margin-inline: -24px;
+      border-inline: 24px solid transparent;
+      background-clip: border-box;
+    }
+    #left {
+      padding-right: 22px;
+    }
+    #right {
+      padding-left: 12px;
+    }
+  }
+  /* The foot of the left panel: the lion sleeps (Walter Crane, 1894). */
+  &.hide-left #left {
+    display: none;
+  }
+  &:not(.hide-left) #left {
+    display: flex;
+    flex-direction: column;
+    &::after {
+      content: '';
+      flex: none;
+      aspect-ratio: 640 / 240;
+      margin: auto 0 12px 10px;
+      border: 1px solid #4a301c;
+      outline: 1px solid #4a301c;
+      outline-offset: 2px;
+      background: url(./art/parchment/lion.webp) 50% 100% / cover no-repeat;
+    }
+  }
+
+  /* Tabs: leaves of the book. The open one is the page you see: it joins the paper below. */
+  #tabs {
+    scrollbar-width: none; /* its bar would lie on the border */
+    align-items: flex-end;
+    gap: 3px;
+  }
+  .tab,
+  .panel-switch button,
+  #top .tab-group-label.folded {
+    margin-bottom: var(--pa-band);
+    border: 1px solid var(--pa-hair);
+    border-bottom: 1px solid var(--pa-rule);
+    border-radius: 7px 7px 0 0;
+    background: linear-gradient(180deg, #e0caa0, #d3b985);
+    box-shadow: inset 0 1px 0 rgb(255 248 228 / 0.55);
+    color: #5a4029;
+  }
+  .tab .tab-label,
+  .tab .tab-close,
+  .tab .tab-add {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+  }
+  .tab .tab-label {
+    padding-left: 13px;
+  }
+  .tab .tab-close {
+    padding: 0 10px 0 3px;
+    opacity: 0.55;
+  }
+  .tab .tab-close:hover {
+    opacity: 1;
+    color: var(--pa-red);
+  }
+  @media (hover: hover) {
+    .tab:not(.on):hover,
+    .panel-switch button:not(.on):hover {
+      background: linear-gradient(180deg, #ead8b2, #dfc899);
+      color: var(--ph-bright);
+    }
+  }
+  .tab.on,
+  .panel-switch button.on {
+    position: relative;
+    padding-block: 3px;
+    border-color: var(--pa-rule);
+    border-bottom-color: #f0e4c8;
+    background: linear-gradient(180deg, #fbf4e2, #f0e4c8);
+    box-shadow: inset 0 3px 0 var(--pa-red);
+    color: var(--ph-bright);
+  }
+  .tab.attention {
+    box-shadow: inset 0 3px 0 var(--pa-gilt);
+    animation: none;
+  }
+  .tab.attention .tab-dot::before {
+    outline: 0;
+    border-radius: 2px;
+    background: var(--pa-gilt);
+    color: #20130a;
+  }
+  .tab-group,
+  .tab-group.folded {
+    align-items: flex-end;
+    gap: 3px;
+    border: 0;
+    outline: 0;
+    background: none;
+  }
+  #top .tab-group-label:not(.folded) {
+    align-self: center;
+    margin-bottom: var(--pa-band);
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--pa-red);
+  }
+  #top .tab-add {
+    align-self: center;
+    margin-bottom: var(--pa-band);
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--pa-red);
+  }
+  .tab-group-count {
+    border-radius: 8px;
+    background: rgb(92 58 28 / 0.2);
+    color: var(--ph-bright);
+  }
+  #top .tab-group-label.folded.on {
+    border-color: var(--pa-rule);
+    box-shadow: inset 0 3px 0 var(--pa-red);
+  }
+  #top .tab-group-label.folded.attention {
+    background: #ecd08a;
+    box-shadow: inset 0 3px 0 var(--pa-gilt);
+    animation: none;
+  }
+  #top > #btn-update {
+    border-color: var(--pa-gold);
+    background: linear-gradient(180deg, #f7e3aa, #e6c56c);
+    color: #3d2a08;
+  }
+  body.menu-open #top #btn-menu,
+  #btn-canvas[aria-pressed='true'],
+  .docs.dc-show-side .dc-files-btn {
+    border-color: var(--pa-ink);
+    background: var(--pa-ink);
+    color: var(--pa-sheet);
+  }
+  #top:has(.top-tools .st-badge:not([hidden]), .top-tools .news) #btn-menu::after {
+    background: var(--pa-red);
+    box-shadow: 0 0 0 2px #f3e6c8;
+  }
+  /* Windows and cards that wait for you: a page with a vine on four sides */
+  .top-tools,
+  dialog,
+  .settings-pop,
+  .login-box,
+  :is(.item.ask, .item.perm):not(:has(> .status)) {
+    border: 18px solid transparent;
+    border-image: url(./art/parchment/frame-vine.webp) 54 / 18px round;
+    border-radius: 0;
+    background: var(--pa-sheet) padding-box;
+    box-shadow: 0 12px 34px rgb(70 42 16 / 0.35);
+  }
+  .top-tools {
+    width: 312px;
+  }
+  .top-tools > button {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+  @media (hover: hover) {
+    .top-tools > button:hover {
+      background: rgb(201 154 53 / 0.2);
+    }
+  }
+  .menu-head {
+    color: var(--pa-red);
+    font-family: var(--head);
+    font-size: var(--fs);
+    letter-spacing: 1px;
+  }
+
+  /* ---------------------------------------------------------------- headings of the side panels: red ink, then a ruled line */
+
+  :is(.crew-h, .ms-h) {
+    align-items: baseline;
+    margin-bottom: 7px;
+    color: var(--pa-red);
+    font-family: var(--head);
+    font-weight: 400;
+    font-size: calc(var(--fs) * 1.1);
+    letter-spacing: 1px;
+  }
+  :is(.crew-h, .ms-h)::after {
+    content: '';
+    align-self: center;
+    flex: 1 1 0;
+    min-width: 14px;
+    height: 17px;
+    border: 0;
+    background:
+      var(--pa-leaf-red) 100% 50% / 17px no-repeat,
+      linear-gradient(var(--pa-rule) 1px, transparent 1px 2px, var(--pa-rule) 2px) 0 50% / calc(100% - 21px) 3px no-repeat;
+  }
+  :is(.crew-h-extra, .ms-h-extra) {
+    color: var(--pa-ink-2);
+    font-family: var(--font);
+    font-size: calc(var(--fs) * 0.88);
+    letter-spacing: 0.2px;
+  }
+  .crew-h-link > span:first-child {
+    text-decoration: none;
+  }
+  .crew-h .today-new {
+    padding: 0 8px;
+    font-size: calc(var(--fs) * 0.82);
+  }
+
+  /* Operator and crew cards */
+  :is(.op, .agent, .thread) {
+    border: 1px solid var(--pa-hair);
+    border-radius: 3px;
+    background: var(--pa-sheet);
+    box-shadow: var(--pa-lift);
+  }
+  .op[data-state='alert'] {
+    border-color: var(--pa-gilt);
+  }
+  .agent.st-failed {
+    border-color: var(--pa-red);
+  }
+  .op-name {
+    letter-spacing: 1px;
+  }
+  :is(.op-name, .agent-name) {
+    color: var(--ph-bright);
+    font-weight: 700;
+  }
+  :is(.op-tag, .agent-tag) {
+    border: 0;
+    border-radius: 2px;
+    padding: 0 6px;
+    background: rgb(74 100 38 / 0.16);
+    color: var(--pa-green);
+    font-weight: 700;
+    font-size: calc(var(--fs) * 0.8);
+  }
+  .op[data-state='alert'] .op-tag {
+    background: #ecd08a;
+    color: #4a3206;
+    animation: none;
+  }
+  .agent.st-failed .agent-tag {
+    background: rgb(147 48 29 / 0.14);
+    color: var(--pa-red);
+  }
+  .scene {
+    border: 1px solid var(--pa-rule);
+  }
+  :is(.op-time, .agent-time, .today-time) {
+    color: var(--pa-ink-2);
+  }
+  :is(.today-ev, .today-rem, .ideas-row) {
+    border: 0;
+    border-bottom: 1px dotted var(--pa-rule);
+    background: none;
+    box-shadow: none;
+  }
+  .today-ev.now {
+    background: rgb(201 154 53 / 0.2);
+  }
+  .today-ev.now :is(.today-time, .today-title) {
+    color: var(--ph-bright);
+    font-weight: 700;
+  }
+  .ideas-proj {
+    color: var(--pa-blue);
+  }
+  .crew-empty {
+    border: 0;
+  }
+  .ideas-row button {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+
+  /* ---------------------------------------------------------------- mission */
+
+  .panel-switch {
+    --pa-band: 0px;
+    align-items: flex-end;
+    gap: 3px;
+    padding: 8px 10px 0;
+    border: 0;
+    box-shadow: inset 0 -1px 0 var(--pa-rule);
+  }
+  .panel-switch button {
+    flex: 1;
+    padding-inline: 2px;
+    font-size: calc(var(--fs) * 0.82);
+    letter-spacing: 0;
+    text-align: center;
+  }
+  .ms-title {
+    color: var(--ph-bright);
+    font-family: var(--head);
+    font-size: calc(var(--fs) * 1.12);
+    line-height: 1.15;
+  }
+  .ms-step {
+    border: 0;
+    box-shadow: none;
+  }
+  /* The marks: a small ring, a green tick, a red leaf. */
+  .ms-step .mk {
+    position: relative;
+    font-size: 0;
+  }
+  .ms-step .mk::before {
+    content: '';
+    display: block;
+    width: 9px;
+    height: 9px;
+    margin: 0.36em 5px 0 4px;
+    border: 1px solid var(--pa-ink-2);
+    border-radius: 50%;
+    font-size: var(--fs);
+  }
+  .ms-step.done {
+    color: var(--pa-ink-2);
+  }
+  .ms-step.done .mk::before {
+    width: 5px;
+    height: 10px;
+    margin: 0.22em 8px 0 7px;
+    border: solid var(--pa-green);
+    border-width: 0 2px 2px 0;
+    border-radius: 0;
+    transform: rotate(40deg);
+  }
+  .ms-step.cur {
+    background: linear-gradient(90deg, rgb(201 154 53 / 0.3), transparent);
+    color: var(--ph-bright);
+    font-weight: 700;
+  }
+  .ms-step.cur .mk::before {
+    width: 17px;
+    height: 17px;
+    margin: 0.12em 1px 0 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--pa-red);
+    -webkit-mask: var(--pa-leaf) center / contain no-repeat;
+    mask: var(--pa-leaf) center / contain no-repeat;
+  }
+  .ms-row::after {
+    color: rgb(92 58 28 / 0.4);
+    border-color: rgb(92 58 28 / 0.4);
+  }
+  .ms-v {
+    color: var(--ph-bright);
+  }
+
+  /* Progress: a ruled scale, filled with red ink */
+  .seg-bar {
+    gap: 0;
+    padding: 0;
+    border: 1px solid var(--pa-rule);
+    border-radius: 2px;
+    background: #f9f0da;
+    box-shadow: inset 0 1px 2px rgb(84 54 24 / 0.2);
+  }
+  .seg-bar .seg {
+    background: none;
+    border-right: 1px solid var(--pa-hair);
+    box-shadow: none;
+  }
+  .seg-bar .seg:last-child {
+    border-right: 0;
+  }
+  .seg-bar .seg.on {
+    background: linear-gradient(180deg, #b04a33, #8d2d1b);
+    border-right-color: rgb(255 236 210 / 0.28);
+    box-shadow: none;
+  }
+  .seg-bar .seg.cur {
+    background: var(--pa-gilt);
+  }
+  /* The progress bar: the vine grows; what is still to come is a faint print. */
+  .pg-bar {
+    height: 16px;
+    border-color: #4a301c;
+    background: url(./art/parchment/vine-band.webp) 0 50% / auto 16px repeat-x;
+    box-shadow: 0 0 0 2px #ecd9ae, 0 0 0 3px var(--pa-rule);
+    .seg {
+      border-right: 0;
+      background: rgb(249 240 218 / 0.84);
+    }
+    .seg.on {
+      background: none;
+    }
+    .seg.cur {
+      background: rgb(201 154 53 / 0.45);
+    }
+  }
+  #progress {
+    border: 0;
+    border-top: 1px solid var(--pa-hair);
+    background: rgb(240 226 194 / 0.86);
+  }
+  .pg {
+    letter-spacing: 0.4px;
+  }
+  .pg-pct {
+    color: var(--ph-bright);
+    font-weight: 700;
+  }
+  .pg-bar {
+    height: 14px;
+  }
+  .pg-tag {
+    border: 0;
+    border-radius: 2px;
+    padding: 2px 8px;
+    background: rgb(74 100 38 / 0.16);
+    color: var(--pa-green);
+    font-weight: 700;
+  }
+  #progress[data-state='attn'] .pg-tag,
+  .ms-alert {
+    border-radius: 2px;
+    background: #e9c873;
+    color: #3d2a08;
+    animation: none;
+  }
+
+  /* ---------------------------------------------------------------- chat */
+
+  .item .who {
+    color: var(--pa-red);
+    font-family: var(--head);
+    font-size: calc(var(--fs) * 1.02);
+    letter-spacing: 1px;
+  }
+  .item .who-p {
+    display: none;
+  }
+  .who .when {
+    color: var(--pa-ink-2);
+    font-family: var(--font);
+    font-size: calc(var(--fs) * 0.84);
+    font-style: italic;
+    letter-spacing: 0;
+  }
+  .item.claude .who {
+    justify-content: flex-start;
+    gap: 9px;
+    margin-bottom: 5px;
+  }
+  .item.claude .who::before {
+    content: '';
+    flex: 0 0 auto;
+    width: 22px;
+    height: 21px;
+    background: var(--pa-leaf-red) center / contain no-repeat;
+  }
+  .item.claude .who::after {
+    height: 17px;
+    border: 0;
+    background:
+      var(--pa-leaf-red) 100% 50% / 17px no-repeat,
+      linear-gradient(var(--pa-rule) 1px, transparent 1px 2px, var(--pa-rule) 2px) 0 50% / calc(100% - 21px) 3px no-repeat;
+  }
+  .item.claude .body {
+    padding: 16px 22px;
+    border: 1px solid #7a5836;
+    border-radius: 0;
+    background: rgb(251 244 227 / 0.94);
+    box-shadow: inset 0 0 0 3px #fbf4e3, inset 0 0 0 4px rgb(122 88 54 / 0.55), var(--pa-lift);
+    color: var(--pa-ink);
+    line-height: 1.38;
+  }
+  /* The first letter of an answer, in red, as a scribe would. Raised, not dropped: it fits a one-line answer too. */
+  .item.claude .body.md > p:first-child::first-letter {
+    margin-right: 6px;
+    padding: 4px 9px 3px;
+    border: 2px solid #4a301c;
+    outline: 1px solid #c99a35;
+    background: url(./art/parchment/letter.webp) 50% / 58px;
+    color: #fff6df;
+    font-family: var(--head);
+    font-size: 1.95em;
+    line-height: 1.1;
+    text-shadow: 0 0 3px #4a160c, 0 0 3px #4a160c, 0 0 4px #4a160c;
+  }
+  .item.user {
+    border: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .item.user .who {
+    color: var(--pa-ink-2);
+  }
+  .item.user .body {
+    /* The scroll Walter Crane drew under his dragon (1894); the sheet between the rolls stretches. */
+    box-sizing: border-box;
+    min-height: 54px;
+    padding: 13px 50px 12px 58px;
+    border: 0 solid transparent;
+    border-image: url(./art/parchment/scroll.webp) 30 125 27 143 fill / 10px 42px 9px 48px;
+    background: none;
+    filter: drop-shadow(0 2px 3px rgb(84 54 24 / 0.28));
+    color: var(--ph-bright);
+  }
+  /* Thoughts, readings and notes under a message: quiet ink on a wash, never bare letters on the map. */
+  :is(.item.thinking > .line, .item.thinking > .gist, .item.thinking > pre, .item > .route) {
+    width: fit-content;
+    max-width: 100%;
+    padding: 1px 9px;
+    border-radius: 2px;
+    background: rgb(244 233 206 / 0.82);
+    color: var(--pa-ink-2);
+  }
+  .item.thinking {
+    opacity: 1;
+  }
+  .item.thinking .meta {
+    color: var(--pa-ink-2);
+  }
+  .item.thinking :is(.gist, pre) {
+    font-style: italic;
+  }
+  .item.image {
+    width: fit-content;
+    max-width: 100%;
+    padding: 9px 13px;
+    background: rgb(250 243 225 / 0.88);
+  }
+  :is(.item.note, .tool-group) {
+    opacity: 1;
+  }
+  .tg-sum {
+    width: fit-content;
+    max-width: 100%;
+    padding: 2px 10px;
+    border-radius: 2px;
+    background: rgb(244 233 206 / 0.82);
+    color: var(--pa-ink-2);
+  }
+  .item.tool .line {
+    color: var(--pa-ink-2);
+  }
+  .item.tool .name {
+    color: var(--pa-blue);
+  }
+  .item.note .body {
+    padding: 1px 10px;
+    background: rgb(244 233 206 / 0.82);
+    color: var(--pa-ink-2);
+    font-style: italic;
+  }
+  pre.code,
+  .md pre {
+    border: 1px solid var(--pa-hair);
+    border-left: 3px double var(--pa-red);
+    background: #f1e4c4;
+    color: #33231a;
+    font-family: var(--mono);
+    font-size: calc(var(--fs) * 0.86);
+    line-height: 1.35;
+  }
+  .md code {
+    padding: 0 0.3em;
+    border: 0;
+    border-radius: 2px;
+    background: rgb(92 58 28 / 0.11);
+    color: #5c2114;
+    font-family: var(--mono);
+    font-size: 0.9em;
+  }
+  .md pre code {
+    padding: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+  }
+  .md a {
+    color: var(--pa-blue);
+    text-underline-offset: 3px;
+  }
+  .md b,
+  .md strong {
+    color: var(--ph-bright);
+    font-weight: 700;
+  }
+  .md ul > li::before {
+    color: var(--pa-red);
+  }
+  .md ol > li::marker {
+    color: var(--pa-red);
+    font-family: var(--head);
+  }
+  .md blockquote {
+    border-left: 2px solid var(--pa-red);
+    background: rgb(92 58 28 / 0.06);
+    color: var(--pa-ink);
+    font-style: italic;
+  }
+  .md :is(h1, h2, h3, h4) {
+    color: var(--pa-red);
+    font-family: var(--head);
+    font-weight: 400;
+  }
+  .md :is(h1, h2) {
+    border-bottom: 1px solid var(--pa-hair);
+  }
+  .md th {
+    border-bottom: 2px solid var(--pa-rule);
+    background: rgb(92 58 28 / 0.08);
+    color: var(--pa-red);
+  }
+  .md th,
+  .md td {
+    border-color: var(--pa-hair);
+  }
+  .md hr {
+    border-color: var(--pa-rule);
+  }
+  pre.code .add {
+    background: rgb(74 100 38 / 0.18);
+    color: #2f4413;
+  }
+  pre.code .del {
+    background: rgb(147 48 29 / 0.14);
+    color: #7a2212;
+  }
+
+  /* Permission and question: a letter with a seal */
+  :is(.item.ask, .item.perm) {
+    padding: 0 14px 12px;
+    border: 1px solid var(--pa-rule);
+    background: var(--pa-sheet);
+  }
+  :is(.item.ask, .item.perm) .who {
+    align-items: center;
+    margin: 0 0 8px;
+    padding: 8px 0 7px;
+    border-bottom: 1px solid var(--pa-hair);
+    background: none;
+    color: var(--pa-red);
+    font-size: calc(var(--fs) * 1.16);
+    letter-spacing: 1.5px;
+  }
+  :is(.item.ask, .item.perm) .who::after {
+    padding: 1px 9px;
+    border-radius: 2px;
+    background: #e9c873;
+    color: #3d2a08;
+    font: 700 calc(var(--fs) * 0.8) / 1.35 var(--font);
+    letter-spacing: 0.6px;
+    animation: none;
+  }
+  :is(.item.ask, .item.perm) .title {
+    color: var(--ph-bright);
+    font-weight: 700;
+  }
+  .item.ask button.option.on {
+    border-color: var(--pa-red);
+    background: #f3dfc0;
+    color: var(--pa-red);
+  }
+  :is(.item.ask, .item.perm):has(> .status) {
+    box-shadow: none;
+    border-color: var(--pa-hair);
+    background: rgb(250 243 225 / 0.7);
+  }
+  :is(.item.ask, .item.perm):has(> .status) .who {
+    color: var(--pa-ink-2);
+  }
+  .item:is(.ask, .perm):has(> .status) .who::after {
+    background: none;
+    color: var(--pa-ink-2);
+  }
+  .jump-latest {
+    background: var(--pa-sheet);
+    box-shadow: var(--pa-lift);
+  }
+
+  /* ---------------------------------------------------------------- composer */
+
+  #composer {
+    border: 0;
+    border-top: 1px solid var(--pa-hair);
+    background: rgb(232 214 174 / 0.9);
+  }
+  #input {
+    background: var(--bg-deep);
+  }
+  #stop,
+  .item.perm .buttons button:not(.primary) {
+    border-color: rgb(147 48 29 / 0.6);
+    background: #f8e8d2;
+    color: var(--pa-red);
+  }
+  #mode.bypass {
+    border-color: var(--pa-red);
+    background-color: #f1cfb8;
+    color: #6d1f11;
+  }
+  .side-card,
+  .fork-bar {
+    border-top: 1px solid var(--pa-rule);
+    background: var(--pa-sheet);
+  }
+  .side-title {
+    color: var(--pa-red);
+    font-family: var(--head);
+  }
+
+  /* ================================================================ every other screen */
+
+  .drawer {
+    border: 0;
+    border-left: 1px solid var(--pa-rule);
+    background: linear-gradient(rgb(246 234 206 / 0.8) 0 0), url(./art/paper.webp) 0 0 / 512px, var(--pa-paper);
+    box-shadow: -14px 0 40px rgb(70 42 16 / 0.32);
+  }
+  .drawer-head {
+    border-bottom: 1px solid var(--pa-rule);
+  }
+  dialog,
+  .settings-pop {
+    color: var(--pa-ink);
+  }
+  .slash-menu {
+    border: 1px solid var(--pa-rule);
+    border-radius: 4px;
+    background: var(--pa-sheet);
+    box-shadow: 0 16px 46px rgb(70 42 16 / 0.4);
+    color: var(--pa-ink);
+  }
+  dialog::after {
+    display: none;
+  }
+  dialog::backdrop {
+    background: rgb(74 48 22 / 0.42);
+  }
+  .drawer-head h2,
+  dialog h2,
+  .set-head,
+  :is(.dc-tag, .lab-tag, .keys-tag, .cue-tag, .cmt-tag, .ln-tag),
+  .dc-c-title {
+    background: none;
+    color: var(--pa-red);
+    font-family: var(--head);
+    font-weight: 400;
+    font-size: calc(var(--fs) * 1.25);
+    letter-spacing: 1px;
+  }
+  dialog h2,
+  .set-head {
+    padding: 11px 16px 8px;
+    border-bottom: 1px solid var(--pa-hair);
+  }
+  dialog p {
+    color: var(--pa-ink);
+  }
+  .set-label {
+    color: var(--pa-red);
+    font-family: var(--head);
+    font-size: var(--fs);
+    letter-spacing: 0.6px;
+  }
+  .set-row.set-unused :is(.set-label, .seg) {
+    opacity: 0.6;
+  }
+  .settings-pop .set-row > .seg {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .settings-pop .set-row > .seg button {
+    flex: 1 0 28%;
+    min-width: 0;
+    margin: 0;
+    letter-spacing: 0.3px;
+  }
+  .settings-pop .set-row > .seg.seg-many button {
+    flex: 1 1 auto;
+    min-width: max-content;
+    padding-inline: 9px;
+  }
+  .settings-pop {
+    overflow-x: hidden;
+  }
+  /* Small actions inside a line of figures are words, not buttons. */
+  .ms-toggle,
+  .ms-sub button {
+    border: 0;
+    padding: 0 2px;
+    background: none;
+    box-shadow: none;
+    font-weight: 400;
+    letter-spacing: 0.4px;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    color: var(--pa-red);
+  }
+  .op-title:not(:focus) {
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  #left .crew > h2:first-of-type > .crew-h-extra {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .seg button.on,
+  .docs .dc-seg button.on,
+  .cmt-filters button.on,
+  .dc-tpls button.on,
+  .sys-mute.on {
+    border-color: var(--pa-ink);
+    background: var(--pa-ink);
+    color: var(--pa-sheet);
+  }
+  :is(input[type='checkbox'], input[type='radio'], input[type='range']) {
+    accent-color: var(--pa-red);
+    box-shadow: none;
+  }
+  input[type='range'] {
+    border: 0;
+    background: transparent;
+  }
+  .dc-pm input[type='checkbox']:checked {
+    border-color: var(--pa-red);
+    background: var(--pa-red);
+  }
+
+  /* Picked row in a list: a gold wash and a red mark. */
+  .ln-row.on,
+  .slash-row.on,
+  .docs .dc-row.sel,
+  .docs .dc-row:active,
+  .fx-row > .fx-main:active,
+  .fx-row > .fx-at:active {
+    background: linear-gradient(90deg, rgb(201 154 53 / 0.42), rgb(201 154 53 / 0.14));
+    box-shadow: inset 3px 0 0 var(--pa-red);
+    color: var(--ph-bright);
+  }
+  .ln-row.on *,
+  .ln-row.on .ln-ico::before,
+  .slash-row.on *,
+  .docs .dc-row:active * {
+    color: var(--ph-bright);
+  }
+  .h-title {
+    color: var(--ph-bright);
+  }
+  .h-snip mark {
+    background: #ecd08a;
+    color: #20130a;
+  }
+  :is(.cmt-card, .jb-card, .lab-card, .un-card, .un-disk, .cal-card) {
+    border-color: var(--pa-hair);
+    background: rgb(250 243 225 / 0.7);
+  }
+  :is(.cmt-card.cmt-new, .lab-card.lab-top, .jb-card.jb-is-run) {
+    border-color: var(--pa-gilt);
+  }
+  :is(.jb-card.jb-is-bad, .un-disk.un-bad) {
+    border-color: var(--pa-red);
+  }
+  .un-disk.un-warm {
+    border-color: var(--pa-gilt);
+  }
+
+  /* States: red = wrong, gold = look */
+  :is(.jb-bad, .st-down .st-lamp, .un-lamp.un-down, .un-lv-alert .un-tag, .un-chip.un-badchip, .dc-st-conflict, .dc-st-error, .un-disk-temp.un-hot, .un-g.un-hot .un-k, .un-kv.un-hot .un-kvv) {
+    border-color: var(--pa-red);
+    background: var(--pa-red);
+    color: #fdf3e0;
+  }
+  :is(.un-g.un-hot, .sys-g.hot, .sys-disk.hot, .ms-ctx.hot) .seg.on,
+  :is(.use-sec.hot, .use-pl.hot) .use-bar .seg.on,
+  .pg-use.hot .pg-use-bar i.on,
+  .pg-ctx.hot .pg-ctx-bar i.on {
+    background: #c03a1e;
+  }
+  :is(.sys-g.hot .sys-k, .use-sec.hot .ms-h-label, .pg-use.hot .pg-use-k) {
+    background: var(--pa-red);
+    color: #fdf3e0;
+  }
+  .st-badge {
+    background: var(--pa-gilt);
+    color: #20130a;
+  }
+  :is(.site-remove, .project-delete, .pf-row .pf-delete, .jb-card button.jb-delete) {
+    border-color: rgb(147 48 29 / 0.6);
+    color: var(--pa-red);
+  }
+  .jb-card button.jb-sure,
+  body.offline #center::before {
+    border-color: var(--pa-red);
+    background: var(--pa-red);
+    color: #fdf3e0;
+  }
+  :is(.site-err, .lab-err, .mcp-error, .fx-err, .use-error, .side-error, .sys-error) {
+    color: var(--pa-red);
+  }
+  .toast {
+    border: 1px solid var(--pa-rule);
+    border-left: 4px solid var(--pa-red);
+    border-radius: 3px;
+    background: var(--pa-sheet);
+    box-shadow: 0 8px 26px rgb(70 42 16 / 0.34);
+    color: var(--ph-bright);
+  }
+  #log > .empty::after {
+    background: var(--pa-red);
+    box-shadow: none;
+  }
+  :is(.cv-rb-badge, .lab-rank, .cv-tag) {
+    background: rgb(92 58 28 / 0.16);
+    color: var(--ph-bright);
+  }
+  .cal-day.sel {
+    outline-color: var(--pa-red);
+  }
+  .cal-day.now .cal-num {
+    border-radius: 50%;
+    background: var(--pa-red);
+    color: #fdf3e0;
+  }
+
+  /* Login */
+  .login-head {
+    border-bottom: 1px solid var(--pa-hair);
+    background: none;
+    color: var(--pa-red);
+    font-family: var(--head);
+    font-weight: 400;
+    font-size: calc(var(--fs) * 1.2);
+  }
+  .login-tag,
+  .login-sys {
+    color: var(--pa-ink-2);
+  }
+  .login-sys::after {
+    background: var(--pa-red);
+  }
+
+  /* A picture at the end of a page, as the old books have it: the knight rides on the big screens, the dragon lies dead in
+     the drawers (Walter Crane, 1894). After the content, never behind it. */
+  :is(.lab-main, .keys-main, .cmt-main, .cue-main, .dc-empty, .ln-list)::after,
+  :is(.history-list, .jb-list, .mcp-list, .use-body, .st-body)::after {
+    content: '';
+    display: block;
+    flex: none;
+    grid-column: 1 / -1;
+    align-self: center;
+    width: min(330px, 74%);
+    aspect-ratio: 560 / 328;
+    margin: 34px auto 18px;
+    background: url(./art/parchment/knight.webp) 50% 50% / contain no-repeat;
+    opacity: 0.82;
+  }
+  :is(.history-list, .jb-list, .mcp-list, .use-body, .st-body)::after {
+    width: min(330px, 86%);
+    aspect-ratio: 620 / 245;
+    background-image: url(./art/parchment/dragon.webp);
+  }
+  /* A drawer is a page with a vine down its edge. */
+  @media (min-width: 821px) {
+    .drawer {
+      padding-left: 52px;
+      border-left: 0;
+    }
+    .drawer::before {
+      content: '';
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 36px;
+      background: url(./art/parchment/vine.webp) 50% 0 / 36px auto repeat-y;
+      box-shadow: 0 0 0 1px #4a301c, 0 0 0 3px #ecd9ae, 0 0 0 4px #4a301c;
+      pointer-events: none;
+    }
+  }
+  /* An empty chat is a title page. */
+  #log > .empty {
+    box-sizing: border-box;
+    width: min(520px, 100%);
+    margin: clamp(8px, 13vh, 150px) auto 0;
+    padding: 22px 24px 20px;
+    border: 18px solid transparent;
+    border-image: url(./art/parchment/frame-vine.webp) 54 / 18px round;
+    background: var(--pa-sheet) padding-box;
+    color: var(--pa-ink);
+    text-align: center;
+    overflow-wrap: anywhere;
+    &::before {
+      content: '';
+      display: block;
+      width: min(380px, 100%);
+      aspect-ratio: 560 / 328;
+      margin: 0 auto 16px;
+      background: url(./art/parchment/knight.webp) 50% 50% / contain no-repeat;
+    }
+  }
+  .login-box::before {
+    content: '';
+    display: block;
+    width: 78%;
+    aspect-ratio: 560 / 328;
+    margin: 14px auto 6px;
+    background: url(./art/parchment/knight.webp) 50% 50% / contain no-repeat;
+  }
+  /* Words behind a heading need the room of the line. */
+  #left :is(.crew-h, .ms-h):has(> .crew-h-extra:not(:empty))::after {
+    display: none;
+  }
+  .dc-empty {
+    flex-direction: column;
+  }
+  .dc-empty::after {
+    flex: none;
+    margin: 22px 0 0;
+  }
+  /* The narrow left panel: words before room. */
+  #left {
+    overflow-x: hidden;
+  }
+  #left .op-head {
+    gap: 4px;
+  }
+  #left .op-title {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 0;
+  }
+  #left .op-name {
+    letter-spacing: 0.3px;
+  }
+  #left :is(.op-tag, .agent-tag) {
+    padding-inline: 4px;
+    font-size: calc(var(--fs) * 0.66);
+    letter-spacing: 0;
+  }
+  #left .crew-h {
+    gap: 7px;
+  }
+  #left .crew-h-extra {
+    margin-left: auto;
+    font-size: calc(var(--fs) * 0.8);
+    letter-spacing: 0;
+  }
+  #left .today-new {
+    padding: 0 5px;
+    font-family: var(--font);
+    font-size: calc(var(--fs) * 0.76);
+    letter-spacing: 0;
+  }
+  .cv-rb-label {
+    font-size: calc(var(--fs) * 0.6);
+    letter-spacing: 0;
+  }
+  .drawer-head {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    white-space: nowrap;
+  }
+  .drawer-head h2 {
+    font-size: calc(var(--fs) * 1.08);
+    letter-spacing: 0.4px;
+  }
+
+  @media (max-width: 820px), (pointer: coarse) and (max-width: 1150px) {
+    /* The side panels slide over the chat: solid, so no text shows through. */
+    #left,
+    #right {
+      background: var(--pa-paper);
+      box-shadow: 0 0 40px rgb(70 42 16 / 0.35);
+    }
+    .drawer-head h2 {
+      white-space: nowrap;
+    }
+  }
+  @container (max-width: 560px) {
+    /* Equal cells, so the letters follow the width of the screen; six buttons while Claude works. */
+    #composer .composer-tools > button {
+      padding-inline: 0;
+      letter-spacing: 0;
+      font-size: min(calc(var(--fs) * 0.8), 3.7cqw);
+    }
+    #composer.busy .composer-tools > button {
+      letter-spacing: -0.1px;
+      font-size: min(calc(var(--fs) * 0.8), 3cqw);
+    }
+  }
+}
+
+/* A chat between two open panels: CLEAN only while there is something to clean, a little less room in the buttons. */
+@container (min-width: 561px) and (max-width: 1000px) {
+  html[data-theme='parchment'] #composer {
+    #cleanup {
+      order: 1;
+    }
+    #dictate,
+    #stop,
+    #send {
+      order: 2;
+    }
+    #cleanup:disabled,
+    #cleanup .clean-long {
+      display: none;
+    }
+    #cleanup .clean-short {
+      display: inline;
+    }
+    .composer-tools {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .composer-tools > button {
+      padding-inline: 9px;
+      letter-spacing: 0.2px;
+    }
+    .composer-tools > select {
+      min-width: max-content;
+      max-width: none;
+      padding-inline: 9px 27px;
+      letter-spacing: 0.2px;
+    }
+    #attach {
+      margin-right: auto;
+    }
+  }
+}
+/* Less room yet, or large text: smaller letters in the buttons, so SEND stays in the row (Firefox needs a little more
+   room than Chromium). */
+@container (min-width: 561px) and (max-width: 860px) {
+  html[data-theme='parchment'] #composer .composer-tools > :is(button, select) {
+    padding-left: 7px;
+    font-size: calc(var(--fs) * 0.9);
+    letter-spacing: 0;
+  }
+  html[data-theme='parchment'][data-size='l'] #composer .composer-tools > :is(button, select) {
+    font-size: calc(var(--fs) * 0.8);
+  }
+  html[data-theme='parchment'] #composer .composer-tools > button {
+    padding-right: 7px;
+  }
+}
+/* That is not enough: the pickers keep their whole words on a row of their own. */
+@container (min-width: 561px) and (max-width: 645px) {
+  html[data-theme='parchment'] #composer .composer-tools {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    &::before {
+      content: '';
+      order: 1;
+      flex: 0 0 100%;
+      height: 0;
+      margin-bottom: -4px;
+    }
+    > select {
+      min-width: max-content;
+      max-width: none;
+    }
+  }
+}
+
+/* The phone: YOU stays one word. */
+html[data-theme='parchment'] .item.user .who > span:first-child {
+  flex: none;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  html[data-theme='parchment'] .item.user .who-btns button {
+    padding-inline: 7px;
+    font-family: var(--font);
+    font-size: calc(var(--fs) * 0.7);
+    letter-spacing: 0;
+  }
+}

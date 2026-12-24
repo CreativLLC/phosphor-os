@@ -18,6 +18,18 @@ const BUILT: Record<string, Built[]> = {
     { id: 'city', label: 'City', by: 'ansimuz', url: new URL('./themes/art/city.png', import.meta.url).href },
     { id: 'rooftops', label: 'Rooftops', by: 'ansimuz', url: new URL('./themes/art/rooftops.png', import.meta.url).href },
   ],
+  // Public domain, scans from commons.wikimedia.org. Shown faint, in the paper's own color.
+  parchment: [
+    { id: 'islandia', label: 'Islandia, 1590', by: 'Abraham Ortelius', url: new URL('./themes/art/islandia.webp', import.meta.url).href },
+    { id: 'carta-marina', label: 'Carta marina, 1539', by: 'Olaus Magnus', url: new URL('./themes/art/carta-marina.webp', import.meta.url).href },
+    { id: 'knights', label: 'Knights, 1877', by: 'Gustave Dor\u00e9', url: new URL('./themes/art/knights.webp', import.meta.url).href },
+  ],
+  // Public domain, photos of the paintings from commons.wikimedia.org.
+  dungeon: [
+    { id: 'pandemonium', label: 'Pandemonium, 1841', by: 'John Martin', url: new URL('./themes/art/pandemonium.webp', import.meta.url).href },
+    { id: 'wrath', label: 'The Great Day of His Wrath, 1853', by: 'John Martin', url: new URL('./themes/art/wrath.webp', import.meta.url).href },
+    { id: 'sadak', label: 'Sadak, 1812', by: 'John Martin', url: new URL('./themes/art/sadak.webp', import.meta.url).href },
+  ],
 };
 
 const KEY = 'phosphor.art'; // { [theme]: 'auto' | 'own:<file>' | 'built:<id>' }, kept per device

@@ -5,7 +5,7 @@ import type { CrewKind } from './sprites/crew.ts';
 import { Sprite } from './sprites/engine.ts';
 import { troupeAnim } from './sprites/troupe.ts';
 
-// Boot screens of the two picture themes (boot.ts hands over by the theme's `boot`). Both stand on the theme's own
+// Boot screens of the picture themes (boot.ts hands over by the theme's `boot`). They stand on the theme's own
 // picture (--art) and show the real start checks as they arrive. Looks and timing: boot-scenes.css.
 
 const said = (l: CheckLine) => (l.state === 'wait' ? '...' : l.detail || l.state.toUpperCase());
@@ -52,4 +52,28 @@ export function startCityBoot(html: HTMLElement): void {
   const sign = part('cb-sign');
   sign.append(part('cb-title', 'PHOSPHOR-OS', 200), part('cb-sub', 'CLAUDE 6000 ONLINE', 700));
   playBoot(html, bootBox('cb', part('cb-art'), sign, checks('cb-checks', 350, 110)), 1900);
+}
+
+// PARCHMENT: the title page of a book. The knight is drawn in ink from left to right, then the title and the contents.
+export function startBookBoot(html: HTMLElement): void {
+  const page = part('pb-page');
+  page.append(
+    part('pb-knight', undefined, 250),
+    part('pb-title', 'PHOSPHOR-OS', 650),
+    part('pb-sub', 'The Book of Claude 6000', 850),
+    checks('pb-checks', 950, 60),
+  );
+  playBoot(html, bootBox('pb', part('pb-art'), page), 2300);
+}
+
+// DUNGEON: an iron gate between two columns. It opens on the painting, the name and the checks.
+export function startGateBoot(html: HTMLElement): void {
+  const hall = part('db-hall');
+  hall.append(part('db-title', 'PHOSPHOR-OS', 750), part('db-sub', 'Claude 6000 awakes', 950), checks('db-checks', 1000, 60));
+  const gate = (side: string) => {
+    const leaf = part(`db-leaf ${side}`, undefined, 420);
+    leaf.append(part('db-lion'));
+    return leaf;
+  };
+  playBoot(html, bootBox('db', part('db-art'), hall, gate('left'), gate('right'), part('db-beam'), part('db-column left'), part('db-column right')), 2500);
 }

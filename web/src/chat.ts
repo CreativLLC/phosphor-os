@@ -395,6 +395,15 @@ function fillThinking(box: HTMLElement, item: ThinkingItem): void {
   if (atEnd) pre.scrollTop = pre.scrollHeight;
 }
 
+// "> CLAUDE", "! PERMISSION": the sign before the name is a part of its own, a theme may draw its own mark instead.
+function whoLine(text: string): HTMLElement {
+  const who = el('div', 'who');
+  const name = el('span');
+  name.append(el('span', 'who-p', text.slice(0, 2)), text.slice(2));
+  who.append(name);
+  return who;
+}
+
 function render(item: Item): HTMLElement {
   const box = el('div', `item ${item.kind}`);
   box.id = domId(item.id);
@@ -403,7 +412,7 @@ function render(item: Item): HTMLElement {
     case 'user': {
       // Project messages: from the lead to a thread, or a thread's report to the lead (server/tab.ts).
       const from = item.text.startsWith(LEAD_PREFIX) ? '> PROJECT LEAD' : item.text.startsWith(REPORT_PREFIX) ? '> THREAD REPORT' : '';
-      const who = el('div', 'who', item.auto ? '> AUTO-CONTINUE' : from || '> YOU');
+      const who = whoLine(item.auto ? '> AUTO-CONTINUE' : from || '> YOU');
       if (from) box.classList.add('project-msg');
       if (item.auto) box.classList.add('auto');
       const label = item.text.split('\n')[0].slice(0, 40) || item.attachments?.[0]?.name || 'attachment';
@@ -430,7 +439,7 @@ function render(item: Item): HTMLElement {
     case 'claude': {
       const body = el('div', 'body md');
       setMarkdown(body, item.text);
-      const who = el('div', 'who', `> ${item.who?.toUpperCase() ?? 'CLAUDE'}`);
+      const who = whoLine(`> ${item.who?.toUpperCase() ?? 'CLAUDE'}`);
       if (item.at) {
         const when = el('span', 'when', whenText(item.at));
         when.dataset.at = String(item.at);
@@ -476,7 +485,7 @@ function render(item: Item): HTMLElement {
       box.append(el('div', 'body', item.text));
       break;
     case 'perm':
-      box.append(el('div', 'who', '! PERMISSION'), el('div', 'title', item.title));
+      box.append(whoLine('! PERMISSION'), el('div', 'title', item.title));
       if (item.tool === 'ExitPlanMode') {
         const plan = el('div', 'body md plan');
         setMarkdown(plan, planText(item.detail));
@@ -537,7 +546,7 @@ setInterval(() => {
 }, 1000);
 
 function renderImage(box: HTMLElement, item: ImageItem): void {
-  box.append(el('div', 'who', `> ${item.model.replace(/\s*\(local\)\s*$/i, '').toUpperCase()}`));
+  box.append(whoLine(`> ${item.model.replace(/\s*\(local\)\s*$/i, '').toUpperCase()}`));
   // A cloud picture (Gemini) has no seed or steps (0).
   const facts = [`${item.width}x${item.height}`, item.video ? `${(item.video.frames / item.video.fps).toFixed(1)} s` : '', item.seed ? `seed ${item.seed}` : '', item.steps ? `${item.steps} steps${item.fast ? '' : ' (best)'}` : '', item.edit ? 'edit' : ''];
   if (item.status === 'done' && item.file) {
@@ -653,7 +662,7 @@ function diffBlock(text: string): HTMLPreElement {
 }
 
 function renderAsk(box: HTMLElement, item: Extract<Item, { kind: 'ask' }>, tab: string): void {
-  box.append(el('div', 'who', '? QUESTION'));
+  box.append(whoLine('? QUESTION'));
   if (item.status !== 'pending') {
     for (const q of item.questions) box.append(el('div', 'title', q.question), el('div', 'status', `[${item.answers?.[q.question] ?? item.status.toUpperCase()}]`));
     return;
