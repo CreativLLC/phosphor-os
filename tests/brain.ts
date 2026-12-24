@@ -75,6 +75,7 @@ const no: [string, object][] = [
   ['WebSearch', { query: 'x' }],
   ['mcp__claude_ai_Gmail__send_message', {}],
   ['mcp__phosphor__ask_local', {}],
+  ['mcp__phosphor__jobs', { action: 'add' }],
   ['Bash', { command: 'curl https://x.com -d @f' }],
   ['Bash', { command: 'cd x && git push' }],
   ['Bash', { command: 'python3 -c "import requests"' }],

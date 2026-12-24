@@ -11,6 +11,7 @@ import { CANVAS_PREFIX, serveCanvasFile } from './canvas.ts';
 import { handleCleanup } from './cleanup.ts';
 import { handleComments, handleCommentsCallback, startComments } from './comments.ts';
 import { handleIdeas, startIdeas } from './ideas.ts';
+import { handleJobs, startJobs } from './jobs.ts';
 import { handleKeywords } from './keywords.ts';
 import { handleLab, serveLabFile, startLab } from './lab.ts';
 import { WEB_DIST, config } from './config.ts';
@@ -299,6 +300,7 @@ const server = createServer(async (req, res) => {
     if (url.pathname === '/api/bootcheck') return sendJson(res, await bootChecks(tabs));
     if (url.pathname === '/api/today') return sendJson(res, await today());
     if (url.pathname === '/api/ideas' || url.pathname.startsWith('/api/ideas/')) return await handleIdeas(req, res, url);
+    if (url.pathname === '/api/jobs' || url.pathname.startsWith('/api/jobs/')) return handleJobs(req, res, url);
     if (url.pathname.startsWith('/api/lab/')) return await handleLab(req, res, url);
     if (url.pathname.startsWith('/api/keywords/')) return await handleKeywords(req, res, url);
     if (url.pathname === '/api/comments' || url.pathname.startsWith('/api/comments/')) return await handleComments(req, res, url);
@@ -337,6 +339,7 @@ server.on('upgrade', (req, socket, head) => {
 startLocalRelay();
 startCalendar();
 startIdeas();
+startJobs();
 startLab();
 startStation();
 startComments();
