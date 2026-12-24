@@ -1,0 +1,1317 @@
+/* 16-BIT theme: the menus of an early 1990s console role-playing game. Blue windows in clear stripes with a silver
+   frame, thick pixel type with a hard black shadow, a hand that points at the choice, pixel art behind (themeart.ts).
+   What makes it look right, so keep it: ONE frame per window and no boxes inside it (lists and commands are plain text);
+   stripes, not a smooth fade; black shadow right and below, never a glow.
+   Color has a job: teal = labels and headings; white = text; yellow = the choice, the main action, what waits for you;
+   grey window = you; grey text = done or off; green = healthy; coral = errors, STOP and DENY.
+   Same selector habits as lcars.css. No CRT effects. Movement goes in steps, like the consoles did.
+   The frames and the hand are small drawings (14x14, 9x9 and 18x12 pixels) made into SVG, shown at whole multiples. */
+
+@import '../fonts/chikarego/chikarego.css';
+@import '../fonts/pixel-operator/pixel-operator.css';
+@import '../fonts/dotgothic16/dotgothic16.css';
+
+/* ---------------------------------------------------------------- tokens */
+
+:root[data-theme='quest'] {
+  --qs-teal: #3fe6e0;
+  --qs-yellow: #ffe66a;
+  --qs-green: #7ef07a;
+  --qs-red: #ff9484;
+  --qs-grey: #a6abd0;
+  --qs-ink: #05061c;
+  --qs-shadow: 2px 0 0 #000, 0 2px 0 #000, 2px 2px 0 #000;
+  --qs-shadow-1: 1px 0 0 #000, 0 1px 0 #000, 1px 1px 0 #000;
+  --qs-blue: linear-gradient(180deg, #6a6ed2 0 5.882%, #6165c9 0 11.76%, #595cc1 0 17.65%, #5053b8 0 23.53%, #484ab0 0 29.41%, #3f41a7 0 35.29%, #37399d 0 41.18%, #303293 0 47.06%, #282a89 0 52.94%, #21237f 0 58.82%, #1a1c75 0 64.71%, #14166b 0 70.59%, #111362 0 76.47%, #0e1059 0 82.35%, #0c0d50 0 88.24%, #090a47 0 94.12%, #06073e 0 100%);
+  --qs-grey-win: linear-gradient(180deg, #6a6c78 0 9.091%, #5c5e6a 0 18.18%, #4e505c 0 27.27%, #41434f 0 36.36%, #363743 0 45.45%, #2c2e39 0 54.55%, #22242f 0 63.64%, #1a1b26 0 72.73%, #15151f 0 81.82%, #0f1019 0 90.91%, #0a0a12 0 100%);
+  --qs-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Cpath fill='%2305061c' d='M3 0h8v1h-8z'/%3E%3Cpath fill='%2305061c' d='M1 1h2v1h-2z'/%3E%3Cpath fill='%23f6f8ff' d='M3 1h8v1h-8z'/%3E%3Cpath fill='%2305061c' d='M11 1h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 2h10v1h-10z'/%3E%3Cpath fill='%2305061c' d='M12 2h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 3h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 3h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 3h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 3h9v1h-9z'/%3E%3Cpath fill='%23c8cce0' d='M12 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 4h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 4h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 4h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 4h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 4h7v1h-7z'/%3E%3Cpath fill='%2382889e' d='M11 4h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 5h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 5h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 5h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 5h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 5h2v1h-2z'/%3E%3Cpath fill='%233c4260' d='M8 5h3v1h-3z'/%3E%3Cpath fill='%2382889e' d='M11 5h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 6h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 6h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 6h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 6h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 6h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M9 6h2v1h-2z'/%3E%3Cpath fill='%2382889e' d='M11 6h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 7h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 7h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 7h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 7h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 7h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M9 7h2v1h-2z'/%3E%3Cpath fill='%2382889e' d='M11 7h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 7h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 7h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 8h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 8h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 8h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 8h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 8h2v1h-2z'/%3E%3Cpath fill='%233c4260' d='M8 8h3v1h-3z'/%3E%3Cpath fill='%2382889e' d='M11 8h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 8h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 8h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 9h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 9h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 9h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 9h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 9h7v1h-7z'/%3E%3Cpath fill='%2382889e' d='M11 9h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 9h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 9h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 10h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 10h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 10h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 10h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 10h6v1h-6z'/%3E%3Cpath fill='%2382889e' d='M10 10h2v1h-2z'/%3E%3Cpath fill='%23c8cce0' d='M12 10h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 10h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M1 11h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 11h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 11h8v1h-8z'/%3E%3Cpath fill='%23c8cce0' d='M11 11h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M12 11h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M1 12h2v1h-2z'/%3E%3Cpath fill='%23c8cce0' d='M3 12h8v1h-8z'/%3E%3Cpath fill='%2305061c' d='M11 12h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M3 13h8v1h-8z'/%3E%3C/svg%3E");
+  --qs-frame-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Cpath fill='%2305061c' d='M3 0h8v1h-8z'/%3E%3Cpath fill='%2305061c' d='M1 1h2v1h-2z'/%3E%3Cpath fill='%23fff6c8' d='M3 1h8v1h-8z'/%3E%3Cpath fill='%2305061c' d='M11 1h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 2h10v1h-10z'/%3E%3Cpath fill='%2305061c' d='M12 2h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 3h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 3h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 3h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 3h9v1h-9z'/%3E%3Cpath fill='%23ffd85a' d='M12 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 4h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 4h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 4h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 4h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 4h7v1h-7z'/%3E%3Cpath fill='%23d08a1c' d='M11 4h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M12 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 5h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 5h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 5h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 5h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 5h2v1h-2z'/%3E%3Cpath fill='%236a3c08' d='M8 5h3v1h-3z'/%3E%3Cpath fill='%23d08a1c' d='M11 5h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M12 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 6h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 6h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 6h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 6h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 6h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M9 6h2v1h-2z'/%3E%3Cpath fill='%23d08a1c' d='M11 6h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M12 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 7h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 7h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 7h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 7h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 7h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M9 7h2v1h-2z'/%3E%3Cpath fill='%23d08a1c' d='M11 7h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M12 7h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 7h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 8h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 8h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 8h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 8h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 8h2v1h-2z'/%3E%3Cpath fill='%236a3c08' d='M8 8h3v1h-3z'/%3E%3Cpath fill='%23d08a1c' d='M11 8h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M12 8h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 8h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 9h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 9h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 9h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 9h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 9h7v1h-7z'/%3E%3Cpath fill='%23d08a1c' d='M11 9h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M12 9h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 9h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 10h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 10h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 10h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 10h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 10h6v1h-6z'/%3E%3Cpath fill='%23d08a1c' d='M10 10h2v1h-2z'/%3E%3Cpath fill='%23ffd85a' d='M12 10h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 10h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M1 11h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 11h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 11h8v1h-8z'/%3E%3Cpath fill='%23ffd85a' d='M11 11h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M12 11h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M1 12h2v1h-2z'/%3E%3Cpath fill='%23ffd85a' d='M3 12h8v1h-8z'/%3E%3Cpath fill='%2305061c' d='M11 12h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M3 13h8v1h-8z'/%3E%3C/svg%3E");
+  --qs-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%2305061c' d='M1 0h7v1h-7z'/%3E%3Cpath fill='%2305061c' d='M0 1h2v1h-2z'/%3E%3Cpath fill='%23f6f8ff' d='M2 1h5v1h-5z'/%3E%3Cpath fill='%2305061c' d='M7 1h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M0 2h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 2h5v1h-5z'/%3E%3Cpath fill='%2382889e' d='M7 2h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M8 2h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 3h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 3h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 3h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M6 3h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M7 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M8 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 4h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 4h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 4h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M6 4h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M7 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M8 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 5h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 5h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 5h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M6 5h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M7 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M8 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 6h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 6h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 6h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M3 6h3v1h-3z'/%3E%3Cpath fill='%23c8cce0' d='M6 6h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M7 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M8 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 7h2v1h-2z'/%3E%3Cpath fill='%2382889e' d='M2 7h5v1h-5z'/%3E%3Cpath fill='%2305061c' d='M7 7h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M1 8h7v1h-7z'/%3E%3C/svg%3E");
+  --qs-edge-hot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%2305061c' d='M1 0h7v1h-7z'/%3E%3Cpath fill='%2305061c' d='M0 1h2v1h-2z'/%3E%3Cpath fill='%23fff6c8' d='M2 1h5v1h-5z'/%3E%3Cpath fill='%2305061c' d='M7 1h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M0 2h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 2h5v1h-5z'/%3E%3Cpath fill='%23d08a1c' d='M7 2h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M8 2h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 3h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 3h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 3h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M6 3h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M7 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M8 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 4h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 4h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 4h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M6 4h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M7 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M8 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 5h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 5h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 5h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M6 5h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M7 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M8 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 6h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 6h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 6h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M3 6h3v1h-3z'/%3E%3Cpath fill='%23ffd85a' d='M6 6h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M7 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M8 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 7h2v1h-2z'/%3E%3Cpath fill='%23d08a1c' d='M2 7h5v1h-5z'/%3E%3Cpath fill='%2305061c' d='M7 7h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M1 8h7v1h-7z'/%3E%3C/svg%3E");
+  --qs-hand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='12' shape-rendering='crispEdges'%3E%3Cpath fill='%2305061c' d='M6 0h4v1h-4z'/%3E%3Cpath fill='%2305061c' d='M4 1h2v1h-2z'/%3E%3Cpath fill='%23f6f8ff' d='M6 1h4v1h-4z'/%3E%3Cpath fill='%2305061c' d='M10 1h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M3 2h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M4 2h7v1h-7z'/%3E%3Cpath fill='%2305061c' d='M11 2h7v1h-7z'/%3E%3Cpath fill='%2305061c' d='M2 3h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M3 3h14v1h-14z'/%3E%3Cpath fill='%2305061c' d='M17 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 4h2v1h-2z'/%3E%3Cpath fill='%23f6f8ff' d='M2 4h6v1h-6z'/%3E%3Cpath fill='%239aa8b8' d='M8 4h9v1h-9z'/%3E%3Cpath fill='%2305061c' d='M17 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 5h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 5h9v1h-9z'/%3E%3Cpath fill='%2305061c' d='M10 5h6v1h-6z'/%3E%3Cpath fill='%2305061c' d='M0 6h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 6h8v1h-8z'/%3E%3Cpath fill='%239aa8b8' d='M9 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M10 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 7h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 7h9v1h-9z'/%3E%3Cpath fill='%2305061c' d='M10 7h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 8h1v1h-1z'/%3E%3Cpath fill='%239aa8b8' d='M1 8h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M2 8h6v1h-6z'/%3E%3Cpath fill='%239aa8b8' d='M8 8h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M9 8h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M1 9h1v1h-1z'/%3E%3Cpath fill='%239aa8b8' d='M2 9h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M3 9h4v1h-4z'/%3E%3Cpath fill='%239aa8b8' d='M7 9h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M9 9h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M2 10h1v1h-1z'/%3E%3Cpath fill='%239aa8b8' d='M3 10h4v1h-4z'/%3E%3Cpath fill='%2305061c' d='M7 10h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M3 11h4v1h-4z'/%3E%3C/svg%3E");
+
+  /* TOKEN CONTRACT (theme.css) */
+  --ph: #f6f8ff;
+  --ph-bright: #ffe66a;
+  --ph-dim: #a6abd0;
+  --ph-faint: rgb(166 171 208 / 0.18);
+  --ph-rgb: 166 171 208;
+  --bg: #0a0b48;
+  --bg-raise: rgb(5 6 40 / 0.4);
+  --bg-deep: #06073a;
+  --bg-hot: #2a2c8c;
+  --line: rgb(166 171 208 / 0.4);
+  --accent: #3fe6e0;
+  --accent-bright: #b8fffa;
+  --accent-rgb: 63 230 224;
+  --font: 'ChiKareGo', 'Pixel Operator', 'DotGothic16', monospace;
+  --head: 'Pixel Operator 8', 'Pixel Operator', 'DotGothic16', monospace;
+  --mono: 'Pixel Operator Mono', 'DotGothic16', ui-monospace, Consolas, monospace;
+  --fs: 24px; /* the font's letters are small: fonts/chikarego */
+  --fs-sm: 20px;
+  --fs-lg: 24px;
+
+  --glow: var(--qs-shadow-1);
+  --glow-strong: var(--qs-shadow);
+  --scan: 0;
+  --vignette: 0;
+  --screen-r: 0px;
+}
+
+:root[data-theme='quest'][data-size='s'] {
+  --fs: 20px;
+  --fs-sm: 16px;
+}
+
+:root[data-theme='quest'][data-size='l'] {
+  --fs: 32px;
+  --fs-sm: 24px;
+  --fs-lg: 32px;
+}
+
+/* The pixel crew in bright console colors. */
+:root[data-theme='quest'] {
+  --sprite-dim: #5a68c8;
+  --sprite: #9cb0ff;
+  --sprite-bright: #f6f6ff;
+  --sprite-face: #7ef07a;
+  --sprite-outline: #0a0a2c;
+  --sprite-wall: #1a2068;
+  --sprite-wall-lit: #2c3890;
+  --sprite-deep: #3a4ab0;
+  --sprite-white: #ffffff;
+  --sprite-face-dim: #2a7a4a;
+  --sprite-skin-1: #a85a3a;
+  --sprite-skin-2: #f0a878;
+  --sprite-skin-3: #ffdcb4;
+  --sprite-cloth-1: #8a1c30;
+  --sprite-cloth-2: #d83a3a;
+  --sprite-cloth-3: #ff8a5a;
+  --sprite-metal-1: #4a5080;
+  --sprite-metal-2: #8a94c8;
+  --sprite-metal-3: #dce4ff;
+  --sprite-fire-1: #f86a1c;
+  --sprite-fire-2: #ffe66a;
+  --sprite-sky-1: #2c78c8;
+  --sprite-sky-2: #7ad0ff;
+  --sprite-wood-1: #6a3a1c;
+  --sprite-wood-2: #b87838;
+  --sprite-leaf-1: #2a8a3a;
+  --sprite-leaf-2: #8ae05a;
+}
+
+html[data-theme='quest']::before,
+html[data-theme='quest']::after {
+  display: none;
+}
+
+/* The letters carry their own space: the wide tracking other themes use would break the pixel grid. */
+html[data-theme='quest'] body *,
+html[data-theme='quest'] body *::before,
+html[data-theme='quest'] body *::after {
+  letter-spacing: 0 !important;
+}
+
+/* ---------------------------------------------------------------- base controls (low specificity on purpose) */
+
+:where(html[data-theme='quest']) body ::selection {
+  background: var(--qs-yellow);
+  color: var(--qs-ink);
+  text-shadow: none;
+}
+
+:where(html[data-theme='quest']) body :focus-visible {
+  outline: 2px solid var(--qs-yellow);
+  outline-offset: 1px;
+}
+
+:where(html[data-theme='quest']) body :where(h1, h2, h3) {
+  font-family: var(--font);
+  font-weight: 400;
+  color: var(--qs-teal);
+}
+
+:where(html[data-theme='quest']) body button {
+  border: 6px solid transparent;
+  border-image: var(--qs-edge) 3 / 6px;
+  border-radius: 0;
+  background: #3336a0 padding-box;
+  color: #fff;
+  text-shadow: var(--qs-shadow-1);
+  font-weight: 400;
+  padding: 0 8px;
+}
+
+@media (hover: hover) {
+  :where(html[data-theme='quest']) body button:hover {
+    background: #4a4ec4 padding-box;
+    color: var(--qs-yellow);
+  }
+}
+
+:where(html[data-theme='quest']) body button.on {
+  border-image-source: var(--qs-edge-hot);
+  color: var(--qs-yellow);
+}
+
+:where(html[data-theme='quest']) body button:active {
+  transform: translateY(2px);
+}
+
+:where(html[data-theme='quest']) body button:disabled {
+  opacity: 1;
+  color: #9095cc;
+}
+
+:where(html[data-theme='quest']) body button.primary {
+  border-image-source: var(--qs-edge-hot);
+  background: #4a4ec4 padding-box;
+  color: var(--qs-yellow);
+  box-shadow: none;
+}
+
+:where(html[data-theme='quest']) body button.primary:hover,
+:where(html[data-theme='quest']) body button.primary:active {
+  background: #6a6ed2 padding-box;
+  color: #fff;
+}
+
+:where(html[data-theme='quest']) body input,
+:where(html[data-theme='quest']) body textarea,
+:where(html[data-theme='quest']) body select {
+  border: 6px solid transparent;
+  border-image: var(--qs-edge) 3 / 6px;
+  border-radius: 0;
+  background: #0a0b48 padding-box;
+  box-shadow: none;
+  color: #fff;
+  text-shadow: var(--qs-shadow-1);
+  caret-color: var(--qs-yellow);
+}
+
+:where(html[data-theme='quest']) body input:focus,
+:where(html[data-theme='quest']) body textarea:focus,
+:where(html[data-theme='quest']) body select:focus {
+  border-image-source: var(--qs-edge-hot);
+  box-shadow: none;
+}
+
+:where(html[data-theme='quest']) body ::placeholder {
+  color: #8f94c8;
+}
+
+:where(html[data-theme='quest']) body select {
+  background:
+    linear-gradient(45deg, transparent 50%, #fff 50%) calc(100% - 13px) 52% / 6px 6px no-repeat,
+    linear-gradient(135deg, #fff 50%, transparent 50%) calc(100% - 7px) 52% / 6px 6px no-repeat,
+    #3336a0 padding-box;
+  padding: 0 26px 0 8px;
+}
+
+:where(html[data-theme='quest']) body select option {
+  background: #15176e;
+  color: #fff;
+}
+
+:where(html[data-theme='quest']) body ::-webkit-scrollbar-track {
+  background: #06073a;
+}
+
+:where(html[data-theme='quest']) body ::-webkit-scrollbar-thumb {
+  background: #c8cce0;
+  border: 2px solid #06073a;
+}
+
+:where(html[data-theme='quest']) body ::-webkit-scrollbar-thumb:hover {
+  background: var(--qs-yellow);
+}
+
+html[data-theme='quest'] {
+  /* ---------------------------------------------------------------- the world behind the windows */
+
+  body {
+    background: #0a0b28 var(--art, url(./art/ruins.png)) center / cover no-repeat fixed;
+    text-shadow: var(--qs-shadow-1);
+  }
+  &:not([data-art='smooth']) body {
+    image-rendering: pixelated;
+  }
+
+  /* ---------------------------------------------------------------- frame */
+
+  #top,
+  #left,
+  #right,
+  #composer,
+  .top-tools {
+    border: 10px solid transparent;
+    border-image: var(--qs-frame) 5 / 10px;
+    background: var(--qs-blue) padding-box;
+    box-shadow: none;
+  }
+  #top {
+    background: #3c3ea4 padding-box;
+  }
+  .brand {
+    color: #fff;
+    filter: drop-shadow(2px 2px 0 #000);
+  }
+  /* Narrow columns: smaller letters. */
+  #left,
+  #right,
+  #top {
+    --fs: 20px;
+    --fs-sm: 20px;
+    font-size: 20px;
+    line-height: 1.15;
+  }
+  #left,
+  #right {
+    margin: 0;
+  }
+  #center {
+    background: none;
+  }
+
+  /* Chat tabs: menu entries; the hand points at the open one. */
+  .tab,
+  .tab-group,
+  #top .tab-group-label {
+    border: 0;
+    border-image: none;
+    background: none;
+    box-shadow: none;
+    color: #fff;
+  }
+  #top .tab-group-label {
+    color: var(--qs-teal);
+  }
+  .tab .tab-label,
+  .tab .tab-close,
+  .tab .tab-add {
+    border: 0;
+    border-image: none;
+    background: none;
+    color: inherit;
+  }
+  .tab .tab-label {
+    padding: 0 2px 0 30px;
+  }
+  .tab .tab-close {
+    padding: 0 8px 0 2px;
+    color: var(--qs-grey);
+  }
+  .tab .tab-close:hover {
+    color: var(--qs-red);
+  }
+  @media (hover: hover) {
+    .tab:not(.on):hover {
+      background: none;
+      color: var(--qs-yellow);
+    }
+  }
+  .tab.on {
+    color: var(--qs-yellow);
+  }
+  .tab.on .tab-label {
+    background: var(--qs-hand) 0 50% / 27px auto no-repeat;
+    animation: qs-point 0.9s steps(2, jump-none) infinite;
+  }
+  .tab.attention {
+    background: none;
+    box-shadow: none;
+    animation: none;
+  }
+  .tab.attention .tab-dot::before {
+    outline: 0;
+    background: none;
+    color: var(--qs-yellow);
+  }
+  #top .tab-add {
+    border: 0;
+    border-image: none;
+    background: none;
+    color: var(--qs-teal);
+  }
+  .menu-head {
+    font-family: var(--font);
+    color: var(--qs-teal);
+  }
+  /* The drop-down is a list of commands: no boxes, the hand shows the choice. */
+  .top-tools > button {
+    border: 0;
+    border-image: none;
+    background: none;
+    padding-left: 34px;
+  }
+  @media (hover: hover) {
+    .top-tools > button:hover {
+      background: var(--qs-hand) 2px 50% / 27px auto no-repeat;
+    }
+  }
+
+  /* ---------------------------------------------------------------- side panels: status screens */
+
+  :is(.crew-h, .ms-h) {
+    align-items: baseline;
+    color: var(--qs-teal);
+    font-family: var(--head);
+    font-weight: 400;
+    font-size: 16px;
+    text-shadow: var(--qs-shadow);
+  }
+  :is(.crew-h, .ms-h)::after {
+    content: '';
+    flex: 1 1 0;
+    height: 0;
+    border: 0;
+    background: none;
+  }
+  :is(.crew-h-extra, .ms-h-extra) {
+    order: 2;
+    color: #fff;
+    font-family: var(--font);
+    font-size: var(--fs-sm);
+    text-shadow: var(--qs-shadow-1);
+  }
+  .crew-h .today-new {
+    order: 3;
+    border: 0;
+    border-image: none;
+    background: none;
+    color: var(--qs-yellow);
+    font-family: var(--font);
+    font-size: var(--fs-sm);
+    text-shadow: var(--qs-shadow-1);
+    text-decoration: none;
+  }
+  :is(.op, .agent, .thread, .today-ev, .today-rem, .ideas-row) {
+    border: 0;
+    border-image: none;
+    background: none;
+    box-shadow: none;
+    outline: 0;
+  }
+  .op,
+  .agent {
+    padding: 2px 0 4px;
+  }
+  .op-name {
+    color: #fff;
+  }
+  :is(.op-tag, .agent-tag) {
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--qs-green);
+  }
+  .op[data-state='alert'] .op-tag {
+    background: none;
+    color: var(--qs-yellow);
+    animation: qs-blink 1s steps(1) infinite;
+  }
+  .agent.st-failed .agent-tag {
+    color: var(--qs-red);
+  }
+  .scene {
+    border: 2px solid #000;
+  }
+  .agent-name {
+    color: #fff;
+  }
+  :is(.op-time, .agent-time, .today-time, .ideas-proj, .today-sub) {
+    color: var(--qs-teal);
+  }
+  .today-ev.now :is(.today-time, .today-title) {
+    color: var(--qs-yellow);
+  }
+  .ideas-mark,
+  .ideas-drop {
+    border: 0;
+    border-image: none;
+    background: none;
+    color: var(--qs-grey);
+  }
+
+  /* ---------------------------------------------------------------- mission: the quest log */
+
+  .panel-switch {
+    border: 0;
+    gap: 0;
+  }
+  .panel-switch button {
+    flex: 1;
+    border: 0;
+    border-image: none;
+    background: none;
+    color: var(--qs-grey);
+  }
+  .panel-switch button.on {
+    color: #fff;
+    background: var(--qs-hand) 0 50% / 27px auto no-repeat;
+    padding-left: 30px;
+    text-shadow: var(--qs-shadow-1);
+  }
+  .ms-title {
+    color: #fff;
+    font-family: var(--font);
+    font-size: 24px;
+  }
+  .ms-step.done,
+  .ms-step.done .mk {
+    color: var(--qs-grey);
+  }
+  .ms-step.cur {
+    box-shadow: none;
+    color: var(--qs-yellow);
+    background: none;
+  }
+  .ms-step.cur .mk {
+    color: transparent;
+    text-shadow: none;
+    background: var(--qs-hand) 0 50% / 27px auto no-repeat;
+  }
+  .ms-row::after {
+    border-color: transparent;
+    color: #7c80c0;
+  }
+  .ms-v {
+    color: #fff;
+  }
+
+  /* Progress: the time gauge of a battle */
+  .seg-bar {
+    gap: 0;
+    padding: 2px;
+    border: 2px solid #f6f8ff;
+    border-radius: 6px;
+    outline: 0;
+    box-shadow: 0 0 0 2px #000;
+    background: #000;
+  }
+  .seg-bar .seg {
+    background: #202234;
+    box-shadow: none;
+  }
+  .seg-bar .seg.on {
+    background: linear-gradient(180deg, #fff6c8 0 25%, #ffd85a 25% 60%, #d08a1c 60%);
+    box-shadow: none;
+  }
+  .seg-bar .seg.cur {
+    background: linear-gradient(180deg, #ffffff 0 25%, #c8cce0 25% 60%, #82889e 60%);
+  }
+  #progress {
+    border: 0;
+    background: rgb(5 6 28 / 0.8);
+  }
+  .pg-pct {
+    color: #fff;
+  }
+  .pg-tag,
+  .ms-alert {
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--qs-green);
+  }
+  #progress[data-state='attn'] .pg-tag,
+  .ms-alert {
+    background: none;
+    color: var(--qs-yellow);
+    animation: none;
+  }
+
+  /* ---------------------------------------------------------------- chat: message windows, the name in a small one */
+
+  .item:is(.user, .claude) {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .item:is(.user, .claude) .who {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 0 -10px;
+    padding: 0 8px;
+    border: 10px solid transparent;
+    border-image: var(--qs-frame) 5 / 10px;
+    background: #5a5ec4 padding-box;
+    color: var(--qs-teal);
+    font-family: var(--head);
+    font-size: 16px;
+    line-height: 18px;
+    font-weight: 400;
+    text-shadow: var(--qs-shadow);
+  }
+  .item.user .who {
+    background: #585a68 padding-box;
+    color: #fff;
+  }
+  .item.claude .who::after {
+    content: none;
+  }
+  /* FORK and UNDO: beside the name window, over the picture. */
+  .item.user .who-btns {
+    position: absolute;
+    left: calc(100% + 18px);
+    top: -8px;
+    flex-wrap: nowrap;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .item.user .undo-btn {
+    border-color: transparent;
+    font-family: var(--font);
+    font-size: 16px;
+    color: #fff;
+  }
+  .jump-latest {
+    bottom: 176px;
+    background: #3336a0 padding-box;
+    box-shadow: none;
+    color: var(--qs-yellow);
+    text-shadow: var(--qs-shadow-1);
+  }
+  /* LATEST stays on the chat's own lower edge, whatever bars sit between it and the message box. */
+  @supports (anchor-name: --a) {
+    #log {
+      anchor-name: --qs-log;
+    }
+    #center .jump-latest {
+      position-anchor: --qs-log;
+      bottom: calc(anchor(bottom) + 6px);
+    }
+  }
+  .item:is(.user, .claude) .body {
+    border: 10px solid transparent;
+    border-image: var(--qs-frame) 5 / 10px;
+    background: var(--qs-blue) padding-box;
+    padding: 10px 14px 8px;
+    color: #fff;
+    text-shadow: var(--qs-shadow);
+  }
+  .item.user .body {
+    background: var(--qs-grey-win) padding-box;
+  }
+  .tool-group,
+  .item.tool {
+    text-shadow: var(--qs-shadow-1);
+  }
+  .tg-sum {
+    width: fit-content;
+    padding: 3px 12px;
+    background: rgb(5 6 28 / 0.82);
+    color: #dfe4ff;
+  }
+  .item.note .body {
+    padding: 2px 12px;
+    background: rgb(5 6 28 / 0.75);
+    color: #dfe4ff;
+  }
+  pre.code,
+  .md pre {
+    font-family: var(--mono);
+    font-size: 20px;
+    border: 2px solid #000;
+    background: #05062c;
+    color: #dfe4ff;
+    text-shadow: none;
+  }
+  .md code {
+    background: none;
+    color: var(--qs-teal);
+  }
+  .md pre code {
+    font: inherit;
+    color: inherit;
+  }
+  .md a {
+    color: var(--qs-teal);
+  }
+  .md b,
+  .md strong {
+    color: var(--qs-yellow);
+    font-weight: 400;
+  }
+  .md ul > li::before {
+    color: var(--qs-teal);
+  }
+
+  /* Permission and question: the battle menu */
+  :is(.item.ask, .item.perm) {
+    border: 10px solid transparent;
+    border-image: var(--qs-frame-gold) 5 / 10px;
+    background: var(--qs-blue) padding-box;
+    box-shadow: none;
+    padding: 4px 14px 10px;
+    text-shadow: var(--qs-shadow);
+  }
+  :is(.item.ask, .item.perm) .who {
+    margin: 0 0 8px;
+    padding: 0;
+    color: var(--qs-teal);
+    font-family: var(--head);
+    font-size: 16px;
+    font-weight: 400;
+    background: none;
+  }
+  :is(.item.ask, .item.perm) .who::after {
+    color: var(--qs-yellow);
+    background: none;
+    animation: none;
+  }
+  :is(.item.ask, .item.perm) .title {
+    color: #fff;
+  }
+
+  /* ---------------------------------------------------------------- composer */
+
+  #composer {
+    margin: 0;
+  }
+  #stop,
+  .item.perm .buttons button:not(.primary) {
+    color: var(--qs-red);
+  }
+}
+
+/* ---------------------------------------------------------------- every other screen
+   Few general rules: a window (one frame), a list row (plain text, the hand), an entry (a thin rule, no box). */
+
+html[data-theme='quest'] {
+  /* Windows: the full screens, drawers, dialogs, pop-ups. */
+  :is(.docs, .lab, .keys, .cue, .cmt, .cv, .drawer, .settings-pop, .slash-menu, .toast, .fx-viewer, .lab-chat, .dc-c-box, dialog:not(.launcher), dialog.launcher .ln-inner) {
+    border: 10px solid transparent;
+    border-image: var(--qs-frame) 5 / 10px;
+    border-radius: 0;
+    background: var(--qs-blue) padding-box;
+    box-shadow: none;
+    color: #fff;
+    --ph-dim: #d4d8f8; /* grey letters vanish on the light stripes at the top */
+  }
+  .drawer-head,
+  .h-tools {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .docs.dc-show-side .dc-files-btn {
+    background: #4a4ec4 padding-box;
+    color: var(--qs-yellow);
+  }
+  .drawer-head h2,
+  .drawer-head button {
+    white-space: nowrap;
+  }
+  .st-sub.st-alert {
+    color: var(--qs-yellow);
+  }
+  :is(.docs, .lab, .keys, .cue, .cmt) :is(.dc-bar, .lab-bar, .keys-bar, .cue-bar, .cmt-bar),
+  :is(.cv-bar, .drawer-head, .dc-side-head, .dc-open, .dc-list-head, .dc-side-foot, .dc-status, .dc-find, .dc-tb, .web-bar, .web-tabs, .fx-head, .fx-v-head) {
+    border-bottom: 0;
+    border-top: 0;
+    background: none;
+  }
+  .dc-side {
+    border-right: 2px solid rgb(246 248 255 / 0.35);
+    background: none;
+  }
+  dialog::backdrop {
+    background: rgb(5 6 28 / 0.7);
+  }
+  dialog::after {
+    display: none;
+  }
+
+  /* Window names and headings: teal pixel letters, never a box. */
+  :is(.dc-tag, .lab-tag, .keys-tag, .cue-tag, .cmt-tag, .ln-tag, .cv-tag, .drawer-head h2, dialog h2, .set-head, .dc-c-title, .side-title) {
+    margin-inline: 0;
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    color: var(--qs-teal);
+    font-family: var(--head);
+    font-weight: 400;
+    font-size: 16px;
+    text-align: left;
+    text-shadow: var(--qs-shadow);
+  }
+  dialog[open] h2 {
+    padding: 12px 18px 4px;
+  }
+  :is(.st-h, .use-name, .un-card h3, .lab-box-head, .cmt-sec h3, .keys-sec h3, .sys-sec h3, .dc-root, .dc-side-head, .cal-title, .cal-pane-day, .set-label, .lab h3, .cue h3) {
+    color: var(--qs-teal);
+  }
+
+  /* Entries: a thin rule between them, no box. */
+  :is(.jb-card, .lab-card, .lab-prompt, .lab-rank-row, .lab-chart, .lab-storage, .lab-group, .lab-table-wrap, .lab-needs, .cmt-card, .cmt-tile, .cmt-sec, .cmt-table-wrap, .keys-suggest, .keys-table-wrap, .cue-after-part, .un, .un-card, .st-tile, .st-discover, .cal-card, .cal-pane, .sys-sec, .use-sec) {
+    border: 0;
+    border-top: 2px solid rgb(246 248 255 / 0.3);
+    border-radius: 0;
+    outline: 0;
+    background: none;
+    box-shadow: none;
+  }
+  :is(.lab-reply, .lab-log, .lab-msg-text, .lab-chat-prompt pre, .dc-c-body, .dc-c-col, .lab-view iframe, .lab-big-frame, .cmt-thumb) {
+    border: 2px solid #000;
+    background: #05062c;
+  }
+  :is(.lab-card.lab-top, .lab-rank-row:first-child, .cmt-card.cmt-new) {
+    border-top-color: var(--qs-yellow);
+  }
+  .keys-table > tbody > tr:is(.keys-row-main, .keys-detail-row:not([hidden])) {
+    border: 0;
+    border-top: 2px solid rgb(246 248 255 / 0.3);
+    background: none;
+  }
+  :is(.lab-table, .keys-table, .keys-vtable, .cmt-table) :is(th, td) {
+    border-bottom: 2px solid rgb(0 0 0 / 0.5);
+  }
+  :is(.lab-table, .keys-table, .keys-vtable, .cmt-table) th {
+    background: none;
+    color: var(--qs-teal);
+  }
+  .keys-detail-row > td,
+  .keys-vids {
+    background: none;
+  }
+
+  /* List rows and switches: plain words; the hand points at the choice. */
+  :is(.history-row, .project-open, .folder, .jb-head, .cue-saved button, .dc-row, .lab-lib-row, .fx-main, .fx-at, .fx-sec-head, .fx-more, .slash-row, .ln-row, .pick-list button) {
+    border: 0;
+    border-image: none;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: #fff;
+    text-shadow: var(--qs-shadow-1);
+  }
+  :is(.history-row, .folder, .cue-saved button, .slash-row, .pick-list button, .dc-row, .lab-lib-row) {
+    padding-left: 34px;
+  }
+  .folder::before {
+    content: none;
+  }
+  :is(.history-row, .folder, .cue-saved button, .slash-row, .pick-list button, .dc-row, .lab-lib-row):is(.on, .sel, .open),
+  .slash-row.on,
+  .ln-row.on,
+  .docs .dc-row.sel {
+    background: var(--qs-hand) 2px 50% / 27px auto no-repeat;
+    color: var(--qs-yellow);
+    box-shadow: none;
+  }
+  @media (hover: hover) {
+    :is(.history-row, .folder, .cue-saved button, .slash-row, .pick-list button, .dc-row, .lab-lib-row, .ln-row):hover,
+    .docs .dc-row:hover {
+      background: var(--qs-hand) 2px 50% / 27px auto no-repeat;
+      color: var(--qs-yellow);
+    }
+    :is(.jb-head, .project-open, .fx-main, .fx-at, .fx-sec-head, .fx-more):hover {
+      background: none;
+      color: var(--qs-yellow);
+    }
+  }
+  .slash-row.on :is(.slash-name, .slash-hint, .slash-desc),
+  .ln-row.on :is(.ln-label, .ln-label u, .ln-hint),
+  .ln-row.on {
+    color: var(--qs-yellow);
+  }
+  .ln-row {
+    border: 0;
+  }
+  .ln-row .ln-ps {
+    visibility: hidden;
+  }
+  :is(.h-meta, .slash-desc, .slash-hint, .ln-hint, .dc-snip, .dc-where, .jb-meta, .lab-meta, .cmt-meta, .keys-meta, .st-meta, .un-meta) {
+    color: #c4c9f0;
+  }
+  :is(.project-chats, .project-tools) button {
+    border-width: 3px;
+    border-image-width: 3px;
+  }
+  .project-chats button.closed {
+    color: var(--qs-grey);
+  }
+  .project-row,
+  .mcp-row {
+    border-bottom: 2px solid rgb(0 0 0 / 0.5);
+  }
+
+  /* Switches: all choices in a row as words, the chosen one with the hand. */
+  :is(.settings-pop .seg, .dc-seg, .lab-seg, .lab-nav, .keys-nav, .cue-nav, .cmt-nav, .cmt-filters, .lab-chips) {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    border: 0;
+  }
+  :is(.settings-pop .seg, .dc-seg, .lab-seg, .lab-nav, .keys-nav, .cue-nav, .cmt-nav, .cmt-filters) > button,
+  .lab-chip {
+    flex: 0 0 auto;
+    margin: 0;
+    border: 0;
+    border-image: none;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    padding: 0 4px 0 30px;
+    color: #c4c9f0;
+  }
+  :is(.settings-pop .seg, .dc-seg, .lab-seg, .lab-nav, .keys-nav, .cue-nav, .cmt-nav, .cmt-filters) > button.on,
+  .docs .dc-seg button.on,
+  .lab-chip.on {
+    background: var(--qs-hand) 0 50% / 27px auto no-repeat;
+    color: var(--qs-yellow);
+  }
+  @media (hover: hover) {
+    :is(.settings-pop .seg, .dc-seg, .lab-seg, .lab-nav, .keys-nav, .cue-nav, .cmt-nav, .cmt-filters) > button:hover,
+    .lab-chip:hover {
+      color: var(--qs-yellow);
+    }
+  }
+  .settings-pop .seg button:disabled,
+  .set-unused .seg button {
+    color: #7c80ac;
+  }
+  .settings-pop .seg button.set-wide {
+    padding-left: 4px;
+    color: #fff;
+    text-align: left;
+  }
+  .settings-pop .set-head {
+    margin: 0;
+    padding: 10px 6px 4px;
+  }
+  :is(.set-note, .set-foot, .clean-help, .set-unused .set-label) {
+    color: #c4c9f0;
+  }
+  .set-security {
+    border-top: 2px solid rgb(246 248 255 / 0.3);
+  }
+
+  /* Status words: color, no pill. */
+  :is(.cmt-pill, .mcp-lamp, .un-lamp, .jb-tag, .cue-tag + span, .lab-rank, .lab-ups, .keys-exact, .lab-warn, .dc-st-conflict, .dc-st-error) {
+    border: 0;
+    padding: 0 2px;
+    background: none;
+    color: var(--qs-teal);
+  }
+  :is(.cmt-pill-open, .mcp-wait .mcp-lamp, .lab-warn, .lab-rank) {
+    color: var(--qs-yellow);
+  }
+  :is(.mcp-on .mcp-lamp, .un-lamp.un-up) {
+    color: var(--qs-green);
+  }
+  :is(.mcp-fail .mcp-lamp, .mcp-login .mcp-lamp, .dc-st-conflict, .dc-st-error) {
+    color: var(--qs-red);
+  }
+  :is(.lab-err, .keys-err, .cmt-err, .cue-err, .use-error, .sys-error, .fx-err, .site-err, .dc-err, .mcp-error, .side-error, .st-alert, .item.tool.error .detail, .item.tool.error .name::after) {
+    color: var(--qs-red);
+  }
+  :is(.lab-danger, .keys .keys-del, .site-remove, .lab .lab-stop, .cue .cue-stop, .cv-close) {
+    color: var(--qs-red);
+  }
+
+  /* Empty, offline, pop-ups. */
+  .empty,
+  :is(.lab-empty, .keys-empty, .cmt-empty, .cue-empty, .dc-empty, .cal-empty, .crew-empty) {
+    color: #dfe4ff;
+  }
+  #log > .empty {
+    width: fit-content;
+    max-width: calc(100% - 24px);
+    margin-inline: auto;
+    padding: 6px 16px;
+    background: rgb(5 6 28 / 0.82);
+  }
+  #log > .empty::after {
+    background: #fff;
+    box-shadow: none;
+  }
+  body.offline #center::before {
+    margin: 4px 12px;
+    padding: 0 12px;
+    border: 10px solid transparent;
+    border-image: var(--qs-frame) 5 / 10px;
+    background: #3c3ea4 padding-box;
+    color: var(--qs-red);
+    text-align: center;
+  }
+  .toast {
+    padding: 4px 14px;
+  }
+  .toast::before {
+    content: none;
+  }
+
+  /* Canvas and its side buttons. */
+  .cv {
+    background: #15176e padding-box;
+  }
+  .cv-rail {
+    border: 0;
+    background: #282a89;
+  }
+  .cv-md,
+  .cv-text {
+    background: none;
+    color: #fff;
+  }
+
+  /* Bars over the chat: side question, fork, the offer to send alerts. */
+  :is(.side-card, .fork-bar, .alerts-offer) {
+    border: 10px solid transparent;
+    border-image: var(--qs-frame) 5 / 10px;
+    background: var(--qs-blue) padding-box;
+    color: #fff;
+  }
+  :is(.side-q, .side-wait, .side-sub) {
+    color: #c4c9f0;
+  }
+  .side-a {
+    color: #fff;
+  }
+  .side-entry + .side-entry {
+    border-top: 2px solid rgb(246 248 255 / 0.3);
+  }
+
+  /* Project tabs in the top bar: no outline, the name in teal is enough. */
+  .tab-group,
+  .tab-group.folded {
+    outline: 0;
+    background: none;
+  }
+  #top .tab-group-label.folded {
+    border: 0;
+    box-shadow: none;
+    background: none;
+  }
+  #top .tab-group-label.folded.on {
+    color: var(--qs-yellow);
+  }
+  #top .tab-group-label.folded.attention {
+    color: var(--qs-yellow);
+    animation: qs-blink 1s steps(1) infinite;
+  }
+  .tab-group-count {
+    background: none;
+    color: var(--qs-yellow);
+  }
+
+  /* Documents, code, tables and quotes. */
+  .docs .dc-ed,
+  .dc-rich,
+  .dc-conflict {
+    background: #0a0b48;
+    color: #fff;
+  }
+  .docs .dc-ed,
+  :is(.lab-title-in, .lab-prompt-in, .lab-search, .lab-note, .fx-code) {
+    font-size: 20px;
+  }
+  .dc-pm :is(h1, h2, h3) {
+    color: var(--qs-teal);
+  }
+  .dc-pm h1 {
+    border-bottom: 2px solid rgb(246 248 255 / 0.3);
+  }
+  .dc-pm :is(code, pre),
+  .fx-v-body {
+    border: 2px solid #000;
+    background: #05062c;
+    color: #dfe4ff;
+    text-shadow: none;
+    font-size: 20px;
+  }
+  .dc-pm pre code {
+    border: 0;
+  }
+  :is(.md, .dc-pm, .cv-md) blockquote {
+    border-left: 4px solid var(--qs-teal);
+    color: #dfe4ff;
+  }
+  :is(.md, .dc-pm, .cv-md) :is(th, td) {
+    border: 0;
+    border-bottom: 2px solid rgb(0 0 0 / 0.6);
+    background: none;
+  }
+  :is(.md, .dc-pm, .cv-md) th {
+    border-bottom-color: #c8cce0;
+    color: var(--qs-teal);
+    font-weight: 400;
+  }
+  pre.code .add {
+    background: none;
+    color: var(--qs-green);
+  }
+  pre.code .del {
+    background: none;
+    color: var(--qs-red);
+  }
+  .fx-ln {
+    background: #05062c;
+    color: var(--qs-grey);
+  }
+  .fx-overlay {
+    background: rgb(5 6 28 / 0.75);
+  }
+
+  /* Checkboxes and ranges: square, in the console's colors. */
+  input[type='checkbox'],
+  input[type='radio'] {
+    appearance: none;
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin: 0 4px;
+    border: 2px solid #f6f8ff;
+    border-image: none;
+    background: #05061c;
+    box-shadow: 0 0 0 2px #000;
+    vertical-align: middle;
+  }
+  input[type='checkbox']:checked,
+  input[type='radio']:checked {
+    background: var(--qs-yellow);
+    box-shadow: inset 0 0 0 3px #05061c, 0 0 0 2px #000;
+  }
+  input[type='range'] {
+    border: 0;
+    border-image: none;
+    background: none;
+    accent-color: var(--qs-yellow);
+  }
+
+  /* LAUNCH: one window over the picture. */
+  dialog.launcher {
+    background: rgb(5 6 28 / 0.75);
+  }
+  dialog.launcher::backdrop {
+    background: #0a0b48;
+  }
+  .ln-prompt {
+    border-bottom-color: #c8cce0;
+  }
+  .ln-chip {
+    border-width: 3px;
+    border-image-width: 3px;
+  }
+  .ln-sec-line,
+  .ln-foot {
+    border-color: rgb(246 248 255 / 0.3);
+  }
+  :is(.ln-foot, .ln-ph) {
+    color: #c4c9f0;
+  }
+
+  /* TODAY opened: the month. */
+  .cal-pane {
+    border-top: 0;
+  }
+  .cal-day {
+    border-color: transparent;
+    border-image: none;
+    background: none;
+  }
+}
+
+/* ---------------------------------------------------------------- login page */
+
+html[data-theme='quest'] {
+  .login-box {
+    border: 10px solid transparent;
+    border-image: var(--qs-frame) 5 / 10px;
+    background: var(--qs-blue) padding-box;
+    box-shadow: none;
+  }
+  .login-head {
+    border: 0;
+    background: none;
+    color: var(--qs-teal);
+    font-family: var(--head);
+    font-size: 16px;
+  }
+  :is(.login-tag, .login-sys, body.login label) {
+    color: #dfe4ff;
+  }
+  .wrong {
+    color: var(--qs-red);
+  }
+}
+
+/* Big letters in a narrow chat: a second row of commands, never past the frame. */
+:root[data-theme='quest'][data-size='l'] #composer .composer-tools {
+  flex-wrap: wrap;
+}
+
+/* Phones: smaller letters, and as many buttons in a row as before. */
+@media (max-width: 760px) {
+  :root[data-theme='quest']:not([data-size='l']) {
+    --fs: 20px;
+    --fs-sm: 16px;
+  }
+  html[data-theme='quest'] {
+    #top button,
+    #composer button,
+    #composer select,
+    .pg {
+      font-size: 16px;
+    }
+    :is(.item.ask, .item.perm) .who {
+      white-space: nowrap;
+    }
+    :is(.item.ask, .item.perm) .who::after {
+      font-family: var(--font);
+      font-size: 16px;
+    }
+    /* FORK and UNDO: small enough to stay on the screen. */
+    .item.user .who {
+      white-space: nowrap;
+    }
+    .item.user .who-btns button {
+      border-width: 3px;
+      border-image-width: 3px;
+      padding: 0 1px;
+      font-size: 16px;
+    }
+    .alerts-offer-text {
+      flex-basis: 140px;
+    }
+    .crew-h,
+    .cal-bar {
+      flex-wrap: wrap;
+    }
+    /* The month gets its own line. */
+    .cal-bar .cal-title {
+      order: -1;
+      flex: 1 0 100%;
+    }
+  }
+}
+
+/* A narrow message box (phone, or the chat beside the canvas): one row of commands, each as wide as its word;
+   the pickers wrap onto a row above. */
+@container (max-width: 560px) {
+  html[data-theme='quest'] #composer {
+    button {
+      padding: 0 1px;
+      border-width: 3px;
+      border-image-width: 3px;
+      font-size: 16px;
+    }
+    .composer-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+    }
+    .composer-tools > button {
+      flex: 1 0 auto;
+      min-width: 0;
+      min-height: 40px;
+      padding: 0;
+      font-size: 16px;
+      white-space: nowrap;
+    }
+    .composer-tools > select {
+      order: -1;
+      flex: 1 1 30%;
+      width: auto;
+      font-size: 16px;
+    }
+    #stop::before {
+      content: none;
+    }
+  }
+}
+
+/* A project name and the idea after it are two words: the line may break between them. */
+html[data-theme='quest'] .ideas-proj {
+  display: inline-block;
+}
+
+/* The left column on a laptop: a reading that does not fit ends in dots; the date and the turn count step aside. */
+@media (min-width: 821px) and (max-width: 1499px) {
+  html[data-theme='quest'] #left {
+    .crew-h-extra {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .crew-h-extra:has(+ .today-new),
+    #agents > h2:first-of-type > .crew-h-extra {
+      display: none;
+    }
+    .today-new {
+      margin-left: auto;
+    }
+  }
+}
+
+/* A chat between two open panels: tighter commands, the short CLEAN; when that is not enough, the pickers keep their
+   whole words on a row of their own. */
+@container (min-width: 561px) and (max-width: 900px) {
+  html[data-theme='quest'] #composer {
+    .composer-tools {
+      gap: 4px;
+    }
+    .composer-tools > button {
+      padding-inline: 2px;
+    }
+    .composer-tools > select {
+      padding: 0 21px 0 5px;
+    }
+    #cleanup .clean-long {
+      display: none;
+    }
+    #cleanup .clean-short {
+      display: inline;
+    }
+  }
+}
+
+@container (min-width: 561px) and (max-width: 800px) {
+  html[data-theme='quest'] #composer .composer-tools {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    &::before {
+      content: '';
+      order: 1;
+      flex: 0 0 100%;
+      height: 0;
+      margin-bottom: -4px;
+    }
+    > select {
+      min-width: max-content;
+      max-width: none;
+    }
+    > :is(#dictate, #cleanup, #stop, #send) {
+      order: 2;
+    }
+  }
+}
+
+@keyframes qs-point {
+  from {
+    background-position: 0 50%;
+  }
+  to {
+    background-position: 3px 50%;
+  }
+}
+
+@keyframes qs-blink {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme='quest'] .tab.on .tab-label,
+  html[data-theme='quest'] .op[data-state='alert'] .op-tag {
+    animation: none;
+  }
+}

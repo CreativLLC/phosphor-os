@@ -24,14 +24,16 @@ export type Theme = {
   phosphor: boolean; // an amber/green style screen: sets data-phosphor too
   crt: boolean; // CRT effects (scanlines, glow, curve, flicker) apply; false = flat panel, the CRT setting waits
   accent: boolean; // the ACCENT COLOR setting applies; false = the theme sets --accent itself
-  sounds: 'blip' | 'chirp'; // sound set in sound.ts
-  boot: 'terminal' | 'lcars'; // boot screen in boot.ts
+  sounds: 'blip' | 'chirp' | 'console' | 'synth'; // sound set in sound.ts
+  boot: 'terminal' | 'lcars' | 'city' | 'quest'; // boot screen in boot.ts
 };
 
 export const THEMES = [
   { id: 'amber', label: 'AMBER', title: 'Amber phosphor screen', screen: '#0b0700', phosphor: true, crt: true, accent: true, sounds: 'blip', boot: 'terminal' },
   { id: 'green', label: 'GREEN', title: 'Green phosphor screen', screen: '#010a03', phosphor: true, crt: true, accent: true, sounds: 'blip', boot: 'terminal' },
   { id: 'lcars', label: 'LCARS', title: 'Flat panels, rounded frames, color-coded blocks', screen: '#000000', phosphor: false, crt: false, accent: false, sounds: 'chirp', boot: 'lcars' },
+  { id: 'cyber', label: 'CYBER', title: 'Neon city: smoked glass, magenta and cyan light, rain on the window', screen: '#05080f', phosphor: false, crt: false, accent: false, sounds: 'synth', boot: 'city' },
+  { id: 'quest', label: '16-BIT', title: '16-bit role-playing game: blue windows, pixel type, a pixel world behind', screen: '#0a0b48', phosphor: false, crt: false, accent: false, sounds: 'console', boot: 'quest' },
 ] as const satisfies readonly Theme[];
 
 export type ThemeId = (typeof THEMES)[number]['id'];

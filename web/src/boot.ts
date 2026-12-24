@@ -1,5 +1,6 @@
 import './boot.css';
 import { startLcarsBoot } from './boot-lcars.ts';
+import { startCityBoot, startQuestBoot } from './boot-scenes.ts';
 import { currentTheme } from './themes.ts';
 import { bootCheckLines, bootChecks, onBootCheck, reportBootChecks } from './bootchecks.ts';
 
@@ -35,10 +36,11 @@ export function startBoot(): void {
   } catch {
     /* storage blocked: it may show again next load, which is fine */
   }
-  if (currentTheme().boot === 'lcars') {
-    // Same real checks behind the LCARS boot: anything WARN or FAIL shows as one toast.
+  const own = { lcars: startLcarsBoot, quest: startQuestBoot, city: startCityBoot, terminal: undefined }[currentTheme().boot];
+  if (own) {
+    // Same real checks behind every boot screen: anything WARN or FAIL shows as one toast.
     bootChecks();
-    startLcarsBoot(html);
+    own(html);
     reportBootChecks();
     return;
   }

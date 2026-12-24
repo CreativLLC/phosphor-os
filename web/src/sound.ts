@@ -1,12 +1,13 @@
 import { getSettings, onSettings } from './settings.ts';
 import { store } from './store.ts';
-import { currentTheme } from './themes.ts';
+import { currentTheme, type Theme } from './themes.ts';
 
 // Soft terminal blips, made with WebAudio (no sound files).
 // - key blip when you send a message or press a card button
 // - two-tone alert when a tab starts waiting for you (permission or question)
 // - short chime when Claude finishes in a tab
-// Phosphor themes get square-wave blips; LCARS gets short sine chirps that slide in pitch (themes.ts 'sounds').
+// Phosphor themes get square-wave blips; LCARS short sine chirps that slide in pitch; 16-BIT menu ticks and little
+// tunes with an echo; CYBER low synth swells (themes.ts 'sounds').
 // Also puts "(!) " in front of the page title while any tab is waiting.
 // Browsers only allow sound after the user has tapped or pressed a key, so nothing plays before that.
 
@@ -61,9 +62,48 @@ function tone(freq: number, at: number, dur: number, type: OscillatorType, vol: 
   osc.stop(t + dur + 0.03);
 }
 
+// A swell of detuned saw waves through a filter that opens and closes, like an old film synth.
+function swell(freqs: number[], at: number, dur: number, vol: number, open: number): void {
+  const a = audio();
+  if (!a || !clean) return;
+  const t = a.currentTime + 0.01 + at;
+  const lp = a.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.Q.value = 2;
+  lp.frequency.setValueAtTime(220, t);
+  lp.frequency.exponentialRampToValueAtTime(open, t + dur * 0.35);
+  lp.frequency.exponentialRampToValueAtTime(180, t + dur);
+  const g = a.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.25);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  lp.connect(g);
+  g.connect(clean);
+  for (const f of freqs) {
+    for (const cents of [-7, 6]) {
+      const osc = a.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.value = f;
+      osc.detune.value = cents;
+      osc.connect(lp);
+      osc.start(t);
+      osc.stop(t + dur + 0.03);
+    }
+  }
+}
+
+// Notes one after the other, then the same again, softer: the echo of a 16-bit sound chip.
+function tune(notes: [freq: number, at: number, dur: number][], vol: number): void {
+  for (const [f, at, dur] of notes) {
+    tone(f, at, dur, 'square', vol);
+    tone(f / 2, at, dur, 'triangle', vol * 1.6);
+    tone(f, at + 0.17, dur, 'square', vol * 0.3);
+  }
+}
+
 type SoundSet = { key(): void; alert(): void; done(): void };
 
-const SETS: Record<'blip' | 'chirp', SoundSet> = {
+const SETS: Record<Theme['sounds'], SoundSet> = {
   blip: {
     key(): void {
       tone(1200, 0, 0.035, 'square', 0.03);
@@ -93,6 +133,31 @@ const SETS: Record<'blip' | 'chirp', SoundSet> = {
       tone(990, 0, 0.05, 'sine', 0.08, 1180);
       tone(1320, 0.065, 0.05, 'sine', 0.08, 1570);
       tone(1760, 0.13, 0.11, 'sine', 0.07, 2090);
+    },
+  },
+  console: {
+    key(): void {
+      tone(1319, 0, 0.03, 'square', 0.03);
+      tone(1976, 0.03, 0.06, 'square', 0.03);
+    },
+    alert(): void {
+      tune([[988, 0, 0.07], [1319, 0.07, 0.07], [988, 0.14, 0.07], [1319, 0.21, 0.16]], 0.03);
+    },
+    done(): void {
+      tune([[784, 0, 0.09], [988, 0.09, 0.09], [1175, 0.18, 0.09], [1047, 0.27, 0.09], [1568, 0.36, 0.3]], 0.026);
+    },
+  },
+  synth: {
+    key(): void {
+      tone(190, 0, 0.09, 'sine', 0.12, 80);
+      tone(2600, 0, 0.02, 'sine', 0.02, 1900);
+    },
+    alert(): void {
+      swell([233], 0, 0.34, 0.075, 2400);
+      swell([174.6], 0.3, 0.55, 0.075, 1900);
+    },
+    done(): void {
+      swell([146.8, 220, 329.6, 440], 0, 1.3, 0.035, 2600);
     },
   },
 };

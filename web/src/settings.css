@@ -64,6 +64,25 @@
   position: relative;
 }
 
+/* PICTURE: the list and NEXT on one line. */
+.set-picture {
+  display: flex;
+  gap: 4px;
+}
+
+.set-picture select {
+  flex: 1;
+  min-width: 0;
+  letter-spacing: 0;
+  min-height: var(--tap);
+  font-size: var(--fs-sm);
+}
+
+.set-picture button {
+  min-height: var(--tap);
+  letter-spacing: 0;
+}
+
 .set-foot {
   color: var(--ph-dim);
   font-size: var(--fs-sm);

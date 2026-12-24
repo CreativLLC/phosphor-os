@@ -1,0 +1,264 @@
+/* Boot screens of 16-BIT and CYBER (boot-scenes.ts). They load with the app, not with the theme, so every rule stands
+   under its own class. Movement: opacity and transform only, except the picture's blocks in 16-BIT. */
+
+:is(.qb, .cb)#boot {
+  padding: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+:is(.qb, .cb) .boot-skip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  margin: 0;
+  text-align: center;
+  color: #fff;
+  opacity: 0.6;
+}
+
+:is(.qb-art, .cb-art) {
+  position: absolute;
+  inset: 0;
+  background: var(--art, none) center / cover no-repeat;
+}
+
+[data-art='pixel'] :is(.qb-art, .cb-art) {
+  image-rendering: pixelated;
+}
+
+/* ---------- 16-BIT ---------- */
+
+.qb-art {
+  animation: qb-in 0.9s steps(6, end) both;
+}
+
+.qb-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(4 4 30 / 0.75) 0 12%, rgb(4 4 30 / 0.5) 12% 24%, rgb(4 4 30 / 0.25) 24% 38%, transparent 38%);
+}
+
+.qb-title {
+  position: absolute;
+  top: 13vh;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font: 400 clamp(32px, 8vw, 96px) / 1 var(--head);
+  color: transparent;
+  background: linear-gradient(180deg, #ffffff 0 30%, #c8d4ff 30% 48%, #7c90f0 48% 66%, #3c4cc8 66% 84%, #20288c 84%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(4px 0 0 #000) drop-shadow(0 4px 0 #000) drop-shadow(-2px -2px 0 #000);
+  text-shadow: none;
+  animation: qb-title 0.5s steps(5, end) calc(var(--d) * 1ms) both;
+}
+
+/* The crew, one after the other, on the ground of the picture. */
+.qb-walk {
+  position: absolute;
+  bottom: max(290px, 30vh);
+  left: 0;
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 34px;
+  animation: qb-walk 2.4s linear both;
+}
+
+.qb-walker {
+  width: calc(var(--sw) * 4px);
+  height: calc(var(--sh) * 4px);
+  image-rendering: pixelated;
+}
+
+.qb-window {
+  position: absolute;
+  left: 50%;
+  bottom: 52px;
+  width: min(560px, calc(100vw - 24px));
+  transform: translateX(-50%);
+  border: 10px solid transparent;
+  border-image: var(--qs-frame) 5 / 10px;
+  background: var(--qs-blue) padding-box;
+  padding: 8px 16px 10px;
+  font: 400 20px / 1.2 var(--font);
+  color: #fff;
+  text-shadow: var(--qs-shadow-1);
+  animation: qb-open 0.25s steps(4, end) calc(var(--d) * 1ms) both;
+}
+
+.qb-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.qb-lv,
+.qb .bs-label {
+  color: var(--qs-teal);
+}
+
+.qb .bs-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.qb .bs-val {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qb .bs-row:is([data-state='warn'], [data-state='fail']) .bs-val {
+  color: var(--qs-yellow);
+}
+
+.qb-go {
+  margin-top: 8px;
+  padding-left: 34px;
+  background: var(--qs-hand) 0 50% / 27px auto no-repeat;
+}
+
+@keyframes qb-in {
+  from {
+    opacity: 0;
+    filter: blur(14px) saturate(0.4);
+  }
+}
+
+@keyframes qb-title {
+  from {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+
+@keyframes qb-walk {
+  from {
+    transform: translateX(-60%);
+  }
+  to {
+    transform: translateX(calc(50vw - 50%));
+  }
+}
+
+@keyframes qb-open {
+  from {
+    transform: translateX(-50%) scaleY(0);
+  }
+}
+
+/* ---------- CYBER ---------- */
+
+.cb-art {
+  animation: cb-in 1.5s ease-out both;
+}
+
+/* Wide-screen bars, and the dark that keeps the sign readable. */
+.cb-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, #000 0 9vh, transparent 9vh calc(100% - 9vh), #000 calc(100% - 9vh)),
+    radial-gradient(ellipse 60% 46% at 50% 44%, rgb(3 5 12 / 0.82), rgb(3 5 12 / 0.25) 75%);
+}
+
+.cb-sign {
+  position: absolute;
+  top: 44%;
+  left: 0;
+  right: 0;
+  transform: translateY(-50%);
+  text-align: center;
+}
+
+.cb-title {
+  font: 600 clamp(34px, 8.6vw, 118px) / 1 var(--font);
+  letter-spacing: 0.06em;
+  color: #ffe3f1;
+  text-shadow: 0 0 4px #ff8cc4, 0 0 16px #ff2f92, 0 0 44px rgb(255 47 146 / 0.8), 0 0 90px rgb(255 47 146 / 0.5);
+  animation: cb-catch 0.75s linear calc(var(--d) * 1ms) both;
+}
+
+.cb-sub {
+  margin-top: 18px;
+  font: 400 clamp(14px, 1.7vw, 22px) / 1 var(--mono);
+  letter-spacing: 0.42em;
+  text-indent: 0.42em;
+  color: #bff6ff;
+  text-shadow: 0 0 10px rgb(53 228 255 / 0.9);
+  animation: cb-catch 0.4s linear calc(var(--d) * 1ms) both;
+}
+
+.cb-checks {
+  position: absolute;
+  left: max(20px, 5vw);
+  bottom: calc(9vh + 18px);
+  font: 400 15px / 1.5 var(--mono);
+  color: #86a6b8;
+}
+
+.cb .bs-row {
+  display: grid;
+  grid-template-columns: 17ch auto;
+  width: fit-content;
+  padding: 0 8px;
+  background: rgb(3 5 12 / 0.7);
+  animation: cb-on 0.01s linear calc(var(--d) * 1ms) both;
+}
+
+.cb .bs-val {
+  color: #35e4ff;
+}
+
+.cb .bs-row:is([data-state='warn'], [data-state='fail']) .bs-val {
+  color: #ff9447;
+}
+
+@keyframes cb-in {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
+/* A neon tube that catches: on, off, half, on. */
+@keyframes cb-catch {
+  0%,
+  18%,
+  32%,
+  54% {
+    opacity: 0;
+  }
+  19%,
+  26% {
+    opacity: 0.9;
+  }
+  55%,
+  60% {
+    opacity: 0.35;
+  }
+  61%,
+  78% {
+    opacity: 1;
+  }
+  79%,
+  84% {
+    opacity: 0.45;
+  }
+  85%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes cb-on {
+  from {
+    opacity: 0;
+  }
+}

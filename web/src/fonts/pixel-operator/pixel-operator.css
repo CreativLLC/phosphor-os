@@ -1,0 +1,20 @@
+/* Pixel Operator by Jayvee Enaguas (CC0 1.0, see LICENSE.txt), turned into woff2, nothing else changed. Used by the
+   16-BIT theme only: the bold face fills in signs ChiKareGo does not have, "8" is for headings, the mono for code. */
+
+@font-face {
+  font-family: 'Pixel Operator';
+  font-display: swap;
+  src: url(./pixel-operator-bold.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'Pixel Operator 8';
+  font-display: swap;
+  src: url(./pixel-operator-8-bold.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'Pixel Operator Mono';
+  font-display: swap;
+  src: url(./pixel-operator-mono.woff2) format('woff2');
+}

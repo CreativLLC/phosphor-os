@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { extname, join, normalize, sep } from 'node:path';
 import { WebSocket, WebSocketServer } from 'ws';
 import { AUTO_MODEL, EFFORTS, MEMORY_MAX, MODES, type ClientEvent, type ProjectDocKind, type ServerEvent } from '../shared/protocol.ts';
+import { listArt, serveArt } from './art.ts';
 import { checkPassword, isAuthed, loginLocked, makeCookie, noteLogin, setPassword } from './auth.ts';
 import { bootChecks } from './bootcheck.ts';
 import { startBrainHealth } from './brain.ts';
@@ -14,7 +15,7 @@ import { handleIdeas, startIdeas } from './ideas.ts';
 import { handleJobs, startJobs } from './jobs.ts';
 import { handleKeywords } from './keywords.ts';
 import { handleLab, serveLabFile, startLab } from './lab.ts';
-import { WEB_DIST, config } from './config.ts';
+import { DATA_DIR, WEB_DIST, config } from './config.ts';
 import { handleDocs, handleOpenLocal, localKey } from './docs.ts';
 import { ledger, routerOn } from './delegate.ts';
 import { handleFiles } from './files.ts';
@@ -184,6 +185,8 @@ const server = createServer(async (req, res) => {
   }
 
   try {
+    if (url.pathname === '/api/art') return sendJson(res, listArt(join(DATA_DIR, 'art')));
+    if (url.pathname.startsWith('/art/')) return serveArt(req, res, url.pathname, join(DATA_DIR, 'art'));
     if (url.pathname === '/api/projects') return sendJson(res, tabs.projectList());
     const defs = /^\/api\/projects\/([\w-]+)\/defaults$/.exec(url.pathname);
     if (defs) {

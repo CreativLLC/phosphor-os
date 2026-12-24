@@ -1,0 +1,1201 @@
+/* CYBER theme: a dark high-rise room over a rainy neon city. Smoked glass panels with cut corners, hot magenta and
+   cyan light, burnt-orange haze. Original work: no logos, names or signs from any film or game.
+   Color has a job: cyan = the frame, controls and links; magenta = the main action, headings' marks and "now";
+   orange = you (your messages, warnings, waiting); red = errors, STOP and DENY; pale ice = text.
+   Same selector habits as lcars.css: tokens on :root[data-theme='cyber'], bare elements through :where() so any class
+   rule still wins, the rest nested in html[data-theme='cyber']. No CRT effects. Only transform and opacity move. */
+
+@import '../fonts/chakra-petch/chakra-petch.css';
+@import '../fonts/share-tech-mono/share-tech-mono.css';
+
+/* ---------------------------------------------------------------- tokens */
+
+:root[data-theme='cyber'] {
+  --cy-cyan: #35e4ff;
+  --cy-mag: #ff2f92;
+  --cy-orange: #ff9447;
+  --cy-red: #ff4d5e;
+  --cy-ice: #d3e8f2;
+  --cy-ink: #04070d; /* text on light blocks */
+  --cy-glass: rgb(5 9 17 / 0.56);
+  --cy-glass-2: rgb(9 16 28 / 0.74);
+  --cy-solid: #0a111d; /* things that lie over other text: menus, dialogs, drawers */
+  --cy-cut: 10px; /* size of a cut corner */
+
+  /* TOKEN CONTRACT (theme.css) */
+  --ph: #d3e8f2;
+  --ph-bright: #ffffff;
+  --ph-dim: #86a6b8;
+  --ph-faint: rgb(53 228 255 / 0.12);
+  --ph-rgb: 53 228 255;
+  --bg: #05080f;
+  --bg-raise: var(--cy-glass-2);
+  --bg-deep: rgb(2 5 11 / 0.72);
+  --bg-hot: #0a1220;
+  --line: rgb(53 228 255 / 0.26);
+  --accent: #ff2f92;
+  --accent-bright: #ff9cca;
+  --accent-rgb: 255 47 146;
+  --font: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'Share Tech Mono', ui-monospace, Consolas, monospace;
+  --fs: 17px;
+  --fs-sm: max(14px, calc(var(--fs) * 0.88));
+
+  --glow: none;
+  --glow-strong: 0 0 12px rgb(var(--ph-rgb) / 0.55);
+  --scan: 0;
+  --vignette: 0;
+  --screen-r: 0px;
+
+  /* A box with two cut corners (top right, bottom left). The line runs along the cut too. */
+  --cy-shape: polygon(0 0, calc(100% - var(--cy-cut)) 0, 100% var(--cy-cut), 100% 100%, var(--cy-cut) 100%, 0 calc(100% - var(--cy-cut)));
+  --cy-edge: linear-gradient(225deg, var(--cy-line, var(--line)) calc(var(--cy-cut) * 0.7071 + 1.2px), transparent 0) top right / 50% 50% no-repeat,
+    linear-gradient(45deg, var(--cy-line, var(--line)) calc(var(--cy-cut) * 0.7071 + 1.2px), transparent 0) bottom left / 50% 50% no-repeat;
+}
+
+:root[data-theme='cyber'][data-size='s'] {
+  --fs: 15px;
+}
+
+:root[data-theme='cyber'][data-size='l'] {
+  --fs: 20px;
+}
+
+/* The pixel crew: rain coats and neon. Ramps: sprites/palette.css. */
+:root[data-theme='cyber'] {
+  --sprite-dim: #1d6f8c;
+  --sprite: #35c4e4;
+  --sprite-bright: #d6f7ff;
+  --sprite-face: #ff2f92;
+  --sprite-outline: #03060c;
+  --sprite-wall: #0a1322;
+  --sprite-wall-lit: #15263c;
+  --sprite-deep: #123a56;
+  --sprite-white: #eefaff;
+  --sprite-face-dim: #7a1a4c;
+  --sprite-skin-1: #8a4a3e;
+  --sprite-skin-2: #d08a70;
+  --sprite-skin-3: #ffc9a8;
+  --sprite-cloth-1: #5a1440;
+  --sprite-cloth-2: #b0246c;
+  --sprite-cloth-3: #ff5aa8;
+  --sprite-metal-1: #223044;
+  --sprite-metal-2: #54708c;
+  --sprite-metal-3: #a9c8dc;
+  --sprite-fire-1: #ff5a1f;
+  --sprite-fire-2: #ffd166;
+  --sprite-sky-1: #0f5f7a;
+  --sprite-sky-2: #35e4ff;
+  --sprite-wood-1: #33243a;
+  --sprite-wood-2: #6a4a62;
+  --sprite-leaf-1: #146a5a;
+  --sprite-leaf-2: #3ff0b0;
+}
+
+html[data-theme='cyber']::before,
+html[data-theme='cyber']::after {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- base controls (low specificity on purpose) */
+
+:where(html[data-theme='cyber']) body ::selection {
+  background: var(--cy-mag);
+  color: #fff;
+}
+
+:where(html[data-theme='cyber']) body :focus-visible {
+  outline: 2px solid var(--cy-orange);
+  outline-offset: 2px;
+}
+
+:where(html[data-theme='cyber']) body h1,
+:where(html[data-theme='cyber']) body h2,
+:where(html[data-theme='cyber']) body h3 {
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+:where(html[data-theme='cyber']) body button {
+  --cy-line: rgb(53 228 255 / 0.5);
+  border: 1px solid var(--cy-line);
+  border-radius: 0;
+  clip-path: var(--cy-shape);
+  background: var(--cy-edge), rgb(53 228 255 / 0.07);
+  color: #c9f4ff;
+  text-shadow: none;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  padding: 4px 14px;
+  transition: background-color 0.12s, color 0.12s;
+}
+
+@media (hover: hover) {
+  :where(html[data-theme='cyber']) body button:hover {
+    --cy-line: var(--cy-cyan);
+    background: var(--cy-edge), rgb(53 228 255 / 0.2);
+    border-color: var(--cy-cyan);
+    color: #fff;
+  }
+}
+
+:where(html[data-theme='cyber']) body button.on {
+  --cy-line: var(--cy-cyan);
+  background: var(--cy-edge), rgb(53 228 255 / 0.22);
+  border-color: var(--cy-cyan);
+  color: #fff;
+}
+
+:where(html[data-theme='cyber']) body button:active {
+  background: var(--cy-cyan);
+  color: var(--cy-ink);
+}
+
+:where(html[data-theme='cyber']) body button.primary {
+  --cy-line: var(--cy-mag);
+  background: linear-gradient(180deg, #ff5cab, var(--cy-mag) 55%, #d31872);
+  border-color: var(--cy-mag);
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(60 0 30 / 0.6);
+  box-shadow: none;
+}
+
+:where(html[data-theme='cyber']) body button.primary:hover,
+:where(html[data-theme='cyber']) body button.primary:active {
+  background: linear-gradient(180deg, #ff8cc4, #ff4aa2 55%, #ea2a86);
+  color: #fff;
+}
+
+:where(html[data-theme='cyber']) body input,
+:where(html[data-theme='cyber']) body textarea {
+  background: var(--bg-deep);
+  border: 1px solid rgb(53 228 255 / 0.34);
+  border-left: 2px solid var(--cy-cyan);
+  border-radius: 0;
+  box-shadow: none;
+  color: #fff;
+  caret-color: var(--cy-mag);
+}
+
+:where(html[data-theme='cyber']) body input:focus,
+:where(html[data-theme='cyber']) body textarea:focus,
+:where(html[data-theme='cyber']) body select:focus {
+  border-color: var(--cy-cyan);
+  box-shadow: inset 0 0 18px rgb(53 228 255 / 0.14);
+}
+
+:where(html[data-theme='cyber']) body ::placeholder {
+  color: #6f8da0;
+}
+
+:where(html[data-theme='cyber']) body select {
+  border: 1px solid rgb(53 228 255 / 0.34);
+  background-color: rgb(8 18 32 / 0.9);
+  background-image: linear-gradient(45deg, transparent 50%, var(--cy-mag) 50%), linear-gradient(135deg, var(--cy-mag) 50%, transparent 50%);
+  color: #c9f4ff;
+  text-shadow: none;
+  font-weight: 600;
+}
+
+:where(html[data-theme='cyber']) body select option {
+  background: var(--cy-solid);
+  color: var(--cy-ice);
+}
+
+:where(html[data-theme='cyber']) body ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+:where(html[data-theme='cyber']) body ::-webkit-scrollbar-thumb {
+  background: rgb(53 228 255 / 0.35);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+
+:where(html[data-theme='cyber']) body ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--cy-mag);
+}
+
+html[data-theme='cyber'] {
+  /* ---------------------------------------------------------------- the city behind the glass */
+
+  body {
+    background:
+      linear-gradient(180deg, rgb(4 7 13 / 0.2) 0, rgb(4 7 13 / 0) 30%, rgb(4 7 13 / 0.2) 100%),
+      #05080f var(--art, url(./art/city.png)) center / cover no-repeat fixed;
+    text-shadow: none;
+  }
+  &:not([data-art='smooth']) body {
+    image-rendering: pixelated;
+  }
+  /* Rain on the window: two sheets of thin streaks that slide down. */
+  body::before,
+  body::after {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    inset: -60vh 0 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(97deg, transparent 0 41px, rgb(190 230 255 / 0.13) 41px 42px, transparent 42px 97px);
+    -webkit-mask: repeating-linear-gradient(180deg, transparent 0 60px, #000 90px 118px, transparent 120px 200px);
+    mask: repeating-linear-gradient(180deg, transparent 0 60px, #000 90px 118px, transparent 120px 200px);
+    animation: cy-rain 0.9s linear infinite;
+  }
+  body::after {
+    background: repeating-linear-gradient(96deg, transparent 0 23px, rgb(190 230 255 / 0.07) 23px 24px, transparent 24px 61px);
+    animation-duration: 1.5s;
+  }
+
+  /* ---------------------------------------------------------------- frame */
+
+  #top {
+    position: relative;
+    border: 0;
+    background: linear-gradient(180deg, rgb(3 6 12 / 0.92), rgb(6 11 20 / 0.82));
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
+  }
+  /* One neon tube under the bar. */
+  #top::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    pointer-events: none;
+    background: linear-gradient(90deg, var(--cy-mag) 0, var(--cy-mag) 16%, rgb(255 47 146 / 0.15) 34%, rgb(53 228 255 / 0.2) 62%, var(--cy-cyan) 88%);
+    box-shadow: 0 0 12px rgb(255 47 146 / 0.5);
+  }
+  .brand {
+    color: var(--cy-mag);
+    filter: drop-shadow(0 0 6px rgb(255 47 146 / 0.75));
+  }
+  #left,
+  #right {
+    border: 0;
+    background: var(--cy-glass);
+    -webkit-backdrop-filter: blur(2.5px) saturate(1.15);
+    backdrop-filter: blur(2.5px) saturate(1.15);
+  }
+  #left {
+    box-shadow: inset -1px 0 rgb(53 228 255 / 0.22);
+  }
+  #right {
+    box-shadow: inset 1px 0 rgb(53 228 255 / 0.22);
+  }
+  #center {
+    background: linear-gradient(90deg, rgb(5 9 17 / 0.5), rgb(5 9 17 / 0.3) 50%, rgb(5 9 17 / 0.5));
+  }
+
+  /* Chat tabs: slanted plates; the open one has a tube of light under it. */
+  .tab {
+    --cy-line: rgb(53 228 255 / 0.3);
+    border: 0;
+    background: rgb(53 228 255 / 0.07);
+    clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+    margin-right: -3px;
+    color: var(--ph-dim);
+  }
+  .tab .tab-label,
+  .tab .tab-close,
+  .tab .tab-add {
+    border: 0;
+    background: none;
+    clip-path: none;
+    color: inherit;
+  }
+  .tab .tab-label {
+    padding-left: 18px;
+  }
+  .tab .tab-close {
+    padding: 0 14px 0 4px;
+    opacity: 0.6;
+  }
+  .tab .tab-close:hover {
+    opacity: 1;
+    color: var(--cy-red);
+  }
+  @media (hover: hover) {
+    .tab:not(.on):hover {
+      background: rgb(53 228 255 / 0.16);
+      color: #fff;
+    }
+  }
+  .tab.on {
+    color: #fff;
+    background: linear-gradient(180deg, rgb(255 47 146 / 0.1), rgb(255 47 146 / 0.38));
+    box-shadow: inset 0 -3px 0 var(--cy-mag);
+  }
+  .tab.attention {
+    color: #fff;
+    background: linear-gradient(180deg, rgb(255 148 71 / 0.14), rgb(255 148 71 / 0.42));
+    box-shadow: inset 0 -3px 0 var(--cy-orange);
+    animation: none;
+  }
+  .tab.attention .tab-dot::before {
+    outline: 0;
+    background: var(--cy-orange);
+    color: var(--cy-ink);
+  }
+  .tab-group {
+    border-color: rgb(53 228 255 / 0.3);
+  }
+  #top .tab-add {
+    clip-path: none;
+    border-color: transparent;
+    background: none;
+    color: var(--cy-cyan);
+  }
+  .top-tools {
+    background: var(--cy-solid);
+    border: 1px solid rgb(53 228 255 / 0.45);
+    border-top: 2px solid var(--cy-mag);
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.75), 0 0 34px rgb(255 47 146 / 0.16);
+  }
+  .menu-head {
+    color: var(--cy-mag);
+    font: 400 calc(var(--fs) * 0.82) / 1.2 var(--mono);
+    letter-spacing: 2px;
+  }
+
+  /* ---------------------------------------------------------------- headings of the side panels */
+
+  :is(.crew-h, .ms-h) {
+    align-items: center;
+    color: #fff;
+    font-weight: 600;
+    font-size: calc(var(--fs) * 0.94);
+    letter-spacing: 2px;
+  }
+  :is(.crew-h, .ms-h)::before {
+    content: '';
+    flex: 0 0 auto;
+    width: 5px;
+    height: 0.86em;
+    background: var(--cy-mag);
+    box-shadow: 0 0 8px rgb(255 47 146 / 0.9);
+    transform: skewX(-14deg);
+  }
+  :is(.crew-h, .ms-h)::after {
+    content: '';
+    height: 1px;
+    flex: 1 1 0;
+    min-width: 14px;
+    align-self: center;
+    background: linear-gradient(90deg, rgb(53 228 255 / 0.55), rgb(53 228 255 / 0.06));
+  }
+  :is(.crew-h-extra, .ms-h-extra) {
+    color: var(--cy-cyan);
+    font: 400 calc(var(--fs) * 0.86) / 1.2 var(--mono);
+    letter-spacing: 0.5px;
+  }
+
+  /* Operator and crew cards */
+  :is(.op, .agent, .thread) {
+    --cy-line: rgb(53 228 255 / 0.3);
+    border: 1px solid var(--cy-line);
+    background: var(--cy-edge), var(--cy-glass-2);
+    clip-path: var(--cy-shape);
+    box-shadow: none;
+  }
+  .op {
+    padding: 7px 9px 8px;
+  }
+  .op-name {
+    color: #fff;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+  }
+  .op[data-state='working'] {
+    --cy-line: rgb(53 228 255 / 0.85);
+  }
+  .op[data-state='alert'] {
+    --cy-line: var(--cy-orange);
+  }
+  :is(.op-tag, .agent-tag) {
+    padding: 1px 7px;
+    border: 0;
+    background: rgb(53 228 255 / 0.18);
+    color: var(--cy-cyan);
+    font: 400 calc(var(--fs) * 0.8) / 1.4 var(--mono);
+    letter-spacing: 1px;
+  }
+  .op[data-state='alert'] .op-tag {
+    background: var(--cy-orange);
+    color: var(--cy-ink);
+    animation: none;
+  }
+  .scene {
+    border: 1px solid rgb(53 228 255 / 0.2);
+  }
+  .op-time,
+  .agent-time {
+    font-family: var(--mono);
+    color: var(--ph-dim);
+  }
+  .agent.st-running {
+    --cy-line: rgb(53 228 255 / 0.7);
+  }
+  .agent.st-failed {
+    --cy-line: var(--cy-red);
+  }
+  .agent-name {
+    color: #fff;
+    font-weight: 600;
+  }
+
+  /* ---------------------------------------------------------------- mission */
+
+  .panel-switch {
+    gap: 4px;
+    padding: 8px 10px 0;
+    border: 0;
+  }
+  .panel-switch button {
+    flex: 1;
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    border: 0;
+    background: rgb(53 228 255 / 0.09);
+    color: var(--ph-dim);
+    text-align: center;
+  }
+  .panel-switch button.on {
+    background: var(--cy-cyan);
+    color: var(--cy-ink);
+  }
+  .ms-title {
+    color: #fff;
+    font-weight: 600;
+    font-size: calc(var(--fs) * 1.14);
+  }
+  .ms-step {
+    border-left: 2px solid rgb(53 228 255 / 0.2);
+    padding-left: 10px;
+  }
+  .ms-step.done {
+    color: var(--ph-dim);
+    border-left-color: var(--cy-cyan);
+  }
+  .ms-step.cur {
+    color: #fff;
+    background: linear-gradient(90deg, rgb(255 47 146 / 0.32), transparent);
+    border-left-color: var(--cy-mag);
+  }
+  .ms-step .mk {
+    font-family: var(--mono);
+    color: var(--cy-cyan);
+  }
+  .ms-step.cur .mk {
+    color: var(--cy-mag);
+  }
+  .ms-row::after {
+    border-color: rgb(53 228 255 / 0.2);
+    color: rgb(53 228 255 / 0.25);
+  }
+  .ms-v {
+    font-family: var(--mono);
+    color: #c9f4ff;
+  }
+
+  /* Progress: a tube that fills from magenta to cyan */
+  .seg-bar {
+    border-color: rgb(53 228 255 / 0.35);
+    background: rgb(2 5 11 / 0.7);
+  }
+  .seg-bar .seg {
+    background: rgb(53 228 255 / 0.1);
+    transform: skewX(-18deg);
+  }
+  .seg-bar .seg.on {
+    background: linear-gradient(180deg, #ff7dbc, var(--cy-mag));
+    box-shadow: 0 0 6px rgb(255 47 146 / 0.7);
+  }
+  .seg-bar .seg.cur {
+    background: var(--cy-cyan);
+  }
+  #progress {
+    border: 0;
+    background: rgb(4 8 15 / 0.72);
+    box-shadow: inset 0 1px rgb(53 228 255 / 0.18);
+  }
+  .pg-pct {
+    font-family: var(--mono);
+    color: #fff;
+  }
+  .pg-tag {
+    border: 0;
+    padding: 2px 8px;
+    background: rgb(53 228 255 / 0.18);
+    color: var(--cy-cyan);
+    font-family: var(--mono);
+    letter-spacing: 1px;
+  }
+  #progress[data-state='attn'] .pg-tag,
+  .ms-alert {
+    background: var(--cy-orange);
+    color: var(--cy-ink);
+    animation: none;
+  }
+
+  /* ---------------------------------------------------------------- chat */
+
+  .item .who {
+    font: 400 calc(var(--fs) * 0.84) / 1.2 var(--mono);
+    letter-spacing: 2.5px;
+    color: var(--cy-cyan);
+  }
+  .item.user {
+    border: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .item.user .who {
+    color: var(--cy-orange);
+  }
+  .item.user .body {
+    --cy-line: rgb(255 148 71 / 0.55);
+    border: 1px solid var(--cy-line);
+    border-left: 3px solid var(--cy-orange);
+    background: var(--cy-edge), linear-gradient(90deg, rgb(255 148 71 / 0.17), rgb(20 14 16 / 0.72) 60%);
+    clip-path: var(--cy-shape);
+    padding: 9px 16px;
+    color: #ffeadb;
+  }
+  .item.claude .body {
+    border-left: 2px solid rgb(53 228 255 / 0.55);
+    background: linear-gradient(90deg, rgb(7 13 24 / 0.9), rgb(7 13 24 / 0.74));
+    padding: 10px 16px;
+  }
+  .item.claude .who::after {
+    content: '';
+    height: 1px;
+    background: linear-gradient(90deg, rgb(53 228 255 / 0.5), transparent);
+  }
+  .tg-sum,
+  .item.tool .line {
+    font-family: var(--mono);
+    color: #a3bfce;
+  }
+  .tg-sum {
+    width: fit-content;
+    max-width: 100%;
+    padding: 4px 12px;
+    background: rgb(5 9 17 / 0.72);
+  }
+  .item.tool .name {
+    color: var(--cy-cyan);
+  }
+  .item.note .body {
+    font-family: var(--mono);
+    padding: 2px 10px;
+    background: rgb(5 9 17 / 0.72);
+    color: #a3bfce;
+  }
+  pre.code,
+  .md pre {
+    background: rgb(1 4 9 / 0.82);
+    border: 1px solid rgb(53 228 255 / 0.22);
+    border-left: 2px solid var(--cy-cyan);
+    font-family: var(--mono);
+    font-size: calc(var(--fs) * 0.93);
+    color: #bfeaf6;
+  }
+  .md code {
+    font-family: var(--mono);
+    background: rgb(53 228 255 / 0.12);
+    color: #a8efff;
+  }
+  .md pre code {
+    background: none;
+    color: inherit;
+  }
+  .md a {
+    color: var(--cy-cyan);
+  }
+  .md b,
+  .md strong {
+    color: #fff;
+    font-weight: 600;
+  }
+  .md ul > li::before {
+    color: var(--cy-mag);
+  }
+
+  /* Permission and question cards: a warning plate with hazard stripes */
+  :is(.item.ask, .item.perm) {
+    --cy-line: rgb(53 228 255 / 0.65);
+    border: 1px solid var(--cy-line);
+    background: var(--cy-edge), rgb(6 12 22 / 0.94);
+    clip-path: var(--cy-shape);
+    box-shadow: none;
+    padding: 0 16px 14px;
+  }
+  .item.perm {
+    --cy-line: var(--cy-orange);
+  }
+  :is(.item.ask, .item.perm) .who {
+    margin: 0 -16px 12px;
+    padding: 7px 16px;
+    background: linear-gradient(90deg, rgb(53 228 255 / 0.28), rgb(53 228 255 / 0.05));
+    color: #fff;
+  }
+  .item.perm .who {
+    background:
+      linear-gradient(90deg, #ff9447 0 min(230px, 45%), transparent min(300px, 60%)),
+      repeating-linear-gradient(-45deg, rgb(255 148 71 / 0.6) 0 8px, rgb(10 8 8 / 0.9) 8px 16px);
+    color: #1b0c02;
+    font-weight: 700;
+  }
+  .item.item.perm .who::after {
+    align-self: center;
+    padding: 0 8px;
+    background: #0d0a0a;
+    color: var(--cy-orange);
+  }
+  :is(.item.ask, .item.perm) .who::after {
+    color: inherit;
+    background: none;
+    animation: none;
+  }
+  :is(.item.ask, .item.perm) .title {
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .jump-latest {
+    background: var(--cy-edge), var(--cy-solid);
+  }
+
+  /* ---------------------------------------------------------------- composer */
+
+  #composer {
+    border: 0;
+    background: rgb(4 8 15 / 0.82);
+  }
+  #input {
+    background: rgb(2 5 11 / 0.8);
+  }
+  #composer:focus-within #input {
+    border-color: var(--cy-cyan);
+    box-shadow: inset 0 0 22px rgb(53 228 255 / 0.13);
+  }
+  #stop,
+  .item.perm .buttons button:not(.primary) {
+    --cy-line: var(--cy-red);
+    border-color: var(--cy-red);
+    background: var(--cy-edge), rgb(255 77 94 / 0.16);
+    color: #ffc2c8;
+  }
+  #dictate {
+    --cy-line: rgb(255 148 71 / 0.6);
+    border-color: rgb(255 148 71 / 0.6);
+    color: #ffd2b0;
+  }
+
+  /* ================================================================ every other screen */
+
+  /* ---------------------------------------------------------------- frames: drawers, dialogs, pop-ups */
+
+  .drawer {
+    border: 0;
+    border-left: 1px solid rgb(53 228 255 / 0.45);
+    background: var(--cy-solid);
+    box-shadow: -20px 0 50px rgb(0 0 0 / 0.65);
+  }
+  /* The neon tube of a frame: magenta fading into cyan along the top edge. */
+  .drawer,
+  dialog,
+  .settings-pop,
+  .slash-menu,
+  .login-box {
+    border-top: 2px solid transparent;
+    border-image: linear-gradient(90deg, var(--cy-mag) 0 28%, rgb(53 228 255 / 0.45) 70%) 1;
+  }
+  .drawer-head {
+    gap: 8px;
+    border-bottom: 1px solid rgb(53 228 255 / 0.28);
+  }
+  dialog,
+  .settings-pop,
+  .slash-menu {
+    border-width: 2px 1px 1px;
+    border-style: solid;
+    background: var(--cy-solid);
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.75);
+    text-shadow: none;
+  }
+  dialog::after {
+    display: none;
+  }
+  dialog::backdrop {
+    background: rgb(2 4 10 / 0.76);
+  }
+
+  /* Titles of drawers, windows and dialogs: white, with the slanted magenta mark. */
+  .drawer-head h2,
+  dialog h2,
+  .set-head,
+  :is(.dc-tag, .lab-tag, .keys-tag, .cue-tag, .cmt-tag, .ln-tag),
+  .dc-c-title {
+    background: none;
+    color: #fff;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+    text-shadow: none;
+  }
+  .drawer-head h2::before,
+  dialog h2::before,
+  .set-head::before,
+  :is(.dc-tag, .lab-tag, .keys-tag, .cue-tag, .cmt-tag, .ln-tag)::before {
+    content: '';
+    display: inline-block;
+    width: 5px;
+    height: 0.82em;
+    margin-right: 10px;
+    background: var(--cy-mag);
+    box-shadow: 0 0 8px rgb(255 47 146 / 0.9);
+    transform: skewX(-14deg);
+  }
+  dialog h2,
+  .set-head {
+    padding: 9px 14px 8px;
+    border-bottom: 1px solid rgb(53 228 255 / 0.28);
+  }
+  dialog p {
+    color: var(--cy-ice);
+  }
+
+  /* ---------------------------------------------------------------- picked things: cyan, not white */
+
+  .seg button.on,
+  .docs .dc-seg button.on,
+  .cmt-filters button.on,
+  .dc-tpls button.on,
+  .sys-mute.on {
+    --cy-line: var(--cy-cyan);
+    background: var(--cy-cyan);
+    border-color: var(--cy-cyan);
+    color: var(--cy-ink);
+  }
+  .seg button {
+    min-width: 0;
+    clip-path: none;
+  }
+  .set-label {
+    color: var(--cy-cyan);
+    font-family: var(--mono);
+  }
+  .set-row.set-unused .set-label,
+  .set-row.set-unused .seg {
+    opacity: 0.55;
+  }
+  /* Five themes do not fit one line: they wrap. */
+  .settings-pop .set-row > .seg {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .settings-pop .set-row > .seg button {
+    flex: 1 0 28%;
+    margin: 0;
+    letter-spacing: 1px;
+  }
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='range'] {
+    accent-color: var(--cy-mag);
+  }
+  input[type='range'] {
+    border: 0;
+    background: transparent;
+  }
+  .dc-pm input[type='checkbox']:checked {
+    background: var(--cy-cyan);
+    border-color: var(--cy-cyan);
+  }
+  .tab-group-count {
+    background: rgb(53 228 255 / 0.22);
+    color: #fff;
+  }
+
+  /* Picked row in a list: a cyan wash and a magenta mark on the left. */
+  .ln-row.on,
+  .slash-row.on,
+  .docs .dc-row.sel,
+  .docs .dc-row:active,
+  .fx-row > .fx-main:active,
+  .fx-row > .fx-at:active {
+    background: linear-gradient(90deg, rgb(53 228 255 / 0.3), rgb(53 228 255 / 0.08));
+    box-shadow: inset 3px 0 0 var(--cy-mag);
+    color: #fff;
+  }
+  .ln-row.on *,
+  .ln-row.on .ln-ico::before,
+  .slash-row.on *,
+  .docs .dc-row:active * {
+    color: #fff;
+  }
+
+  /* Rows of history, projects, servers: plain lines, no plate. */
+  .history-row {
+    clip-path: none;
+  }
+  .h-title {
+    color: #fff;
+  }
+  .h-meta,
+  .h-snip {
+    color: var(--ph-dim);
+  }
+  .h-snip mark {
+    background: rgb(255 148 71 / 0.3);
+    color: #fff;
+  }
+
+  /* Cards: a dark plate with a thin cyan line. */
+  :is(.cmt-card, .jb-card, .lab-card, .un-card, .un-disk, .cal-card) {
+    border-color: rgb(53 228 255 / 0.26);
+    background: rgb(53 228 255 / 0.04);
+  }
+  :is(.cmt-card.cmt-new, .lab-card.lab-top, .jb-card.jb-is-run) {
+    border-color: rgb(53 228 255 / 0.75);
+  }
+  :is(.jb-card.jb-is-bad, .un-disk.un-bad) {
+    border-color: var(--cy-red);
+  }
+  .un-disk.un-warm {
+    border-color: var(--cy-orange);
+  }
+
+  /* ---------------------------------------------------------------- states: red = wrong, orange = look */
+
+  :is(.jb-bad, .st-down .st-lamp, .un-lamp.un-down, .un-lv-alert .un-tag, .un-chip.un-badchip, .dc-st-conflict, .dc-st-error, .un-disk-temp.un-hot, .un-g.un-hot .un-k, .un-kv.un-hot .un-kvv, .mcp-login .mcp-lamp, .mcp-fail .mcp-lamp, .item.tool.error .name::after, .wrong) {
+    border-color: var(--cy-red);
+    background: var(--cy-red);
+    color: #1c0307;
+  }
+  .un-g.un-hot .seg.on,
+  .sys-g.hot .seg.on,
+  .sys-disk.hot .seg.on,
+  .pg-use.hot .pg-use-bar i.on,
+  .pg-ctx.hot .pg-ctx-bar i.on,
+  .use-sec.hot .use-bar .seg.on,
+  .use-pl.hot .use-bar .seg.on,
+  .ms-ctx.hot .seg.on {
+    background: var(--cy-red);
+    box-shadow: none;
+  }
+  .sys-g.hot .sys-k,
+  .use-sec.hot .ms-h-label,
+  .pg-use.hot .pg-use-k {
+    background: var(--cy-red);
+    color: #1c0307;
+  }
+  .st-badge {
+    background: var(--cy-orange);
+    color: var(--cy-ink);
+  }
+  .site-remove,
+  .project-delete,
+  .pf-row .pf-delete,
+  .jb-card button.jb-delete {
+    --cy-line: var(--cy-red);
+    border-color: var(--cy-red);
+    color: #ffc2c8;
+  }
+  .site-err,
+  .lab-err,
+  .mcp-error,
+  .fx-err,
+  .use-error {
+    color: #ff9aa4;
+  }
+  body.offline #center::before {
+    background: var(--cy-red);
+    color: #1c0307;
+  }
+
+  /* ---------------------------------------------------------------- toasts, empty chat */
+
+  .toast {
+    border: 1px solid var(--cy-cyan);
+    border-left-width: 4px;
+    background: var(--cy-solid);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.65);
+    color: #fff;
+  }
+  #log > .empty {
+    align-self: flex-start;
+    padding: 8px 14px;
+    background: rgb(5 9 17 / 0.82);
+    border-left: 2px solid var(--cy-cyan);
+    color: var(--cy-ice);
+  }
+  #log > .empty::after {
+    background: var(--cy-mag);
+    box-shadow: 0 0 8px var(--cy-mag);
+  }
+
+  /* ---------------------------------------------------------------- text inside an answer */
+
+  pre.code .add {
+    background: rgb(63 240 176 / 0.13);
+    color: #b9ffe2;
+  }
+  pre.code .del {
+    background: rgb(255 77 94 / 0.14);
+    color: #ffb6bd;
+  }
+  .md blockquote {
+    border-left: 3px solid var(--cy-mag);
+    background: rgb(255 47 146 / 0.07);
+    color: var(--cy-ice);
+  }
+  .md th {
+    background: rgb(53 228 255 / 0.18);
+    color: #fff;
+  }
+  .md th,
+  .md td {
+    border-color: rgb(53 228 255 / 0.28);
+  }
+  .md :is(h1, h2) {
+    color: #fff;
+    border-bottom-color: rgb(53 228 255 / 0.4);
+  }
+  .md :is(h3, h4) {
+    color: var(--cy-cyan);
+  }
+  .md hr {
+    border-color: rgb(53 228 255 / 0.3);
+  }
+  .item.ask button.option.on {
+    --cy-line: var(--cy-cyan);
+    background: var(--cy-cyan);
+    color: var(--cy-ink);
+  }
+  #mode.bypass {
+    border-color: var(--cy-red);
+    background-color: rgb(255 77 94 / 0.24);
+    color: #ffd0d4;
+  }
+
+  /* ---------------------------------------------------------------- login page */
+
+  .login-box {
+    border-width: 2px 1px 1px;
+    border-style: solid;
+    background: var(--cy-solid);
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.7);
+  }
+  .login-head {
+    background: none;
+    border-bottom: 1px solid rgb(53 228 255 / 0.28);
+    color: #fff;
+    font-weight: 700;
+  }
+  .login-tag,
+  .login-sys {
+    color: var(--cy-cyan);
+    font-family: var(--mono);
+  }
+  .login-sys::after {
+    background: var(--cy-mag);
+  }
+
+  /* ---------------------------------------------------------------- the rest of the small parts */
+
+  /* Bars that sit under the chat: side question, fork. Solid, the picture stays behind. */
+  .side-card,
+  .fork-bar {
+    border-top: 1px solid rgb(53 228 255 / 0.55);
+    background: var(--cy-solid);
+  }
+  .side-title {
+    color: var(--cy-cyan);
+    font-family: var(--mono);
+  }
+  .side-a {
+    color: var(--cy-ice);
+  }
+  .side-error {
+    color: #ff9aa4;
+  }
+
+  /* Tab groups: a quiet cyan outline, never white. */
+  .tab-group {
+    outline-color: rgb(53 228 255 / 0.3);
+    background: rgb(53 228 255 / 0.05);
+  }
+  #top .tab-group-label.folded.on {
+    border-color: var(--cy-cyan);
+    box-shadow: inset 0 -3px 0 var(--cy-mag);
+  }
+  #top .tab-group-label.folded.done {
+    border-color: var(--cy-cyan);
+  }
+  #top .tab-group-label.folded.attention {
+    border-color: var(--cy-orange);
+    background: rgb(255 148 71 / 0.3);
+    animation: none;
+  }
+  #top > #btn-update {
+    --cy-line: var(--cy-cyan);
+    background: var(--cy-edge), rgb(53 228 255 / 0.22);
+    color: #fff;
+  }
+  #btn-canvas[aria-pressed='true'] {
+    background: var(--cy-cyan);
+    color: var(--cy-ink);
+  }
+  .cv-rb-badge,
+  .lab-rank {
+    background: rgb(53 228 255 / 0.22);
+    color: #fff;
+  }
+  .cv-tag {
+    background: rgb(53 228 255 / 0.18);
+    color: var(--cy-cyan);
+  }
+
+  /* Calendar: today is magenta, the picked day has a cyan frame. */
+  .cal-day.sel {
+    outline-color: var(--cy-cyan);
+  }
+  .cal-day.now .cal-num {
+    background: var(--cy-mag);
+    color: #fff;
+  }
+  .ideas-row.on {
+    border-color: var(--cy-cyan);
+  }
+  .jb-card button.jb-sure {
+    --cy-line: var(--cy-red);
+    border-color: var(--cy-red);
+    background: var(--cy-red);
+    color: #1c0307;
+  }
+
+  /* Phone: six buttons in one row. Less air, so no label is cut. */
+  @media (max-width: 560px) {
+    #composer .composer-tools > button {
+      padding-inline: 2px;
+      letter-spacing: 0;
+    }
+  }
+
+  body.menu-open #top #btn-menu,
+  .docs.dc-show-side .dc-files-btn {
+    --cy-line: var(--cy-cyan);
+    background: var(--cy-cyan);
+    color: var(--cy-ink);
+  }
+  @media (max-width: 820px), (pointer: coarse) and (max-width: 1150px) {
+    /* The side panels slide over the chat: solid, so no text shows through. */
+    #left,
+    #right {
+      background: var(--cy-solid);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .drawer-head h2 {
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+  }
+  @media (max-width: 560px) {
+    #composer .composer-tools > button {
+      padding-inline: 0;
+      font-size: calc(var(--fs) * 0.76);
+    }
+    /* The month name gets its own line above the arrows. */
+    .cal-bar {
+      flex-wrap: wrap;
+    }
+    .cal-title {
+      order: -1;
+      flex: 1 0 100%;
+      text-align: center;
+    }
+  }
+
+  /* An answered card is quiet: nothing waits for you any more. */
+  :is(.item.ask, .item.perm):has(> .status) {
+    --cy-line: rgb(53 228 255 / 0.28);
+  }
+  .item:is(.ask, .perm):has(> .status) .who {
+    background: rgb(53 228 255 / 0.09);
+    color: var(--ph-dim);
+    font-weight: 400;
+  }
+  .item.item.perm:has(> .status) .who::after {
+    background: none;
+    color: var(--ph-dim);
+  }
+
+  :is(#undo-dialog, #fork-dialog) .undo-files {
+    border-color: rgb(53 228 255 / 0.28);
+  }
+
+  /* LATEST stays on the chat's own lower edge, whatever bars sit between it and the message box. */
+  @supports (anchor-name: --a) {
+    #log {
+      anchor-name: --cy-log;
+    }
+    #center .jump-latest {
+      position-anchor: --cy-log;
+      bottom: calc(anchor(bottom) + 6px);
+    }
+  }
+}
+
+/* A chat between two open panels: tighter commands, the short CLEAN; when that is not enough, the pickers keep their
+   whole words on a row of their own. */
+@container (min-width: 561px) and (max-width: 760px) {
+  html[data-theme='cyber'] #composer {
+    .composer-tools {
+      gap: 4px;
+    }
+    .composer-tools > button {
+      padding-inline: 8px;
+    }
+    #cleanup .clean-long {
+      display: none;
+    }
+    #cleanup .clean-short {
+      display: inline;
+    }
+  }
+}
+
+@container (min-width: 561px) and (max-width: 700px) {
+  html[data-theme='cyber'] #composer .composer-tools {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    &::before {
+      content: '';
+      order: 1;
+      flex: 0 0 100%;
+      height: 0;
+      margin-bottom: -4px;
+    }
+    > select {
+      min-width: max-content;
+      max-width: none;
+    }
+    > :is(#dictate, #cleanup, #stop, #send) {
+      order: 2;
+    }
+  }
+}
+
+@keyframes cy-rain {
+  to {
+    transform: translate3d(-3vw, 200px, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme='cyber'] body::before,
+  html[data-theme='cyber'] body::after {
+    animation: none;
+  }
+}

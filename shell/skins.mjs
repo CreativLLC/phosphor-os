@@ -3,7 +3,7 @@
 // app's theme; this file builds the CSS and puts it into those pages with webContents.insertCSS on every new
 // page, and swaps it when the theme changes. Nothing else on the page is touched (no scripts).
 //
-// CSS: shell/skins/<file>.css per app, written against the --rc-* variables below, so one file serves all three
+// CSS: shell/skins/<file>.css per app, written against the --rc-* variables below, so one file serves all
 // themes. base.css (frame, scrollbars, selection) goes on every skinned page. Readability first: where an app's
 // own colors could not be made readable, its file leaves them alone and only base.css applies (generic.css).
 // Fonts are embedded as data: URLs (VT323 from node_modules, Antonio from the LCARS theme's folder when present):
@@ -34,7 +34,7 @@ const DARK_PAGES = new Set(['nextcloud', 'immich', 'plex', 'arr']);
 
 const MONO = "'Cascadia Mono', 'JetBrains Mono', 'JetBrainsMono Nerd Font', Consolas, 'DejaVu Sans Mono', ui-monospace, monospace";
 
-// The app's themes (web/src/theme.css amber and green; web/src/themes/lcars.css). rgb: "r, g, b" for rgba();
+// The app's themes (web/src/theme.css amber and green; the others in web/src/themes/). rgb: "r, g, b" for rgba();
 // tri: "r g b" for apps that use rgb(var(--x) / alpha); logo: a filter that turns a white logo into the theme color.
 export const PALETTES = {
   amber: {
@@ -58,6 +58,20 @@ export const PALETTES = {
     font: "system-ui, 'Segoe UI', Roboto, 'Noto Sans', sans-serif", display: "'Antonio', 'Bahnschrift', 'Roboto Condensed', 'Arial Narrow', sans-serif",
     radius: '14px', pill: '999px', frame: '#ff9900', frameW: '10px', frameTop: '5px', frameSide: '0px', frameR: '26px',
     glow: 'none', logo: 'sepia(1) brightness(0.66) saturate(20) hue-rotate(-23deg)',
+  },
+  cyber: {
+    bgRgb: '5, 8, 15', tri: { bg: '5 8 15', fg: '211 232 242', gray: '10 18 32', primary: '53 228 255', dim: '134 166 184', alert: '255 77 94', ok: '53 228 255' },
+    bg: '#05080f', raise: '#0a1220', deep: '#02050b', hover: '#12203a', text: '#d3e8f2', bright: '#ffffff', dim: '#86a6b8', rgb: '53, 228, 255',
+    head: '#35e4ff', primary: '#35e4ff', onPrimary: '#04070d', second: '#ff2f92', onSecond: '#04070d', alert: '#ff4d5e', ok: '#35e4ff',
+    font: "'Chakra Petch', 'Segoe UI', system-ui, sans-serif", display: "'Chakra Petch', 'Segoe UI', system-ui, sans-serif",
+    radius: '0px', pill: '0px', frame: '#ff2f92', frameW: '2px', frameTop: '2px', frameSide: '0px', frameR: '0px', glow: 'none', logo: 'none',
+  },
+  quest: {
+    bgRgb: '10, 11, 72', tri: { bg: '10 11 72', fg: '246 248 255', gray: '20 22 107', primary: '63 230 224', dim: '166 171 208', alert: '255 148 132', ok: '126 240 122' },
+    bg: '#0a0b48', raise: '#14166b', deep: '#06073e', hover: '#2a2c8c', text: '#f6f8ff', bright: '#ffe66a', dim: '#a6abd0', rgb: '166, 171, 208',
+    head: '#3fe6e0', primary: '#3fe6e0', onPrimary: '#05061c', second: '#a6abd0', onSecond: '#05061c', alert: '#ff9484', ok: '#7ef07a',
+    font: MONO, display: "'Pixel Operator', " + MONO, radius: '4px', pill: '4px', frame: '#c8cce0', frameW: '3px', frameTop: '3px', frameSide: '3px', frameR: '6px',
+    glow: 'none', logo: 'none',
   },
 };
 
@@ -88,6 +102,8 @@ function face(family, rel, weight = 400) {
 
 function fonts(theme) {
   if (theme === 'lcars') return [face("'Antonio'", 'web/src/fonts/antonio/antonio-latin-400-normal.woff2'), face("'Antonio'", 'web/src/fonts/antonio/antonio-latin-700-normal.woff2', 700)].join('\n');
+  if (theme === 'cyber') return [400, 600].map((w) => face("'Chakra Petch'", `web/src/fonts/chakra-petch/chakra-petch-latin-${w}-normal.woff2`, w)).join('\n');
+  if (theme === 'quest') return face("'Pixel Operator'", 'web/src/fonts/pixel-operator/pixel-operator-bold.woff2');
   return face("'RC VT323'", 'node_modules/@fontsource/vt323/files/vt323-latin-400-normal.woff2');
 }
 
@@ -107,7 +123,7 @@ function vars(p) {
 }`;
 }
 
-// Faint scanlines, only when the app's CRT effect is on (never LCARS, a flat theme). Static: no animation.
+// Faint scanlines, only when the app's CRT effect is on (amber and green only; the others are flat). Static: no animation.
 function scanlines(crt) {
   const a = crt === 'high' ? 0.12 : 0.07;
   return `html::before { content: ''; position: fixed; inset: 0; z-index: 2147483646; pointer-events: none;
@@ -121,7 +137,7 @@ export function skinCss(kind, theme = 'amber', crt = 'off') {
   const t = isSkinTheme(theme) ? theme : 'amber';
   const file = SKIN_FILES[kind] ?? 'generic';
   const parts = [fonts(t), vars(PALETTES[t]), read('base'), read(file)];
-  if (t !== 'lcars' && DARK_PAGES.has(file) && (crt === 'low' || crt === 'high')) parts.push(scanlines(crt));
+  if ((t === 'amber' || t === 'green') && DARK_PAGES.has(file) && (crt === 'low' || crt === 'high')) parts.push(scanlines(crt));
   return parts.filter(Boolean).join('\n');
 }
 

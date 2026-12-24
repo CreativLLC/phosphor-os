@@ -21,6 +21,7 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': 'http://127.0.0.1:7337',
+      '^/art/': 'http://127.0.0.1:7337',
       '^/login$': 'http://127.0.0.1:7337',
       '/ws': { target: 'ws://127.0.0.1:7337', ws: true },
     },

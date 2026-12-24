@@ -5,7 +5,7 @@
 import '@fontsource/vt323';
 import '../theme.css';
 import '../agents.css';
-import '../themes.ts';
+import { THEMES } from '../themes.ts';
 import type { Agent, AgentStatus, TabState } from '../../../shared/protocol.ts';
 import { mountAgents } from '../agents.ts';
 import { store } from '../store.ts';
@@ -27,15 +27,15 @@ if (params.has('crt')) document.documentElement.dataset.crt = params.get('crt')!
 function setTheme(t: string) {
   const d = document.documentElement;
   d.dataset.theme = t;
-  if (t === 'lcars') delete d.dataset.phosphor;
-  else d.dataset.phosphor = t;
+  if (THEMES.find((x) => x.id === t)?.phosphor) d.dataset.phosphor = t;
+  else delete d.dataset.phosphor;
   window.dispatchEvent(new Event('themechange'));
 }
 
 const bar = el('div', 'g-bar');
-for (const t of ['amber', 'green', 'lcars']) {
-  const b = el('button', '', t.toUpperCase());
-  b.onclick = () => setTheme(t);
+for (const t of THEMES) {
+  const b = el('button', '', t.label);
+  b.onclick = () => setTheme(t.id);
   bar.append(b);
 }
 if (params.has('theme')) setTheme(params.get('theme')!);

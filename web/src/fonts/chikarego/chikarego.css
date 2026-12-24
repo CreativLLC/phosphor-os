@@ -1,0 +1,10 @@
+/* ChiKareGo 2 by Giles Booth (Creative Commons Attribution, https://www.pentacom.jp/pentacom/bitfontmaker2/gallery/?id=3780),
+   turned into woff2, nothing else changed. Used by the 16-BIT theme only.
+   Drawn on a grid of 16 pixels to the em, with small letters: it needs a larger font-size than other fonts. At 24px a
+   stem is 3 whole pixels, at 32px every pixel of the drawing is 2. */
+
+@font-face {
+  font-family: 'ChiKareGo';
+  font-display: swap;
+  src: url(./chikarego2.woff2) format('woff2');
+}

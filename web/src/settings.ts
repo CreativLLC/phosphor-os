@@ -3,6 +3,7 @@ import { alertsSection } from './alerts.ts';
 import { cleanupSection } from './cleanup.ts';
 import { funSection } from './funsection.ts';
 import { securitySection } from './security.ts';
+import { artChoices, nextArt, onArt, refreshArt, setArtChoice } from './themeart.ts';
 import { THEMES, isThemeId, themeOf, type Theme, type ThemeId } from './themes.ts';
 import { button, el } from './ui.ts';
 import { voiceSection } from './voicesettings.ts';
@@ -137,6 +138,28 @@ export function mountSettings(root: HTMLElement): void {
     return r;
   };
 
+  // PICTURE: what the current theme shows behind the windows (themeart.ts). Hidden when it has none.
+  const pictureRow = () => {
+    const r = el('div', 'set-row');
+    const pick = el('select');
+    pick.setAttribute('aria-label', 'Picture');
+    pick.onchange = () => setArtChoice(current.theme, pick.value);
+    const next = button('NEXT', () => nextArt(current.theme));
+    next.title = 'Show the next picture';
+    const line = el('div', 'set-picture');
+    line.append(pick, next);
+    const sync = () => {
+      const { list, choice } = artChoices(current.theme);
+      r.hidden = !list.length;
+      pick.replaceChildren(...[{ value: 'auto', label: 'New one every hour' }, ...list].map((c) => new Option(c.label, c.value)));
+      pick.value = choice;
+    };
+    rows.push(sync);
+    onArt(sync);
+    r.append(el('div', 'set-label', 'PICTURE'), line, el('div', 'set-note', 'Your own pictures: put them in data/art/<theme> on the PC.'));
+    return r;
+  };
+
   pop.append(
     el('div', 'set-head', 'SETTINGS'),
     row(
@@ -144,6 +167,7 @@ export function mountSettings(root: HTMLElement): void {
       'theme',
       THEMES.map((t) => ({ label: t.label, value: t.id, title: t.title })),
     ),
+    pictureRow(),
     row(
       'CRT EFFECTS',
       'crt',
@@ -202,6 +226,7 @@ export function mountSettings(root: HTMLElement): void {
     open.classList.toggle('on', show);
     open.setAttribute('aria-expanded', String(show));
     if (show) {
+      void refreshArt(); // pictures added on the PC show up without a reload
       document.addEventListener('pointerdown', onOutside, true);
       document.addEventListener('keydown', onKey);
     } else {

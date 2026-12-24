@@ -139,11 +139,15 @@ This file is the build record: what exists and how it works. Install and use: `R
   Super+Alt+T terminal); the top bar is hidden with Omarchy's own `omarchy-toggle-bar on`. Desktop app: `--desktop`
   (close does nothing), `--launcher` (also as a second start; Windows: Ctrl+Alt+Space; `PHOSPHOR_NO_GLOBAL_KEYS=1`
   for tests), `--docs [file]` (the same, but on DOCS: the "Phosphor Docs" app menu entry; with a file, that file opens in DOCS). The app folder must be outside Nextcloud on Linux. Owner steps: `docs/LINUX.md`.
-- **Themes** (built 2026-10-12): SETTINGS > THEME: AMBER / GREEN / LCARS (`html[data-theme]`; an old saved
+- **Themes** (built 2026-10-12, CYBER and 16-BIT 2026-12-23): SETTINGS > THEME: AMBER / GREEN / LCARS / CYBER / 16-BIT (`html[data-theme]`; an old saved
   `phosphor` still loads). LCARS: flat black panel, orange elbows joining the top bar to the side columns,
   pill buttons, Antonio font (vendored, OFL), LCARS boot screen, sine chirps instead of blips, its own
   multi-color rules (the accent rule above is for amber/green only). CRT and ACCENT rows say "not used" under
-  LCARS and keep their value. New theme = one CSS file in `web/src/themes/` + one entry in `web/src/themes.ts`.
+  LCARS and keep their value. New theme = one CSS file in `web/src/themes/` + one entry in `web/src/themes.ts`
+  (plus a palette in `shell/skins.mjs` for the site panes, and a boot screen or sounds when it needs its own).
+- **CYBER** (`themes/cyber.css`): smoked glass over a night city, cut corners, magenta = go, cyan = information, orange = needs you, red = stop. Chakra Petch for words, Share Tech Mono for readings. Boot: a neon sign (`boot-scenes.ts`). Sounds: `synth`.
+- **16-BIT** (`themes/quest.css`, id `quest`; design rules in its head comment): one silver frame per window and no boxes in boxes, a striped blue fade, white pixel type with a hard black shadow, teal labels, yellow = the choice, grey window = you. The pixel font only looks right at 16, 20, 24 and 32 px. Boot: the crew walks past a save slot. Sounds: `console`.
+- **Own art** (`docs/ART.md`): SETTINGS > PICTURE under CYBER and 16-BIT: built-in pictures plus the owner's own in `data/art/<theme>/`, a new one every hour (`server/art.ts`, `web/src/themeart.ts`, `tests/art.ts`).
 - **Claude Code updates** (2026-10-14): new Claude Code features and models arrive only with the
   `@anthropic-ai/claude-agent-sdk` package. The server asks the npm registry hourly (plain `fetch` of `/latest`, failures
   silent); a version inside package.json's range counts as an update (`shared/sdkversion.ts`), a newer minor/major only
@@ -204,7 +208,7 @@ This file is the build record: what exists and how it works. Install and use: `R
   there and the probe connects to the checked address), about 40 common ports, 6 at a time, page title -> app guess;
   one at a time, 8 per 5 minutes. SKIN (desktop app): `shell/skins.mjs` inserts `shell/skins/<app>.css` into those
   sites' panes on every page (Nextcloud + AIO, *arr, Unraid login, Plex light, Immich untested, others frame only),
-  in the app's theme (amber, green, lcars), and swaps it when the theme changes.
+  in the app's theme, and swaps it when the theme changes.
   HEALTH (2026-10-26, `docs/STATION.md`): (1) every tile has a 24-hour uptime strip (96 blocks of 15 minutes, newest on the
   right) and "24H 99.8% UP · AVERAGE 143 MS": `server/stationhealth.ts` counts every check into 15-minute cells
   (`data/station-health.json`, about 2 KB a service, rolled daily). So the strip is not empty while you are away, a round
@@ -519,7 +523,7 @@ cards smaller, and the art more detailed (16-bit style, FF6 / FF Tactics / Octop
   drawn only when it changes); walking is a stepped CSS transform. Reduced motion: still frames, no walking.
 - **Demo:** `/?demo=1&scene=<idle|think|write|read|edit|work|shell|web|wait|done|error>&crew=N` pins the first chat's
   scene; plain `/?demo=1` cycles activities and helpers. The sprite review page (`/sprites.html?only=scene`,
-  `npm run dev:web`) shows every scene animation in all three themes.
+  `npm run dev:web`) shows every scene animation in every theme.
 - **Test:** `npx tsx tests/scene.ts` (tool table, activity, crew walk in/out, slots, and that every sprite part has
   even rows and known colors).
 
@@ -641,7 +645,7 @@ Use a copy on another port (`PHOSPHOR_PORT`) and only the pids from that copy's 
 | Launcher | `web/src/launcher.ts`, `launcher.css`, `shell/installed.mjs` (scan + launch by id), find in `server/files.ts` |
 | SYS panel | `server/system.ts`, `server/localmeter.ts` (local model speed), `shell/sysmon.cs`, `shell/volume.cs`, `web/src/system.ts`, `system.css` |
 | OS theme pack | `os/` (`os/tools/palettes.mjs` is the color source; `build-themes.mjs`, `wallpapers.mjs` regenerate) |
-| Themes | `web/src/themes.ts` (registry, how to add one), `web/src/themes/*.css` (LCARS: `lcars.css`), `boot-lcars.ts`, `fonts/antonio/` |
+| Themes | `web/src/themes.ts` (registry, how to add one), `web/src/themes/*.css`, `bootbox.ts` (shared), `boot-lcars.ts`, `boot-scenes.ts` + `.css` (CYBER, 16-BIT), `themeart.ts`, `themes/art/`, `fonts/` |
 | SIDE QUESTION, FORK | `Tab.sideAsk/holdFiles/beforeEdit` in `server/tab.ts`, `Tabs.fork` in `server/tabs.ts`, `server/forks.ts` (file versions), `web/src/sidequestion.ts`, `fork.ts`, `side.css`, `tests/forks.ts` |
 | SECOND BRAIN, PRIVATE NOTES | `server/brain.ts` (hints, tools, chat marks, what a private chat may do), `Tab.send/hinted/privateGate/markPrivate/noteTools` in `server/tab.ts`, `scripts/private-notes-hook.mjs` (the guard), the NOTES line in `web/src/chat.ts`, `docs/PRIVATE-NOTES.md` |
 | CANVAS | `server/canvas.ts` (kinds, path rules, `/canvas/v/` files, live reload, the tool text), `server/sitefiles.ts` (page fixes shared with LAB), `Tab.showCanvas/canvasAction/syncCanvasWatch` + the `show_canvas` tool in `server/tab.ts`, `Tabs.canvasByKey`, `tabShown` in `server/push.ts`, `web/src/canvas.ts` + `canvas.css` (pane, rails, split, viewers), `model3d.ts` (3D), `viewer.html` + `viewer.ts` (OPEN for 3D), `dockDocs` in `docs.ts`, the canvas button in `pathlinks.ts`, `canvasdemo.ts`, `tests/canvas.ts` |

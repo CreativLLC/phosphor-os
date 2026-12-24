@@ -53,6 +53,7 @@ import { mountSlash } from './slash.ts';
 import { mountStation } from './station.ts';
 import { initSound } from './sound.ts';
 import { mountSystem } from './system.ts';
+import { startThemeArt } from './themeart.ts';
 import { store } from './store.ts';
 import { mountTabs, openNewTab } from './tabs.ts';
 import { mountBigChat } from './context.ts';
@@ -63,6 +64,7 @@ import { mountVoice } from './voice.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
+startThemeArt(); // the picture behind the windows (themeart.ts); first, the boot screen stands on it
 startBoot();
 startCrt();
 mountSettings($('settings'));
