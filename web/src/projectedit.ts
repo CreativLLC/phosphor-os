@@ -1,6 +1,6 @@
 import { INSTRUCTIONS_MAX, MEMORY_MAX, type DocSaved, type ProjectDoc, type ProjectDocKind } from '../../shared/protocol.ts';
 import { store } from './store.ts';
-import { button, confirmBox, el, pickBox, timeAgo, toast } from './ui.ts';
+import { button, caps, confirmBox, el, elc, pickBox, soft, timeAgo, toast } from './ui.ts';
 
 // A project's two text files, edited in the app (server/projects.ts, ProjectBook.doc/setDoc):
 // - INSTRUCTIONS (owner's ask 2026-10-28): the user's own rules for the project, like a CLAUDE.md for it ("write in my
@@ -84,7 +84,7 @@ async function editProjectDoc(p: { id: string; name: string }, kind: ProjectDocK
   const bytes = () => new TextEncoder().encode(area.value).length;
   const count = () => {
     const n = bytes();
-    size.textContent = `${(n / 1000).toFixed(1)} / ${k.max / 1000} KB${doc.updatedAt ? ` · CHANGED ${timeAgo(doc.updatedAt).toUpperCase()}` : ''}`;
+    caps(size, `${(n / 1000).toFixed(1)} / ${k.max / 1000} KB${doc.updatedAt ? ` · CHANGED ${timeAgo(doc.updatedAt).toUpperCase()}` : ''}`);
     size.classList.toggle('over', n > k.max);
   };
   const take = (next: ProjectDoc) => {
@@ -102,7 +102,7 @@ async function editProjectDoc(p: { id: string; name: string }, kind: ProjectDocK
     if (next.version === doc.version) return;
     if (!edited()) {
       take(next);
-      note.textContent = 'A CHAT UPDATED THIS FILE. SHOWN NOW.';
+      note.replaceChildren(elc('span', '', 'A CHAT UPDATED THIS FILE. SHOWN NOW.'));
       note.hidden = false;
       return;
     }
@@ -110,7 +110,7 @@ async function editProjectDoc(p: { id: string; name: string }, kind: ProjectDocK
     newer = next;
     const loadBtn = button('LOAD IT', () => newer && take(newer), 'proj-edit-load');
     loadBtn.title = 'Show the new version. Your unsaved edits here go.';
-    note.replaceChildren(el('span', '', `A CHAT CHANGED THIS FILE ${timeAgo(next.updatedAt).toUpperCase()}, AFTER YOU OPENED IT.`), loadBtn);
+    note.replaceChildren(elc('span', '', `A CHAT CHANGED THIS FILE ${timeAgo(next.updatedAt).toUpperCase()}, AFTER YOU OPENED IT.`), loadBtn);
     note.hidden = false;
   };
   const poll = setInterval(() => {
@@ -153,7 +153,7 @@ async function editProjectDoc(p: { id: string; name: string }, kind: ProjectDocK
     toast(r.chats ? `Saved. Applies from each chat's next message.${later}` : 'Saved. Applies when a chat of this project starts.', 6000);
   };
 
-  const head = el('h2', '', `${k.title}: ${p.name.toUpperCase()}`);
+  const head = caps(el('h2'), `${k.title}: ${p.name.toUpperCase()}`, `${soft(k.title)}: ${p.name}`);
   const help = el('p', 'proj-edit-help', k.help);
   const foot = el('div', 'buttons');
   foot.append(size, button('SAVE', () => void commit(doc.version), 'primary'), button('CANCEL', () => void leave()));

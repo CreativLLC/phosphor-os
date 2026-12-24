@@ -12,7 +12,7 @@ import { commands as slashCommands, setInput } from './slash.ts';
 import { store } from './store.ts';
 import { openNewTab } from './tabs.ts';
 import { openUsage } from './usage.ts';
-import { button, el, folderName, timeAgo, toast } from './ui.ts';
+import { button, caps, el, elc, folderName, soft, timeAgo, toast } from './ui.ts';
 
 // LAUNCHER: one full-screen prompt for everything. Ctrl+K, the LAUNCH button (in MENU), or the
 // desktop app's 'launcher' command (Ctrl+Alt+Space on Windows, the Super key on Linux).
@@ -25,7 +25,7 @@ import { button, el, folderName, timeAgo, toast } from './ui.ts';
 // commands), ASK CLAUDE. Picks are remembered (localStorage) and rank higher.
 // Speed: lists are cached in the page; opening draws from the cache at once and refreshes in the background.
 
-export type LauncherCommand = { id: string; label: string; hint?: string; keywords?: string[]; run(): void };
+export type LauncherCommand = { id: string; label: string; hint?: string; nice?: { label?: string; hint?: string }; keywords?: string[]; run(): void };
 
 type SectionId = 'recent' | 'programs' | 'installed' | 'games' | 'chats' | 'files' | 'commands' | 'ask';
 type Mode = 'all' | 'run' | 'chat' | 'open' | 'cmd' | 'slash';
@@ -34,6 +34,7 @@ type Entry = {
   sec: SectionId;
   label: string;
   hint?: string;
+  nice?: { label?: string; hint?: string }; // the same words in normal case, when a name is part of them (caps() in ui.ts)
   words?: string; // more text to match (keywords, folder)
   icon?: string;
   remember?: false;
@@ -180,7 +181,7 @@ function build(): void {
   chipsEl = el('div', 'ln-chips');
   const close = button('CLOSE', closeLauncher, 'ln-close');
   close.title = 'Close (Esc)';
-  bar.append(el('span', 'ln-tag', 'LAUNCH'), chipsEl, close);
+  bar.append(elc('span', 'ln-tag', 'LAUNCH'), chipsEl, close);
 
   const prompt = el('label', 'ln-prompt');
   const field = el('span', 'ln-field');
@@ -190,7 +191,7 @@ function build(): void {
   const cur = el('span', 'ln-cur');
   const post = document.createTextNode('');
   const ph = el('span', 'ln-ph');
-  ph.append(el('span', 'ln-ph-long', 'TYPE A NAME, A FILE, A COMMAND OR A QUESTION'), el('span', 'ln-ph-short', 'SEARCH OR ASK'));
+  ph.append(elc('span', 'ln-ph-long', 'TYPE A NAME, A FILE, A COMMAND OR A QUESTION'), elc('span', 'ln-ph-short', 'SEARCH OR ASK'));
   box.append(pre, cur, post, ph);
   mirror = { pre, cur, post, ph, box };
   input = el('input', 'ln-input');
@@ -463,6 +464,7 @@ function entries(): Entry[] {
         sec: 'installed',
         label: a.name,
         hint: (a.hint || 'PROGRAM').toUpperCase(),
+        nice: { hint: a.hint || 'Program' },
         words: a.words,
         icon: a.icon,
         run: () => void open(a.id).then((ok) => ok || toast(`Could not open ${a.name}.`)),
@@ -481,12 +483,14 @@ function entries(): Entry[] {
   for (const t of store.tabs.values()) {
     const m = t.meta;
     if (m.sessionId) openSessions.add(m.sessionId);
-    const state = m.attention ? 'WAITING FOR YOU' : m.busy ? 'WORKING' : 'OPEN';
+    const state = m.attention ? 'Waiting for you' : m.busy ? 'Working' : 'Open';
+    const hint = `${folderName(t.info.cwd)} · ${state}`;
     out.push({
       key: m.sessionId ? `chat:${m.sessionId}` : `tab:${m.id}`,
       sec: 'chats',
       label: m.title,
-      hint: `${folderName(t.info.cwd).toUpperCase()} · ${state}`,
+      hint: hint.toUpperCase(),
+      nice: { hint },
       words: folderName(t.info.cwd),
       run: () => {
         store.setActive(m.id);
@@ -496,11 +500,13 @@ function entries(): Entry[] {
   }
   for (const s of history) {
     if (openSessions.has(s.sessionId) || (s.openTab && store.tabs.has(s.openTab))) continue;
+    const hint = `${folderName(s.cwd)} · ${timeAgo(s.lastModified)}`;
     out.push({
       key: `chat:${s.sessionId}`,
       sec: 'chats',
       label: s.title,
-      hint: `${folderName(s.cwd).toUpperCase()} · ${timeAgo(s.lastModified).toUpperCase()}`,
+      hint: hint.toUpperCase(),
+      nice: { hint },
       words: folderName(s.cwd),
       run: () => {
         openHistoryEntry(s);
@@ -511,7 +517,7 @@ function entries(): Entry[] {
 
   out.push(...appCommands());
   for (const c of extra.values()) {
-    out.push({ key: `ext:${c.id}`, sec: 'commands', label: c.label, hint: c.hint?.toUpperCase(), words: c.keywords?.join(' '), run: () => c.run() });
+    out.push({ key: `ext:${c.id}`, sec: 'commands', label: c.label, hint: c.hint?.toUpperCase(), nice: { hint: c.hint, ...c.nice }, words: c.keywords?.join(' '), run: () => c.run() });
   }
   if (slash.tab === store.active) {
     for (const c of slash.list) {
@@ -769,7 +775,8 @@ function update(keep: boolean): void {
 
   render(sections, words, note, files.truncated && (mode === 'open' || mode === 'all') && words.length > 0);
   renderChips(mode);
-  footEl.textContent = 'UP/DOWN MOVE · TAB NEXT GROUP · ENTER RUN · ESC CLOSE · ONLY ONE KIND: RUN NAME · CHAT NAME · OPEN FILE · >COMMAND';
+  const keys = 'Up/Down move · Tab next group · Enter run · Esc close · Only one kind: run name · chat name · open file · >command';
+  caps(footEl, keys.toUpperCase(), keys);
 
   const keepAt = keepKey ? shown.findIndex((e) => e.key === keepKey) : -1;
   select(keepAt >= 0 ? keepAt : 0, true);
@@ -802,16 +809,16 @@ function render(sections: Section[], words: string[], note: string, cut: boolean
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', TITLES[s.id]);
     const head = el('div', 'ln-sec-head');
-    head.append(el('span', 'ln-sec-title', TITLES[s.id]), el('span', 'ln-sec-line'));
+    head.append(elc('span', 'ln-sec-title', TITLES[s.id]), el('span', 'ln-sec-line'));
     if (s.id !== 'ask' && s.id !== 'recent') head.append(el('span', 'ln-sec-count', String(s.rows.length + s.more)));
     box.append(head);
     sectionStarts.push(shown.length);
     for (const r of s.rows) box.append(rowEl(r.entry, shown.length, s.id === 'ask' ? [] : words, s.id === 'recent'));
-    if (s.more) box.append(el('div', 'ln-more', `+${s.more} MORE. KEEP TYPING${moreHint(s.id)}.`));
-    if (s.id === 'files' && cut) box.append(el('div', 'ln-more', 'BIG FOLDER: ONLY PART OF IT WAS SEARCHED.'));
+    if (s.more) box.append(elc('div', 'ln-more', `+${s.more} MORE. KEEP TYPING${moreHint(s.id)}.`));
+    if (s.id === 'files' && cut) box.append(elc('div', 'ln-more', 'BIG FOLDER: ONLY PART OF IT WAS SEARCHED.'));
     frag.append(box);
   }
-  if (note) frag.append(el('div', 'ln-note', note));
+  if (note) frag.append(elc('div', 'ln-note', note));
   listEl.replaceChildren(frag);
 }
 
@@ -840,7 +847,10 @@ function rowEl(e: Entry, i: number, words: string[], recent: boolean): HTMLEleme
     img.decoding = 'async';
     ico.append(img);
   }
-  const label = el('span', 'ln-label');
+  // Commands are labels, the rest are names of things: those stay as they are.
+  const nice = e.nice?.label?.length === e.label.length ? e.nice.label : soft(e.label);
+  const name = e.sec === 'commands' ? nice : e.label;
+  const label = el('span', `ln-label${name === e.label ? '' : ' caps'}`);
   const hits = words.length ? hitsOf(words, e.label) : null;
   if (hits?.size) {
     // Underline the letters that matched, in runs.
@@ -851,19 +861,19 @@ function rowEl(e: Entry, i: number, words: string[], recent: boolean): HTMLEleme
       label.append(on ? el('u', '', chunk) : document.createTextNode(chunk));
       chunk = '';
     };
-    for (let k = 0; k < e.label.length; k++) {
+    for (let k = 0; k < name.length; k++) {
       const h = hits.has(k);
       if (h !== on) {
         flush();
         on = h;
       }
-      chunk += e.label[k];
+      chunk += name[k];
     }
     flush();
-  } else {
-    label.textContent = e.label;
-  }
-  const hint = el('span', 'ln-hint', recent ? `${TITLES[e.sec]}${e.hint ? ` · ${e.hint}` : ''}` : (e.hint ?? ''));
+  } else if (e.sec === 'ask') caps(label, e.label);
+  else label.textContent = name;
+  const kind = recent ? TITLES[e.sec] + (e.hint ? ' · ' : '') : '';
+  const hint = caps(el('span', 'ln-hint'), kind + (e.hint ?? ''), e.nice?.hint && soft(kind) + e.nice.hint.split(' · ').map((t) => soft(t)).join(' · '));
   row.append(ico, label, hint);
   row.title = e.hint ? `${e.label}\n${e.hint}` : e.label;
   return row;

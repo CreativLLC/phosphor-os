@@ -11,7 +11,7 @@ import { setMarkdown } from './md.ts';
 import { send } from './net.ts';
 import { shellApi } from './shellapi.ts';
 import { store } from './store.ts';
-import { button, el, toast } from './ui.ts';
+import { button, caps, el, toast } from './ui.ts';
 
 type DeskHit = { path: string; kind: 'file' | 'dir' };
 type WebHit = { path: string; name: string; size: number; type: 'image' | 'video' | 'audio' | 'pdf' | 'text' };
@@ -299,7 +299,7 @@ export async function showOnPhone(hit: WebHit): Promise<void> {
     media = box;
   }
   const row = el('div', 'img-row');
-  row.append(el('span', 'lf-name', `${hit.name} · ${sizeText(hit.size)}`), button('CLOSE', close, 'img-btn'));
+  row.append(el('span', 'lf-name', `${hit.name} · ${sizeText(hit.size)}`), caps(button('', close, 'img-btn'), 'CLOSE'));
   dlg.append(media, row);
   document.body.append(dlg);
   dlg.showModal();

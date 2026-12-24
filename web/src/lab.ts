@@ -3,7 +3,7 @@ import { LAB_EFFORTS, LAB_FOLLOW_UP_MAX, LAB_LETTERS, LAB_MAX_MODELS, LAB_TIME_L
 import { closeDocs, isDocsOpen, onDocsToggle } from './docs.ts';
 import { demoLabApi } from './labdemo.ts';
 import { store } from './store.ts';
-import { button, confirmBox, el, toast } from './ui.ts';
+import { button, caps, confirmBox, el, elc, elsay, sign, soft, toast } from './ui.ts';
 import { isDictating, stopDictation, useDictation } from './voice.ts';
 
 // LAB (docs/MODEL-LAB.md): one prompt to many AI models, each in its own app inside a locked box (server/labrun.ts).
@@ -173,12 +173,12 @@ function build(): void {
   const bar = el('div', 'lab-bar');
   nav = el('nav', 'lab-nav');
   const tab = (label: string, kind: 'new' | 'history' | 'archive') => {
-    const b = button(label, () => go({ kind }));
+    const b = caps(button(label, () => go({ kind })), label);
     b.dataset.v = kind;
     return b;
   };
   nav.append(tab('+ NEW TEST', 'new'), tab('HISTORY', 'history'), tab('ARCHIVE', 'archive'));
-  bar.append(el('span', 'lab-tag', 'MODEL LAB'), nav);
+  bar.append(elc('span', 'lab-tag', 'MODEL LAB'), nav);
   main = el('div', 'lab-main');
   root.append(bar, main);
   document.body.append(root);
@@ -201,7 +201,7 @@ function render(): void {
   rootEl.classList.toggle('lab-video', view.kind === 'test' && video);
   const v = view;
   const box = el('div', `lab-${v.kind}`);
-  box.append(el('p', 'lab-empty', 'LOADING…'));
+  box.append(elc('p', 'lab-empty', 'LOADING…'));
   main.replaceChildren(box);
   const fill = v.kind === 'new' ? newView : v.kind === 'archive' ? archiveView : v.kind === 'test' ? () => testView(v.id) : historyView;
   void fill()
@@ -256,7 +256,7 @@ const pageUrl = (t: LabTestFull, r: LabResultFull, path = r.page, v?: LabVersion
 function upsBadge(r: LabResult): HTMLElement | string {
   const n = r.followUps.length;
   if (!n) return '';
-  const b = el('span', 'lab-ups', `+${n} FOLLOW-UP${n > 1 ? 'S' : ''}`);
+  const b = elc('span', 'lab-ups', `+${n} FOLLOW-UP${n > 1 ? 'S' : ''}`);
   b.title = `You asked it for changes ${n > 1 ? `${n} times` : 'once'} after its answer, so it had more help than the others. Each follow-up cleared its stars and rank.`;
   return b;
 }
@@ -316,7 +316,7 @@ const limitText = (n: number) => (n <= 0 ? 'NONE' : n < 60 ? `${n} MIN` : `${n /
 // keeps what was typed in the filter.
 function modelPicker(list: LabModel[], picked: Set<string>, text: { filter: string }, changed: () => void): { head: HTMLElement; groups: HTMLElement } {
   const count = el('span', 'lab-count');
-  const tally = () => (count.textContent = `${picked.size} PICKED`);
+  const tally = () => caps(count, `${picked.size} PICKED`);
   const groups = el('div', 'lab-groups');
   const chips: { c: HTMLInputElement; l: HTMLLabelElement; m: LabModel }[] = [];
   const byGroup = new Map<string, LabModel[]>();
@@ -360,7 +360,7 @@ function modelPicker(list: LabModel[], picked: Set<string>, text: { filter: stri
     for (const { c } of chips) if (c.checked) (c.checked = false), c.dispatchEvent(new Event('change'));
   };
   const head = el('div', 'lab-row');
-  head.append(el('h3', '', 'MODELS'), count, filter, button('NONE', clear));
+  head.append(elc('h3', '', 'MODELS'), count, filter, button('NONE', clear));
   tally();
   applyFilter();
   return { head, groups };
@@ -399,14 +399,14 @@ async function newView(): Promise<HTMLElement> {
   if (!models.models.length) groups.append(el('p', 'lab-empty', 'No models are ready. See the notes above.'));
 
   const opts = el('div', 'lab-row lab-opts');
-  opts.append(select('TIME LIMIT', LAB_TIME_LIMITS.map((n): [string, string] => [String(n), limitText(n)]), String(draft.limit), (v) => (draft.limit = Number(v))));
+  opts.append(select('TIME LIMIT', LAB_TIME_LIMITS.map((n): [string, string] => [String(n), soft(limitText(n))]), String(draft.limit), (v) => (draft.limit = Number(v))));
   if (starts.length) {
     const mb = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(b / 1e6))} MB`);
-    const sf = select('START FILES', [['', 'NONE'], ...starts.map((x): [string, string] => [x.name, `${x.name} (${mb(x.bytes)})`])], draft.start, (v) => (draft.start = v));
+    const sf = select('START FILES', [['', 'None'], ...starts.map((x): [string, string] => [x.name, `${x.name} (${mb(x.bytes)})`])], draft.start, (v) => (draft.start = v));
     sf.title = 'A folder from data/lab/start/ that every model finds in its own folder before it starts: pictures to use, or a project to change.';
     opts.append(sf);
   }
-  const eff = select('EFFORT', LAB_EFFORTS.map((e): [string, string] => [e, EFFORT_NAME[e]]), draft.effort, (v) => {
+  const eff = select('EFFORT', LAB_EFFORTS.map((e): [string, string] => [e, soft(EFFORT_NAME[e])]), draft.effort, (v) => {
     draft.effort = v as LabEffort;
     localStorage.setItem(EFFORT_KEY, v);
   });
@@ -417,7 +417,7 @@ async function newView(): Promise<HTMLElement> {
   bc.type = 'checkbox';
   bc.checked = draft.blind;
   bc.onchange = () => (draft.blind = bc.checked);
-  blind.append(bc, el('span', '', 'BLIND: hide the names until every result has stars'));
+  blind.append(bc, elsay('span', '', 'BLIND: hide the names until every result has stars'));
   opts.append(blind);
 
   const foot = el('div', 'lab-row lab-foot');
@@ -435,7 +435,7 @@ async function newView(): Promise<HTMLElement> {
   library.title = 'Every prompt you have used before: pick one to run it again, on the same models or new ones';
   const dictate = button('DICTATE', () => {}, 'lab-dictate');
   const promptHead = el('div', 'lab-row');
-  promptHead.append(el('h3', '', 'PROMPT'), el('span', 'lab-grow'), library, dictate);
+  promptHead.append(elc('h3', '', 'PROMPT'), el('span', 'lab-grow'), library, dictate);
   w.append(promptHead, title, prompt, modelsHead, groups, opts, foot);
   if (view.kind === 'new') releaseDictation = useDictation(dictate, prompt); // not if the owner moved on while it loaded
   sync();
@@ -452,7 +452,7 @@ async function openLibrary(use: (p: LabPrompt) => Promise<boolean>): Promise<voi
   q.type = 'search';
   q.placeholder = 'Filter prompts';
   const list = el('div', 'lab-lib-list');
-  list.append(el('p', 'lab-empty', 'LOADING…'));
+  list.append(elc('p', 'lab-empty', 'LOADING…'));
   body.append(q, list);
   if (matchMedia('(hover: hover)').matches) q.focus(); // not on a phone: the keyboard would cover the list
   let prompts: LabPrompt[];
@@ -476,7 +476,7 @@ async function openLibrary(use: (p: LabPrompt) => Promise<boolean>): Promise<voi
 
 function libraryRow(p: LabPrompt, pick: () => void): HTMLElement {
   const row = button('', pick, 'lab-lib-row');
-  row.append(el('span', 'lab-strong lab-lib-title', p.title), el('span', 'lab-lib-text', p.prompt.slice(0, 300)), el('span', 'lab-dim lab-lib-meta', `${p.tests} TEST${p.tests === 1 ? '' : 'S'} · LAST ${fmtDate(p.at).toUpperCase()}`));
+  row.append(el('span', 'lab-strong lab-lib-title', p.title), el('span', 'lab-lib-text', p.prompt.slice(0, 300)), elc('span', 'lab-dim lab-lib-meta', `${p.tests} TEST${p.tests === 1 ? '' : 'S'} · LAST ${fmtDate(p.at).toUpperCase()}`));
   return row;
 }
 
@@ -503,7 +503,8 @@ async function testView(id: string): Promise<HTMLElement> {
   const w = el('div', 'lab-test');
 
   const head = el('div', 'lab-row lab-test-head');
-  const back = button(t.archived ? '< ARCHIVE' : '< HISTORY', () => go({ kind: t.archived ? 'archive' : 'history' }), 'lab-back');
+  const back = button('', () => go({ kind: t.archived ? 'archive' : 'history' }), 'lab-back');
+  back.append(sign('lab-back-sign', '< '), elc('span', '', t.archived ? 'ARCHIVE' : 'HISTORY'));
   const h = el('h2', 'lab-test-title', t.title);
   const modeBtns = el('div', 'lab-seg');
   for (const m of ['cards', 'table', 'rank'] as const) {
@@ -521,7 +522,7 @@ async function testView(id: string): Promise<HTMLElement> {
   videoBtn.title = 'Big cards and race timers: made for recording';
   const blindBtn = button(isBlind(t) ? 'REVEAL' : t.blind ? 'BLIND OFF' : 'BLIND', () => void setBlind(t), isBlind(t) ? 'primary lab-reveal' : '');
   blindBtn.title = 'BLIND hides the model names, so the brand does not change your stars. REVEAL works once every DONE result has stars, or all are ranked. Runs that hit a limit, failed or stopped do not count.';
-  const addBtn = button('+ MODELS', () => void openAddModels(t), 'lab-add');
+  const addBtn = caps(button('+ MODELS', () => void openAddModels(t), 'lab-add'), '+ MODELS');
   addBtn.title = "Run this exact prompt on more models. They join this test's cards and ranking, with its effort and time limit.";
   // STOP ALL at the top, where it is seen at once (owner, 2026-10-28: "Where is the stop button?"), and with the other
   // test actions at the bottom. Both show only while a model runs (schedulePoll keeps them current).
@@ -534,14 +535,14 @@ async function testView(id: string): Promise<HTMLElement> {
   head.append(back, h, el('span', 'lab-grow'), stopBtn(), modeBtns, addBtn, blindBtn, videoBtn);
 
   const meta = el('div', 'lab-meta');
-  const sum = el('span', 'lab-sum', sumText(t));
+  const sum = elc('span', 'lab-sum', sumText(t));
   const path = el('code', 'lab-path', t.folder);
   path.title = 'The test folder on the PC: the prompt, and one folder per model with its reply, files, log and stars.';
   meta.append(sum, path);
 
   const prompt = el('details', 'lab-prompt');
   prompt.open = video || t.prompt.length < 400;
-  prompt.append(el('summary', '', 'PROMPT'), el('pre', '', t.prompt));
+  prompt.append(elc('summary', '', 'PROMPT'), el('pre', '', t.prompt));
 
   const body = el('div', 'lab-results');
   fillResults(t, body);
@@ -596,10 +597,10 @@ function schedulePoll(id: string, ms = 2000): void {
         const row = main.querySelector(`tr[data-i="${i}"]`);
         if (row) row.replaceWith(resultRow(t, i));
         if (chat?.dir === r.dir) void (o.followUps.length !== r.followUps.length ? loadVersions() : drawChat());
-      } else for (const e of main.querySelectorAll<HTMLElement>(`[data-tok="${i}"]`)) e.textContent = `${fmtTok(r.tokens)} TOK`;
+      } else for (const e of main.querySelectorAll<HTMLElement>(`[data-tok="${i}"]`)) caps(e, `${fmtTok(r.tokens)} TOK`);
     });
-    const sum = main.querySelector('.lab-sum');
-    if (sum) sum.textContent = sumText(t);
+    const sum = main.querySelector<HTMLElement>('.lab-sum');
+    if (sum) caps(sum, sumText(t));
     afterRate(t);
     for (const stop of main.querySelectorAll<HTMLElement>('.lab-stop')) stop.hidden = !t.results.some(busy);
     if (t.results.some(working)) schedulePoll(id);
@@ -610,7 +611,7 @@ function tickClocks(): void {
   if (!current || view.kind !== 'test' || !rootEl) return;
   for (const e of rootEl.querySelectorAll<HTMLElement>('[data-clock]')) {
     const r = current.results[Number(e.dataset.clock)];
-    if (r) e.textContent = stateLabel(r);
+    if (r) caps(e, stateLabel(r));
   }
 }
 
@@ -620,7 +621,7 @@ function card(t: LabTestFull, i: number): HTMLElement {
   c.dataset.i = String(i);
   c.classList.toggle('lab-top', isWinner(t, r));
   const top = el('div', 'lab-card-top');
-  const state = el('span', 'lab-state', stateLabel(r));
+  const state = elc('span', 'lab-state', stateLabel(r));
   if (busy(r)) state.dataset.clock = String(i);
   const name = el('div', 'lab-name', nameOf(t, i));
   if (r.rank) name.prepend(el('span', 'lab-rank', `#${r.rank}`));
@@ -638,15 +639,15 @@ function card(t: LabTestFull, i: number): HTMLElement {
     pane.append(f);
     pane.onclick = () => openFull(t, i);
   } else if (busy(r)) {
-    pane.append(el('div', 'lab-wait', r.state === 'queued' ? (r.app === 'local' ? 'WAITING: A LOCAL MODEL RUNS ALONE, AFTER THE OTHERS' : 'WAITING FOR ITS TURN') : following ? `WORKING ON FOLLOW-UP ${ups}…` : 'WORKING…'));
-    if (following) pane.append(el('p', 'lab-reply-line', `YOU: ${r.followUps[ups - 1].text}`));
+    pane.append(elc('div', 'lab-wait', r.state === 'queued' ? (r.app === 'local' ? 'WAITING: A LOCAL MODEL RUNS ALONE, AFTER THE OTHERS' : 'WAITING FOR ITS TURN') : following ? `WORKING ON FOLLOW-UP ${ups}…` : 'WORKING…'));
+    if (following) pane.append(elc('p', 'lab-reply-line', `YOU: ${r.followUps[ups - 1].text}`));
   } else if (r.build === 'building') {
-    pane.append(el('div', 'lab-wait', 'BUILDING THE PAGE…'));
+    pane.append(elc('div', 'lab-wait', 'BUILDING THE PAGE…'));
   } else if (r.canBuild) {
     // A project whose page only runs after `npm run build` (React, Vite, TypeScript...).
     const box = el('div', 'lab-needs');
     box.append(
-      el('p', '', r.build === 'failed' ? 'THE BUILD FAILED. LOG shows why.' : 'THIS PROJECT MUST BE BUILT BEFORE ITS PAGE CAN SHOW.'),
+      elc('p', '', r.build === 'failed' ? 'THE BUILD FAILED. LOG shows why.' : 'THIS PROJECT MUST BE BUILT BEFORE ITS PAGE CAN SHOW.'),
       button(r.build === 'failed' ? 'TRY THE BUILD AGAIN' : 'BUILD THE PAGE', () => void act(`tests/${t.id}/results/${r.dir}/build`, 'Building: npm install, then npm run build.')),
     );
     pane.append(box);
@@ -657,11 +658,11 @@ function card(t: LabTestFull, i: number): HTMLElement {
   if (r.page && !following && (r.reply || r.error)) pane.append(el('p', 'lab-reply-line', r.reply || r.error));
 
   const stats = el('div', 'lab-stats');
-  const tok = el('span', '', `${fmtTok(r.tokens)} TOK`);
+  const tok = elc('span', '', `${fmtTok(r.tokens)} TOK`);
   tok.dataset.tok = String(i);
-  const cost = el('span', '', costText(r));
+  const cost = elc('span', '', costText(r));
   cost.title = costTip;
-  stats.append(tok, cost, el('span', '', `${r.files.length} FILE${r.files.length === 1 ? '' : 'S'}`));
+  stats.append(tok, cost, elc('span', '', `${r.files.length} FILE${r.files.length === 1 ? '' : 'S'}`));
 
   const acts = el('div', 'lab-card-acts');
   const big = button('OPEN BIG', () => openFull(t, i));
@@ -733,8 +734,8 @@ function afterRate(t: LabTestFull): void {
     const r = t.results[Number(c.dataset.i)];
     if (r) c.classList.toggle('lab-top', isWinner(t, r));
   }
-  const sum = main.querySelector('.lab-sum');
-  if (sum) sum.textContent = sumText(t);
+  const sum = main.querySelector<HTMLElement>('.lab-sum');
+  if (sum) caps(sum, sumText(t));
   const reveal = main.querySelector<HTMLButtonElement>('.lab-reveal');
   if (reveal) reveal.disabled = !canReveal(t);
 }
@@ -743,7 +744,7 @@ function resultTable(t: LabTestFull): HTMLElement {
   const wrap = el('div', 'lab-table-wrap');
   const tb = el('table', 'lab-table');
   const hr = el('tr');
-  for (const h of ['RANK', 'MODEL', 'APP', 'STATE', 'STARS', 'TOKENS', 'COST', 'FILES', 'NOTE']) hr.append(el('th', '', h));
+  for (const h of ['RANK', 'MODEL', 'APP', 'STATE', 'STARS', 'TOKENS', 'COST', 'FILES', 'NOTE']) hr.append(elc('th', '', h));
   tb.append(el('thead'), el('tbody'));
   tb.tHead!.append(hr);
   t.results.forEach((_, i) => tb.tBodies[0].append(resultRow(t, i)));
@@ -759,13 +760,13 @@ function resultRow(t: LabTestFull, i: number): HTMLElement {
   tr.onclick = (e) => {
     if (!(e.target as HTMLElement).closest('button, input')) openFull(t, i);
   };
-  const st = el('td', 'lab-state lab-nowrap', stateLabel(r));
+  const st = elc('td', 'lab-state lab-nowrap', stateLabel(r));
   if (busy(r)) st.dataset.clock = String(i);
   const stars = el('td');
   stars.append(starsWidget(t, i));
   const tok = el('td', '', fmtTok(r.tokens));
   tok.dataset.tok = String(i);
-  const cost = el('td', 'lab-nowrap', costText(r));
+  const cost = elc('td', 'lab-nowrap', costText(r));
   cost.title = costTip;
   const who = el('td', 'lab-strong', nameOf(t, i));
   who.append(' ', upsBadge(r));
@@ -885,7 +886,7 @@ function rerun(t: LabTestFull): void {
 async function openAddModels(t: LabTestFull): Promise<void> {
   const { d, body } = box('+ MODELS');
   d.classList.add('lab-box-fill');
-  body.append(el('p', 'lab-empty', 'LOADING…'));
+  body.append(elc('p', 'lab-empty', 'LOADING…'));
   let list: LabModelsResponse;
   try {
     list = await api<LabModelsResponse>('models');
@@ -893,7 +894,7 @@ async function openAddModels(t: LabTestFull): Promise<void> {
     return void body.replaceChildren(el('p', 'lab-err', message(e)));
   }
   const room = LAB_MAX_MODELS - t.results.length;
-  if (room <= 0) return void body.replaceChildren(el('p', 'lab-dim', `This test has ${t.results.length} models, the most one test holds. Start a new test from the LIBRARY in NEW TEST instead.`));
+  if (room <= 0) return void body.replaceChildren(elsay('p', 'lab-dim', `This test has ${t.results.length} models, the most one test holds. Start a new test from the LIBRARY in NEW TEST instead.`));
   const have = new Set(t.results.map((r) => r.model));
   const left = list.models.filter((m) => !have.has(m.id));
   const picked = new Set<string>();
@@ -954,7 +955,7 @@ function openChat(t: LabTestFull, i: number): void {
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', `Follow up: ${nameOf(t, i)}`);
   const head = el('div', 'lab-row lab-chat-head');
-  head.append(el('h2', '', `FOLLOW UP · ${nameOf(t, i)}`), el('span', 'lab-grow'), button('CLOSE', () => closeChat()));
+  head.append(elc('h2', '', `FOLLOW UP · ${nameOf(t, i)}`), el('span', 'lab-grow'), button('CLOSE', () => closeChat()));
   const log = el('div', 'lab-chat-log');
   const input = el('textarea', 'lab-chat-in');
   input.rows = 3;
@@ -1026,7 +1027,7 @@ function drawChat(): void {
   const ups = r.followUps;
   const prompt = el('details', 'lab-chat-prompt');
   prompt.open = c.log.querySelector<HTMLDetailsElement>('.lab-chat-prompt')?.open ?? false;
-  prompt.append(el('summary', '', 'THE PROMPT'), el('pre', '', t.prompt));
+  prompt.append(elc('summary', '', 'THE PROMPT'), el('pre', '', t.prompt));
   const items: HTMLElement[] = [prompt];
   const used = new Set(ups.map((u) => u.version));
   const older = (c.versions ?? []).filter((v) => !used.has(v.n));
@@ -1044,7 +1045,7 @@ function drawChat(): void {
 
 function chatYou(u: LabFollowUp): HTMLElement {
   const m = el('div', 'lab-msg lab-msg-you');
-  m.append(el('div', 'lab-msg-head lab-dim', `YOU · ${fmtTime(u.at).toUpperCase()}`), el('pre', 'lab-msg-text', u.text));
+  m.append(elc('div', 'lab-msg-head lab-dim', `YOU · ${fmtTime(u.at).toUpperCase()}`), el('pre', 'lab-msg-text', u.text));
   return m;
 }
 
@@ -1054,9 +1055,9 @@ function chatReply(t: LabTestFull, i: number, k: number, out: LabResultFull | La
   const m = el('div', 'lab-msg lab-msg-model');
   const head = el('div', 'lab-row lab-msg-head');
   head.append(el('span', 'lab-strong', `${nameOf(t, i)} · ${k ? `FOLLOW-UP ${k}` : 'FIRST RUN'}`));
-  if (!out) return (m.append(head, el('p', 'lab-dim', out === null ? 'LOADING…' : 'Its kept version is not in the folder any more.')), m);
+  if (!out) return (m.append(head, elc('p', 'lab-dim', out === null ? 'LOADING…' : 'Its kept version is not in the folder any more.')), m);
   const v = 'n' in out ? out : undefined;
-  const state = el('span', 'lab-dim', stateLabel(out));
+  const state = elc('span', 'lab-dim', stateLabel(out));
   if (!v && busy(out)) state.dataset.clock = String(i);
   head.append(state);
   if (v?.stars) head.append(starLine(v.stars));
@@ -1071,11 +1072,11 @@ function chatReply(t: LabTestFull, i: number, k: number, out: LabResultFull | La
 // Versions from before a RUN AGAIN: not part of this chat, but kept and viewable.
 function olderRuns(t: LabTestFull, i: number, vs: LabVersion[]): HTMLElement {
   const w = el('div', 'lab-chat-older');
-  w.append(el('div', 'lab-dim', 'EARLIER RUNS (KEPT BY RUN AGAIN)'));
+  w.append(elc('div', 'lab-dim', 'EARLIER RUNS (KEPT BY RUN AGAIN)'));
   for (const v of vs) {
     const n = v.followUps.length;
     const row = el('div', 'lab-row');
-    row.append(el('span', '', [`V${v.n}`, n ? `AFTER ${n} FOLLOW-UP${n > 1 ? 'S' : ''}` : 'FIRST RUN', stateLabel(v), v.endedAt ? fmtDate(v.endedAt).toUpperCase() : ''].filter(Boolean).join(' · ')));
+    row.append(elc('span', '', [`V${v.n}`, n ? `AFTER ${n} FOLLOW-UP${n > 1 ? 'S' : ''}` : 'FIRST RUN', stateLabel(v), v.endedAt ? fmtDate(v.endedAt).toUpperCase() : ''].filter(Boolean).join(' · ')));
     if (v.stars) row.append(starLine(v.stars));
     row.append(el('span', 'lab-grow'));
     if (v.page || v.reply) row.append(button('VIEW', () => openFull(t, i, v)));
@@ -1126,7 +1127,7 @@ function openFull(t: LabTestFull, i: number, v?: LabVersion): void {
 
   const info = el('details', 'lab-full-info');
   const sum = el('summary');
-  sum.append(el('span', 'lab-strong', nameOf(t, i)), el('span', 'lab-dim', ` · ${v ? `VERSION ${v.n} (EARLIER) · ` : ''}${stateLabel(r)} · DETAILS`));
+  sum.append(el('span', 'lab-strong', nameOf(t, i)), elc('span', 'lab-dim', ` · ${v ? `VERSION ${v.n} (EARLIER) · ` : ''}${stateLabel(r)} · DETAILS`));
   const inner = el('div', 'lab-full-inner');
   const facts = el('div', 'lab-facts');
   const fact = (k: string, val: string) => facts.append(el('span', 'lab-dim', k), el('span', '', val));
@@ -1146,7 +1147,7 @@ function openFull(t: LabTestFull, i: number, v?: LabVersion): void {
   if (r.page && r.reply) inner.append(el('pre', 'lab-reply', r.reply));
   if (r.error) inner.append(el('p', 'lab-err', r.error));
   if (r.page) {
-    const open = el('a', 'lab-link', 'OPEN THE PAGE IN A NEW TAB');
+    const open = elc('a', 'lab-link', 'OPEN THE PAGE IN A NEW TAB');
     open.href = url;
     open.target = '_blank';
     open.rel = 'noopener noreferrer';
@@ -1231,11 +1232,11 @@ function openFiles(t: LabTestFull, i: number): void {
 async function openLog(t: LabTestFull, i: number): Promise<void> {
   const r = t.results[i];
   const { body } = box(`LOG · ${nameOf(t, i)}`, true);
-  body.append(el('p', 'lab-dim', 'LOADING…'));
+  body.append(elc('p', 'lab-dim', 'LOADING…'));
   try {
     const { log, stderr, build, prompt } = await api<{ log: string; stderr: string; build: string; prompt?: string }>(`tests/${t.id}/results/${r.dir}/log`);
     body.replaceChildren();
-    if (prompt?.trim()) body.append(el('h3', '', 'THE PROMPT IT GOT (FOLLOW-UP)'), el('pre', 'lab-log', prompt));
+    if (prompt?.trim()) body.append(elc('h3', '', 'THE PROMPT IT GOT (FOLLOW-UP)'), el('pre', 'lab-log', prompt));
     if (build.trim()) body.append(el('h3', '', 'BUILD (npm install, npm run build)'), el('pre', 'lab-log', build));
     body.append(el('h3', '', "THE APP'S OUTPUT (log.jsonl, one event per line)"), el('pre', 'lab-log', log || '(empty)'));
     if (stderr.trim()) body.append(el('h3', '', 'ERRORS AND NOTES (stderr)'), el('pre', 'lab-log', stderr));
@@ -1303,15 +1304,15 @@ async function historyView(): Promise<HTMLElement> {
   }
   bar.append(
     q,
-    select('MODEL', [['', 'ANY'], ...modelNames.map((n): [string, string] => [n, n])], filt.model, (v) => {
+    select('MODEL', [['', 'Any'], ...modelNames.map((n): [string, string] => [n, n])], filt.model, (v) => {
       filt.model = v;
       render();
     }),
-    select('APP', [['', 'ANY'], ...appNames.map((n): [string, string] => [n, n])], filt.app, (v) => {
+    select('APP', [['', 'Any'], ...appNames.map((n): [string, string] => [n, n])], filt.app, (v) => {
       filt.app = v;
       render();
     }),
-    select('STARS', [['0', 'ANY'], ['3', '3+'], ['4', '4+'], ['5', '5 ONLY']], String(filt.minStars), (v) => {
+    select('STARS', [['0', 'Any'], ['3', '3+'], ['4', '4+'], ['5', '5 only']], String(filt.minStars), (v) => {
       filt.minStars = Number(v);
       render();
     }),
@@ -1319,7 +1320,7 @@ async function historyView(): Promise<HTMLElement> {
   );
   w.append(bar);
   if (!tests.length) {
-    w.append(el('p', 'lab-empty', 'No tests yet. Press + NEW TEST, write a prompt, pick some models and START.'));
+    w.append(elsay('p', 'lab-empty', 'No tests yet. Press + NEW TEST, write a prompt, pick some models and START.'));
     return w;
   }
 
@@ -1346,7 +1347,7 @@ async function historyView(): Promise<HTMLElement> {
 
 function sortHead(tr: HTMLElement, cols: [string, SortKey | null][]): void {
   for (const [label, key] of cols) {
-    const th = el('th', key ? 'lab-sort' : '', label + (key && filt.sort === key ? (filt.dir < 0 ? ' ▼' : ' ▲') : ''));
+    const th = elc('th', key ? 'lab-sort' : '', label + (key && filt.sort === key ? (filt.dir < 0 ? ' ▼' : ' ▲') : ''));
     if (key)
       th.onclick = () => {
         filt.dir = filt.sort === key ? -filt.dir : key === 'test' || key === 'model' ? 1 : -1;
@@ -1365,7 +1366,7 @@ function testsTable(shown: LabTest[], archive = false): HTMLElement {
   const wrap = el('div', 'lab-table-wrap');
   const tb = el('table', 'lab-table lab-click');
   const hr = el('tr');
-  if (archive) for (const h of ['DATE', 'TEST', 'MODELS', 'WINNER', '']) hr.append(el('th', '', h));
+  if (archive) for (const h of ['DATE', 'TEST', 'MODELS', 'WINNER', '']) hr.append(elc('th', '', h));
   else sortHead(hr, [['DATE', 'date'], ['TEST', 'test'], ['MODELS', 'models'], ['WINNER', null], ['AVG STARS', 'stars'], ['STATE', null]]);
   tb.append(el('thead'), el('tbody'));
   tb.tHead!.append(hr);
@@ -1388,7 +1389,7 @@ function testsTable(shown: LabTest[], archive = false): HTMLElement {
     } else
       tr.append(
         el('td', 'lab-nowrap', avg ? `${avg.toFixed(1)} ★` : '-'),
-        el('td', 'lab-nowrap', run ? `${run} RUNNING` : t.results.some((r) => owed(r) && !r.stars) ? 'TO RATE' : 'DONE'),
+        elc('td', 'lab-nowrap', run ? `${run} RUNNING` : t.results.some((r) => owed(r) && !r.stars) ? 'TO RATE' : 'DONE'),
       );
     tb.tBodies[0].append(tr);
   }
@@ -1418,10 +1419,10 @@ function resultsTable(results: { t: LabTest; r: LabResult }[]): HTMLElement {
       who,
       el('td', 'lab-dim lab-nowrap', blind ? '' : r.appName),
       el('td', 'lab-nowrap', r.rank ? `#${r.rank}` : '-'),
-      el('td', 'lab-nowrap lab-starcell', ratable(r) ? (r.stars ? starText(r.stars) : 'NOT RATED') : r.state.toUpperCase()),
+      elc('td', 'lab-nowrap lab-starcell', ratable(r) ? (r.stars ? starText(r.stars) : 'NOT RATED') : r.state.toUpperCase()),
       el('td', '', r.startedAt ? fmtClock(runMs(r)) : '-'),
       el('td', '', fmtTok(r.tokens)),
-      el('td', 'lab-nowrap', costText(r)),
+      elc('td', 'lab-nowrap', costText(r)),
       el('td', 'lab-dim', r.note),
     );
     tb.tBodies[0].append(tr);
@@ -1502,7 +1503,7 @@ function speedChart(results: LabResult[]): HTMLElement {
   const B = 24;
   const tMax = Math.max(60, Math.ceil(Math.max(...pts.map((p) => p.t)) / 60) * 60);
   const x = (t: number) => L + (t / tMax) * (W - L - 12);
-  const y = (s: number) => 10 + ((5 - s) / 4) * (H - B - 10);
+  const y = (s: number) => 20 + ((5 - s) / 4) * (H - B - 20);
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -1547,8 +1548,9 @@ function speedChart(results: LabResult[]): HTMLElement {
     }
     svg.append(g);
     if (labelled.has(p.label)) {
-      const right = x(p.t) < W * 0.6;
-      add('text', { x: x(p.t) + (right ? 9 : -9), y: y(p.s) + 4, class: 'lab-dot-label', 'text-anchor': right ? 'start' : 'end' }, p.label);
+      // Above its dot: beside it, the name would lie on the other dots with the same stars.
+      const at = x(p.t);
+      add('text', { x: at, y: y(p.s) - 9, class: 'lab-dot-label', 'text-anchor': at < L + 60 ? 'start' : at > W - 72 ? 'end' : 'middle' }, p.label);
     }
   }
   c.append(svg);
@@ -1561,12 +1563,12 @@ async function archiveView(): Promise<HTMLElement> {
   const [{ tests }, st] = await Promise.all([api<{ tests: LabTest[] }>('tests?archived=1'), api<LabStorage>('storage')]);
   const w = el('div', 'lab-archive');
   const store = el('div', 'lab-row lab-storage');
-  const junkBtn = button(`REMOVE ALL JUNK (${fmtBytes(st.junkBytes)})`, () => void act('junk', 'Junk removed: node_modules and build caches. Replies, files, logs and stars are kept.'));
+  const junkBtn = caps(button('', () => void act('junk', 'Junk removed: node_modules and build caches. Replies, files, logs and stars are kept.')), `REMOVE ALL JUNK (${fmtBytes(st.junkBytes)})`);
   junkBtn.disabled = !st.junkBytes;
   junkBtn.title = 'Deletes node_modules and build caches in every test. Keeps the replies, the files, the logs and the stars.';
-  store.append(el('span', '', `${st.tests} TESTS · ${st.archived} ARCHIVED · ${fmtBytes(st.bytes)} ON DISK · ${fmtBytes(st.junkBytes)} JUNK`), el('span', 'lab-grow'), junkBtn);
-  w.append(store, el('p', 'lab-dim', 'Archived tests are kept in data/lab/archive/ but hidden from HISTORY. Moving a folder there by hand works too.'));
-  if (!tests.length) w.append(el('p', 'lab-empty', 'Nothing archived. Open a test and press ARCHIVE.'));
+  store.append(elc('span', '', `${st.tests} TESTS · ${st.archived} ARCHIVED · ${fmtBytes(st.bytes)} ON DISK · ${fmtBytes(st.junkBytes)} JUNK`), el('span', 'lab-grow'), junkBtn);
+  w.append(store, elsay('p', 'lab-dim', 'Archived tests are kept in data/lab/archive/ but hidden from HISTORY. Moving a folder there by hand works too.'));
+  if (!tests.length) w.append(elsay('p', 'lab-empty', 'Nothing archived. Open a test and press ARCHIVE.'));
   else w.append(testsTable(tests, true));
   return w;
 }

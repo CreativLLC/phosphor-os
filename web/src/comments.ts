@@ -7,7 +7,7 @@ import { closeLab, isLabOpen, onLabToggle } from './lab.ts';
 import { closePrompter, isPrompterOpen, onPrompterToggle } from './prompter.ts';
 import { showChat } from './programs.ts';
 import { store } from './store.ts';
-import { button, confirmBox, el, timeAgo, toast } from './ui.ts';
+import { button, caps, confirmBox, el, elc, elsay, soft, timeAgo, toast } from './ui.ts';
 
 // COMMENTS (docs/COMMENTS.md): the YouTube comments inbox. The server checks the channel on a timer and keeps the
 // comments; this screen lists them (unanswered first), drafts a reply in the owner's voice, and posts a reply only when
@@ -154,7 +154,7 @@ const fmtNum = (n: number | null | undefined): string => {
 };
 
 const link = (text: string, href: string, cls = 'cmt-link'): HTMLAnchorElement => {
-  const a = el('a', cls, text);
+  const a = caps(el('a', cls), text);
   a.href = href;
   a.target = '_blank';
   a.rel = 'noopener noreferrer';
@@ -182,7 +182,7 @@ function build(): void {
   headInfo = el('span', 'cmt-head');
   checkBtn = button('CHECK NOW', () => void checkNow());
   checkBtn.title = 'Ask YouTube for new comments now (1 quota unit or a few)';
-  bar.append(el('span', 'cmt-tag', 'COMMENTS'), nav, headInfo, checkBtn);
+  bar.append(elc('span', 'cmt-tag', 'COMMENTS'), nav, headInfo, checkBtn);
 
   const main = el('div', 'cmt-main');
   inboxBox = el('div', 'cmt-view');
@@ -222,7 +222,7 @@ function renderHead(): void {
   const s = data?.status;
   if (!s) return;
   const parts = [s.channel?.title ?? '', s.checking ? 'CHECKING…' : s.lastCheck ? `CHECKED ${timeAgo(s.lastCheck).toUpperCase()}` : 'NEVER CHECKED'];
-  headInfo.textContent = parts.filter(Boolean).join(' · ');
+  caps(headInfo, parts.filter(Boolean).join(' · '));
   headInfo.title = s.lastError;
   headInfo.classList.toggle('cmt-err', !!s.lastError || !!s.needsSignIn);
   checkBtn.disabled = !s.signedIn || s.checking;
@@ -230,7 +230,7 @@ function renderHead(): void {
 
 async function checkNow(): Promise<void> {
   checkBtn.disabled = true;
-  headInfo.textContent = 'CHECKING…';
+  caps(headInfo, 'CHECKING…');
   try {
     const s = await api<CommentsStatus>('check', {});
     if (s.lastError) toast(s.lastError, 6000);
@@ -257,7 +257,7 @@ function renderInbox(): void {
   };
   const pick = el('select', 'cmt-video');
   pick.setAttribute('aria-label', 'Video');
-  pick.append(new Option('ALL VIDEOS', ''));
+  pick.append(new Option('All videos', ''));
   for (const v of Object.values(data.videos).sort((a, b) => b.at - a.at)) pick.append(new Option(v.title, v.id, false, v.id === videoFilter));
   pick.value = videoFilter;
   pick.onchange = () => {
@@ -268,7 +268,9 @@ function renderInbox(): void {
   const unread = data.items.filter((x) => !x.read && !x.own).map((x) => x.id);
   const allRead = button('MARK ALL READ', () => void mark(unread, { read: true }));
   allRead.disabled = !unread.length;
-  filterRow.replaceChildren(fbtn('UNANSWERED', 'unanswered', s.counts.unanswered), fbtn('ALL', 'all', 0), fbtn('HIDDEN', 'hidden', s.counts.hidden), pick, allRead);
+  const tabs = el('div', 'cmt-tabs');
+  tabs.append(fbtn('UNANSWERED', 'unanswered', s.counts.unanswered), fbtn('ALL', 'all', 0), fbtn('HIDDEN', 'hidden', s.counts.hidden));
+  filterRow.replaceChildren(tabs, pick, allRead);
 
   // Redraw only when the list changed, so an open reply box and what is typed in it stay.
   const key = JSON.stringify([filter, videoFilter, data.items.map((x) => [x.id, x.read, x.hidden, x.answered, x.likes, x.text]), !s.signedIn]);
@@ -302,13 +304,13 @@ function card(c: CommentView): HTMLElement {
 
   const head = el('div', 'cmt-meta');
   head.append(el('b', 'cmt-author', c.author || '(no name)'), el('span', 'cmt-dim', timeAgo(c.at)));
-  if (c.edited > c.at + 60_000) head.append(el('span', 'cmt-dim', 'EDITED'));
+  if (c.edited > c.at + 60_000) head.append(elc('span', 'cmt-dim', 'EDITED'));
   if (c.likes) head.append(el('span', 'cmt-dim', `♥ ${c.likes}`));
-  if (c.isReply) head.append(el('span', 'cmt-pill', 'REPLY'));
-  if (c.own) head.append(el('span', 'cmt-pill', 'YOU'));
-  else if (c.answered) head.append(el('span', 'cmt-pill cmt-pill-done', 'ANSWERED'));
-  else head.append(el('span', 'cmt-pill cmt-pill-open', 'UNANSWERED'));
-  if (!c.read && !c.own) head.append(el('span', 'cmt-pill cmt-pill-new', 'NEW'));
+  if (c.isReply) head.append(elc('span', 'cmt-pill', 'REPLY'));
+  if (c.own) head.append(elc('span', 'cmt-pill', 'YOU'));
+  else if (c.answered) head.append(elc('span', 'cmt-pill cmt-pill-done', 'ANSWERED'));
+  else head.append(elc('span', 'cmt-pill cmt-pill-open', 'UNANSWERED'));
+  if (!c.read && !c.own) head.append(elc('span', 'cmt-pill cmt-pill-new', 'NEW'));
 
   const text = el('p', 'cmt-text', c.text);
   const acts = el('div', 'cmt-acts');
@@ -356,7 +358,7 @@ function replyBox(c: CommentView): HTMLElement {
   ta.onblur = save;
   ta.onkeydown = (e) => e.stopPropagation();
   const draftBtn = button(c.draft ? 'DRAFT AGAIN' : 'DRAFT', async () => {
-    if (ta.value.trim() && ta.value !== saved && !(await confirmBox('REPLACE YOUR TEXT?', 'DRAFT writes a new reply over what is in the box.', 'REPLACE'))) return;
+    if (ta.value.trim() && ta.value !== saved && !(await confirmBox('REPLACE YOUR TEXT?', elsay('p', '', 'DRAFT writes a new reply over what is in the box.'), 'REPLACE'))) return;
     busy.add(c.id);
     draftBtn.disabled = true;
     draftBtn.textContent = 'DRAFTING…';
@@ -365,7 +367,7 @@ function replyBox(c: CommentView): HTMLElement {
       const d = await api<{ text: string; by: string }>('draft', { id: c.id });
       ta.value = d.text;
       saved = d.text;
-      by.textContent = `DRAFT BY ${d.by.toUpperCase()}. CHECK IT BEFORE YOU SEND.`;
+      caps(by, `DRAFT BY ${d.by.toUpperCase()}. CHECK IT BEFORE YOU SEND.`);
       ta.focus();
     } catch (e) {
       fail(e);
@@ -427,8 +429,8 @@ async function mark(ids: string[], p: { read?: boolean; hidden?: boolean }, redr
 // ------------------------------------------------------------ stats
 
 async function loadStats(fresh = false): Promise<void> {
-  if (!data?.status.signedIn && !isDemo()) return void statsBox.replaceChildren(el('p', 'cmt-empty', 'SIGN IN FIRST (SETUP).'));
-  if (!statsBox.childElementCount || fresh) statsBox.replaceChildren(el('p', 'cmt-empty', 'LOADING…'));
+  if (!data?.status.signedIn && !isDemo()) return void statsBox.replaceChildren(elc('p', 'cmt-empty', 'SIGN IN FIRST (SETUP).'));
+  if (!statsBox.childElementCount || fresh) statsBox.replaceChildren(elc('p', 'cmt-empty', 'LOADING…'));
   try {
     renderStats(await api<ChannelStats>(`stats${fresh ? '?fresh=1' : ''}`));
   } catch (e) {
@@ -440,14 +442,14 @@ function renderStats(s: ChannelStats): void {
   const tiles = el('div', 'cmt-tiles');
   const tile = (label: string, value: string) => {
     const t = el('div', 'cmt-tile');
-    t.append(el('b', '', value), el('span', '', label));
+    t.append(el('b', '', value), elc('span', '', label));
     return t;
   };
   tiles.append(tile('SUBSCRIBERS', s.subscribers === null ? 'HIDDEN' : fmtNum(s.subscribers)), tile('VIEWS', fmtNum(s.views)), tile('VIDEOS', fmtNum(s.videoCount)));
   const wrap = el('div', 'cmt-table-wrap');
   const t = el('table', 'cmt-table');
   const h = el('tr');
-  for (const [label, cls] of [['VIDEO', ''], ['VIEWS', 'cmt-num'], ['LIKES', 'cmt-num'], ['COMMENTS', 'cmt-num'], ['OUT', 'cmt-num']]) h.append(el('th', cls, label));
+  for (const [label, cls] of [['VIDEO', ''], ['VIEWS', 'cmt-num'], ['LIKES', 'cmt-num'], ['COMMENTS', 'cmt-num'], ['OUT', 'cmt-num']]) h.append(elc('th', cls, label));
   const thead = el('thead');
   thead.append(h);
   const tb = el('tbody');
@@ -457,7 +459,7 @@ function renderStats(s: ChannelStats): void {
     title.append(link(v.title, `https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`));
     const cell = (text: string, l: string) => {
       const c = el('td', 'cmt-num', text);
-      c.dataset.l = l;
+      c.dataset.l = soft(l);
       return c;
     };
     const comments = cell(fmtNum(v.comments), 'COMMENTS');
@@ -477,7 +479,7 @@ function renderStats(s: ChannelStats): void {
   t.append(thead, tb);
   wrap.append(t);
   const row = el('div', 'cmt-row');
-  row.append(el('span', 'cmt-dim', `NUMBERS FROM ${timeAgo(s.at).toUpperCase()}. 3 QUOTA UNITS A REFRESH.`), button('REFRESH', () => void loadStats(true)));
+  row.append(elc('span', 'cmt-dim', `NUMBERS FROM ${timeAgo(s.at).toUpperCase()}. 3 QUOTA UNITS A REFRESH.`), button('REFRESH', () => void loadStats(true)));
   statsBox.replaceChildren(tiles, row, wrap, el('p', 'cmt-note', 'Watch time, impressions and traffic sources need the YouTube Analytics API (a second sign-in scope). Not in this version.'));
 }
 
@@ -485,11 +487,11 @@ function renderStats(s: ChannelStats): void {
 
 function renderSetup(): void {
   const s = data?.status;
-  if (!s) return void setupBox.replaceChildren(el('p', 'cmt-empty', 'LOADING…'));
+  if (!s) return void setupBox.replaceChildren(elc('p', 'cmt-empty', 'LOADING…'));
   const parts: HTMLElement[] = [];
   const sec = (title: string, ...kids: (Node | string)[]) => {
     const b = el('section', 'cmt-sec');
-    b.append(el('h3', '', title), ...kids);
+    b.append(elc('h3', '', title), ...kids);
     parts.push(b);
   };
 
@@ -498,9 +500,9 @@ function renderSetup(): void {
   } else {
     const lines = el('div', 'cmt-lines');
     lines.append(
-      el('div', s.signedIn ? 'cmt-ok' : 'cmt-err', s.signedIn ? `SIGNED IN${s.channel ? `: ${s.channel.title}` : ''}` : 'NOT SIGNED IN'),
+      elc('div', s.signedIn ? 'cmt-ok' : 'cmt-err', s.signedIn ? `SIGNED IN${s.channel ? `: ${s.channel.title}` : ''}` : 'NOT SIGNED IN'),
       ...(s.needsSignIn ? [el('div', 'cmt-err', s.needsSignIn)] : []),
-      ...(s.lastError ? [el('div', 'cmt-err', `LAST CHECK: ${s.lastError}`)] : []),
+      ...(s.lastError ? [elc('div', 'cmt-err', `LAST CHECK: ${s.lastError}`)] : []),
     );
     const signIn = button(s.signedIn ? 'SIGN IN AGAIN' : 'SIGN IN WITH GOOGLE', () => void startSignIn(), 'primary');
     const signOut = button('SIGN OUT', async () => {
@@ -543,28 +545,28 @@ function renderSetup(): void {
 
   const every = el('select', 'cmt-every');
   every.setAttribute('aria-label', 'Check every');
-  for (const m of [5, 10, 15, 30, 60, 120, 240]) every.append(new Option(m < 60 ? `${m} MIN` : `${m / 60} H`, String(m), false, m === s.everyMin));
-  if (![5, 10, 15, 30, 60, 120, 240].includes(s.everyMin)) every.append(new Option(`${s.everyMin} MIN`, String(s.everyMin), true, true));
+  for (const m of [5, 10, 15, 30, 60, 120, 240]) every.append(new Option(m < 60 ? `${m} min` : `${m / 60} h`, String(m), false, m === s.everyMin));
+  if (![5, 10, 15, 30, 60, 120, 240].includes(s.everyMin)) every.append(new Option(`${s.everyMin} min`, String(s.everyMin), true, true));
   every.onchange = () => void setSettings({ everyMin: Number(every.value) });
   const alertsOn = button('ON', () => void setSettings({ alerts: true }));
   const alertsOff = button('OFF', () => void setSettings({ alerts: false }));
   alertsOn.classList.toggle('on', s.alerts);
   alertsOff.classList.toggle('on', !s.alerts);
-  const seg = el('div', 'seg');
+  const seg = el('div', 'seg cmt-onoff');
   seg.append(alertsOn, alertsOff);
   const r1 = el('div', 'cmt-row');
-  r1.append(el('span', 'cmt-label', 'CHECK EVERY'), every);
+  r1.append(elc('span', 'cmt-label', 'CHECK EVERY'), every);
   const r2 = el('div', 'cmt-row');
-  r2.append(el('span', 'cmt-label', 'ALERT ON NEW'), seg);
+  r2.append(elc('span', 'cmt-label', 'ALERT ON NEW'), seg);
   const next = s.nextCheck ? ` Next check in ${Math.max(1, Math.round((s.nextCheck - Date.now()) / 60_000))} min.` : '';
-  sec('CHECKS', r1, r2, el('p', 'cmt-note', `Alerts go to this PC's desktop and to phones with ALERTS on (SETTINGS > ALERTS, COMMENTS).${next}`));
+  sec('CHECKS', r1, r2, elsay('p', 'cmt-note', `Alerts go to this PC's desktop and to phones with ALERTS on (SETTINGS > ALERTS, COMMENTS).${next}`));
 
   const q = s.quota;
   const qlist = el('ul', 'cmt-quota');
   for (const [m, u] of Object.entries(q.calls).sort((a, b) => b[1] - a[1])) qlist.append(el('li', '', `${m}: ${u}`));
   sec(
     'QUOTA TODAY',
-    el('p', '', `${q.units} OF ${q.limit} UNITS (${q.day}, PACIFIC DAY)`),
+    elc('p', '', `${q.units} OF ${q.limit} UNITS (${q.day}, PACIFIC DAY)`),
     qlist,
     el('p', 'cmt-note', `A check costs 1 unit per 100 comment threads (more only when many are new), a reply 50. Checks pause at 8,000 so replies still go.`),
   );

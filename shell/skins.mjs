@@ -87,6 +87,20 @@ export const PALETTES = {
     font: "'Vollkorn', 'Palatino Linotype', Palatino, Georgia, serif", display: "'Pirata One', 'Vollkorn', Georgia, serif",
     radius: '2px', pill: '2px', frame: '#a87a2a', frameW: '2px', frameTop: '2px', frameSide: '2px', frameR: '0px', glow: 'none', logo: 'none',
   },
+  plain: {
+    bgRgb: '255, 255, 255', tri: { bg: '255 255 255', fg: '58 58 54', gray: '241 241 239', primary: '17 17 16', dim: '102 102 95', alert: '192 38 28', ok: '31 107 56' },
+    bg: '#ffffff', raise: '#f5f5f3', deep: '#f1f1ef', hover: '#e9e9e6', text: '#3a3a36', bright: '#111110', dim: '#66665f', rgb: '17, 17, 16',
+    head: '#111110', primary: '#111110', onPrimary: '#ffffff', second: '#e4e4e1', onSecond: '#111110', alert: '#c0261c', ok: '#1f6b38',
+    font: "'Geist', 'Segoe UI', system-ui, sans-serif", display: "'Geist', 'Segoe UI', system-ui, sans-serif",
+    radius: '8px', pill: '8px', frame: '#dededb', frameW: '1px', frameTop: '1px', frameSide: '1px', frameR: '12px', glow: 'none', logo: 'none',
+  },
+  halo: {
+    bgRgb: '12, 12, 15', tri: { bg: '12 12 15', fg: '198 199 209', gray: '20 20 25', primary: '245 245 249', dim: '144 145 160', alert: '255 122 112', ok: '116 219 160' },
+    bg: '#0c0c0f', raise: '#141419', deep: '#08080a', hover: '#24242b', text: '#c6c7d1', bright: '#f5f5f9', dim: '#9091a0', rgb: '225, 226, 238',
+    head: '#f5f5f9', primary: '#f5f5f9', onPrimary: '#0b0b0e', second: '#33333c', onSecond: '#f5f5f9', alert: '#ff7a70', ok: '#74dba0',
+    font: "'Cal Sans UI', 'Segoe UI', system-ui, sans-serif", display: "'Cal Sans UI', 'Segoe UI', system-ui, sans-serif",
+    radius: '8px', pill: '8px', frame: '#2c2c34', frameW: '1px', frameTop: '1px', frameSide: '1px', frameR: '12px', glow: 'none', logo: 'none',
+  },
 };
 
 const files = new Map();
@@ -125,6 +139,8 @@ function fonts(theme) {
     ].join('\n');
   if (theme === 'dungeon')
     return [...[400, 700].map((w) => face("'Vollkorn'", `web/src/fonts/vollkorn/vollkorn-latin-${w}-normal.woff2`, w)), face("'Pirata One'", 'web/src/fonts/pirata-one/pirata-one-latin-400-normal.woff2')].join('\n');
+  if (theme === 'plain') return face("'Geist'", 'web/src/fonts/geist/geist-latin-wght-normal.woff2', '100 900');
+  if (theme === 'halo') return face("'Cal Sans UI'", 'web/src/fonts/cal-sans-ui/cal-sans-ui-wght-geom.woff2', '300 700');
   return face("'RC VT323'", 'node_modules/@fontsource/vt323/files/vt323-latin-400-normal.woff2');
 }
 

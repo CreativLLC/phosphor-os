@@ -1,6 +1,6 @@
 import { PROJECT_FILE_MAX, PROJECT_FILES_TOTAL, type ProjectFile, type ProjectFilesResponse } from '../../shared/protocol.ts';
 import { store } from './store.ts';
-import { button, confirmBox, el, timeAgo, toast } from './ui.ts';
+import { button, caps, confirmBox, el, elsay, timeAgo, toast } from './ui.ts';
 
 // FILES (owner's ask 2026-10-28): reference files of a project (notes, PDFs, pictures, code), in its folder's files/
 // (server/projectfiles.ts). Every chat of the project can read them and is told their names. Upload (button, or drop
@@ -65,7 +65,7 @@ export async function editFiles(p: { id: string; name: string }, onClose?: () =>
 
   const render = (files: ProjectFile[]) => {
     const used = files.reduce((n, f) => n + f.size, 0);
-    total.textContent = `${files.length} FILE${files.length === 1 ? '' : 'S'} · ${fmtSize(used)} / ${PROJECT_FILES_TOTAL / MB} MB`;
+    caps(total, `${files.length} FILE${files.length === 1 ? '' : 'S'} · ${fmtSize(used)} / ${PROJECT_FILES_TOTAL / MB} MB`);
     rows.replaceChildren(
       ...files.map((f) => {
         const row = el('div', 'pf-row');
@@ -83,7 +83,7 @@ export async function editFiles(p: { id: string; name: string }, onClose?: () =>
         return row;
       }),
     );
-    if (!files.length) rows.append(el('div', 'empty', 'No files yet. UPLOAD adds some (or drop them here).'));
+    if (!files.length) rows.append(elsay('div', 'empty', 'No files yet. UPLOAD adds some (or drop them here).'));
   };
   const reload = async () => {
     try {
@@ -93,7 +93,7 @@ export async function editFiles(p: { id: string; name: string }, onClose?: () =>
     }
   };
   const remove = async (f: ProjectFile) => {
-    if (!(await confirmBox(`DELETE ${f.name.toUpperCase()}?`, "It goes from the project's files. The chats can no longer read it.", 'DELETE'))) return;
+    if (!(await confirmBox(`DELETE ${f.name.toUpperCase()}?`, "It goes from the project's files. The chats can no longer read it.", 'DELETE', `Delete ${f.name}?`))) return;
     if (store.demo) demoFiles[p.id] = (demoFiles[p.id] ?? []).filter((x) => x.name !== f.name);
     else {
       const r = await fetch(`${base(p.id)}/${encodeURIComponent(f.name)}/delete`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => undefined);
@@ -104,7 +104,8 @@ export async function editFiles(p: { id: string; name: string }, onClose?: () =>
   const add = async (files: File[]) => {
     let done = 0;
     for (const f of files) {
-      status.textContent = `UPLOADING ${f.name.toUpperCase()}${files.length > 1 ? ` (${done + 1}/${files.length})` : ''}…`;
+      const of = files.length > 1 ? ` (${done + 1}/${files.length})` : '';
+      caps(status, `UPLOADING ${f.name.toUpperCase()}${of}…`, `Uploading ${f.name}${of}…`);
       status.hidden = false;
       if (await upload(p.id, f)) done++;
       await reload();
@@ -139,10 +140,10 @@ export async function editFiles(p: { id: string; name: string }, onClose?: () =>
     d.remove();
     onClose?.();
   };
-  const help = el('p', 'proj-edit-help', `Reference files for this project: notes, PDFs, pictures, code. Every chat in it can read them. Up to ${PROJECT_FILE_MAX / MB} MB a file.`);
+  const help = elsay('p', 'proj-edit-help', `Reference files for this project: notes, PDFs, pictures, code. Every chat in it can read them. Up to ${PROJECT_FILE_MAX / MB} MB a file.`);
   const foot = el('div', 'buttons');
   foot.append(total, button('UPLOAD', () => pick.click(), 'primary'), button('CLOSE', close));
-  d.append(el('h2', '', `FILES: ${p.name.toUpperCase()}`), help, status, rows, pick, foot);
+  d.append(caps(el('h2'), `FILES: ${p.name.toUpperCase()}`, `Files: ${p.name}`), help, status, rows, pick, foot);
   d.addEventListener('cancel', (e) => {
     e.preventDefault();
     close();

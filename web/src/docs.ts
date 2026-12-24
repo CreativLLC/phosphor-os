@@ -6,7 +6,7 @@ import './docs.css';
 import './md.ts'; // its DOMPurify hook: links in the print copy open in a new tab
 import { type DropItem, dropProblem, dropTarget, isMd, movedPath, nameOf, parentOf, titleOf, titleRename } from './docsmove.ts';
 import { store } from './store.ts';
-import { button, confirmBox, el, shortPath, timeAgo, toast } from './ui.ts';
+import { button, caps, confirmBox, el, elc, elsay, shortPath, sign, timeAgo, toast } from './ui.ts';
 
 // DOCS: the document program. A full view over the chat (full screen on phones): the docs folder's files on
 // the left, the document on the right. Markdown files show in DOC view: a normal document editor (bold, lists,
@@ -340,19 +340,20 @@ function build(): void {
   findBtn.title = 'Find and replace (Ctrl+F)';
   const printBtn = button('PRINT', printDoc, 'dc-print-btn');
   printBtn.title = 'Print, or save as PDF (Ctrl+P)';
-  const askBtn = button('ASK CLAUDE', () => void askClaude(), 'dc-ask-btn');
+  const askBtn = button('', () => void askClaude(), 'dc-ask-btn');
+  askBtn.append(caps(el('span'), 'ASK CLAUDE'));
   askBtn.title = 'Put this document in your message to Claude. Nothing is sent.';
   const closeBtn = button('CLOSE', () => closeDocs(), 'dc-close');
   closeBtn.title = 'Close DOCS (saves first)';
   const tools = el('div', 'dc-tools');
   tools.append(seg, findBtn, printBtn, askBtn);
-  bar.append(el('span', 'dc-tag', 'DOCS'), filesBtn, title, tools, closeBtn);
+  bar.append(elc('span', 'dc-tag', 'DOCS'), filesBtn, title, tools, closeBtn);
 
   // File list
   const side = el('aside', 'dc-side');
   const head = el('div', 'dc-side-head');
   const rootBox = el('div', 'dc-root');
-  rootNameEl = el('div', 'dc-root-name', 'DOCS FOLDER');
+  rootNameEl = elc('div', 'dc-root-name', 'DOCS FOLDER');
   rootPathEl = el('div', 'dc-root-path');
   rootBox.append(rootNameEl, rootPathEl);
   const btns = el('div', 'dc-side-btns');
@@ -480,7 +481,8 @@ async function loadInfo(): Promise<void> {
     rootPathEl.textContent = `Can't reach the docs folder: ${errText(e)}`;
     return;
   }
-  rootNameEl.textContent = (info.root.split(/[\\/]/).filter(Boolean).pop() || info.root).toUpperCase();
+  rootNameEl.textContent = info.root.split(/[\\/]/).filter(Boolean).pop() || info.root;
+  rootNameEl.classList.add('caps');
   rootPathEl.textContent = info.root;
   const where = `Docs folder: ${info.root}${info.fromEnv ? '' : ' (the default)'}\nChange it: PHOSPHOR_DOCS_DIR in the app's .env file, then restart the app.`;
   rootNameEl.parentElement!.title = where;
@@ -591,8 +593,8 @@ function row(e: DocEntry, depth: number): HTMLElement {
   r.classList.toggle('on', doc?.path === e.path);
   r.draggable = fine(); // mouse only: on touch screens a long press must not pick a row up
   const glyph = isDir ? (expanded.has(e.path) ? '[-]' : '[+]') : e.kind === 'other' ? ' - ' : ' · ';
-  r.append(el('span', 'dc-glyph', glyph), el('span', 'dc-nm', e.name));
-  if (e.readonly) r.append(el('span', 'dc-ro', 'READ ONLY'));
+  r.append(sign('dc-glyph', glyph), el('span', 'dc-nm', e.name));
+  if (e.readonly) r.append(elc('span', 'dc-ro', 'READ ONLY'));
   else if (!isDir) r.append(el('span', 'dc-size', fmtSize(e.size)));
   const lines = [e.path];
   if (!isDir) lines.push(`${fmtSize(e.size)} · changed ${timeAgo(e.mtime)}`);
@@ -605,7 +607,7 @@ function row(e: DocEntry, depth: number): HTMLElement {
 // OPEN FILES: name, its folder dimmed, and X to take it off the list.
 function openGroup(): HTMLElement {
   const box = el('div', 'dc-open');
-  box.append(el('div', 'dc-list-head dc-open-head', 'OPEN FILES'));
+  box.append(elc('div', 'dc-list-head dc-open-head', 'OPEN FILES'));
   for (const f of openFiles) {
     const line = el('div', 'dc-orow');
     const r = el('button', 'dc-row');
@@ -614,7 +616,7 @@ function openGroup(): HTMLElement {
     r.dataset.kind = 'text';
     r.classList.toggle('sel', selected === f.path);
     r.classList.toggle('on', doc?.path === f.path);
-    r.append(el('span', 'dc-glyph', ' · '), el('span', 'dc-nm', f.name), el('span', 'dc-where', f.folder));
+    r.append(sign('dc-glyph', ' · '), el('span', 'dc-nm', f.name), el('span', 'dc-where', f.folder));
     r.title = `${f.folder}${info?.sep ?? '/'}${f.name}\nOpened from the PC. Saved where it is.`;
     const x = button('X', () => {}, 'dc-unopen');
     x.dataset.unopen = f.path;
@@ -840,10 +842,10 @@ async function runSearch(q: string): Promise<void> {
 function renderSearch(): void {
   const frag = document.createDocumentFragment();
   const head = el('div', 'dc-list-head');
-  head.append(el('span', '', 'SEARCH'), button('BACK', () => {}, 'dc-back'));
+  head.append(elc('span', '', 'SEARCH'), button('BACK', () => {}, 'dc-back'));
   frag.append(head);
   const r = searchRes;
-  if (searchBusy && (!r || r.q !== searchIn.value.trim())) frag.append(el('div', 'dc-msg dc-loading', 'SEARCHING'));
+  if (searchBusy && (!r || r.q !== searchIn.value.trim())) frag.append(elc('div', 'dc-msg dc-loading', 'SEARCHING'));
   else if (r && !r.results.length) frag.append(el('div', 'dc-msg', `Nothing has "${r.q}".`));
   else if (r) {
     for (const h of r.results) frag.append(hitRow(h));
@@ -861,9 +863,9 @@ function hitRow(h: DocsHit): HTMLElement {
   r.classList.toggle('dc-isdir', h.kind === 'dir');
   r.classList.toggle('dc-other', h.kind === 'other');
   const top = el('span', 'dc-hit-top');
-  top.append(el('span', 'dc-glyph', h.kind === 'dir' ? '[+]' : h.line ? ' > ' : ' · '), el('span', 'dc-nm', h.name));
+  top.append(sign('dc-glyph', h.kind === 'dir' ? '[+]' : h.line ? ' > ' : ' · '), el('span', 'dc-nm', h.name));
   const where = h.path.includes('/') ? h.path.slice(0, h.path.lastIndexOf('/')) : 'TOP FOLDER';
-  r.append(top, el('span', 'dc-hit-where', h.line ? `LINE ${h.line} · ${where}` : where));
+  r.append(top, elc('span', 'dc-hit-where', h.line ? `LINE ${h.line} · ${where}` : where));
   if (h.snippet) r.append(el('span', 'dc-snip', h.snippet));
   r.title = h.path;
   return r;
@@ -901,15 +903,15 @@ async function loadTrash(): Promise<void> {
 function renderTrash(): void {
   const frag = document.createDocumentFragment();
   const head = el('div', 'dc-list-head');
-  head.append(el('span', '', 'TRASH'), button('BACK', () => {}, 'dc-back'));
+  head.append(elc('span', '', 'TRASH'), button('BACK', () => {}, 'dc-back'));
   frag.append(head);
-  if (!trashItems) frag.append(el('div', 'dc-msg dc-loading', 'LOADING'));
+  if (!trashItems) frag.append(elc('div', 'dc-msg dc-loading', 'LOADING'));
   else if (!trashItems.length) frag.append(el('div', 'dc-msg', 'The trash is empty.'));
   else {
     for (const t of trashItems) {
       const r = el('div', 'dc-trow');
       const txt = el('div', 'dc-ttext');
-      txt.append(el('span', 'dc-nm', `${t.dir ? '[DIR] ' : ''}${t.name}`), el('span', 'dc-hit-where', `${t.path.includes('/') ? t.path.slice(0, t.path.lastIndexOf('/')) : 'TOP FOLDER'} · ${timeAgo(t.when).toUpperCase()}`));
+      txt.append(el('span', 'dc-nm', `${t.dir ? '[DIR] ' : ''}${t.name}`), elc('span', 'dc-hit-where', `${t.path.includes('/') ? t.path.slice(0, t.path.lastIndexOf('/')) : 'TOP FOLDER'} · ${timeAgo(t.when).toUpperCase()}`));
       const b = button('RESTORE', () => {}, 'dc-restore');
       b.dataset.restore = t.id;
       b.title = `Put it back at ${t.path}`;
@@ -1005,7 +1007,7 @@ function renderDoc(): void {
 function renderFmt(): void {
   if (!doc) return;
   const kept = effView() === 'doc' && richKept?.kept ? `${richKept.kept} KEPT AS WRITTEN` : '';
-  fmtEl.textContent = [doc.md ? 'MARKDOWN' : 'TEXT', kept, doc.encoding === 'utf-16le' ? 'UTF-16' : 'UTF-8', doc.eol === 'crlf' ? 'CRLF' : 'LF'].filter(Boolean).join(' · ');
+  caps(fmtEl, [doc.md ? 'MARKDOWN' : 'TEXT', kept, doc.encoding === 'utf-16le' ? 'UTF-16' : 'UTF-8', doc.eol === 'crlf' ? 'CRLF' : 'LF'].filter(Boolean).join(' · '));
   fmtEl.title = kept ? `Grey boxes (${richKept!.why.join(', ')}) are kept exactly as written. Change them in SOURCE.` : '';
 }
 
@@ -1030,7 +1032,7 @@ function showEmpty(): void {
   stateEl.className = 'dc-state';
   setNote('');
   const box = el('div', 'dc-empty-box');
-  box.append(el('div', 'dc-empty-big', 'NO DOCUMENT OPEN.'), el('div', '', 'Pick one from the list, or start a new one:'));
+  box.append(elc('div', 'dc-empty-big', 'NO DOCUMENT OPEN.'), el('div', '', 'Pick one from the list, or start a new one:'));
   const row = el('div', 'dc-empty-btns');
   for (const t of TEMPLATES) row.append(button(`NEW ${t.label}`, () => void newDocBox(t.id)));
   box.append(row);
@@ -1049,7 +1051,9 @@ function showCannot(path: string, why: string): void {
   stateEl.className = 'dc-state dc-st-error';
   setNote('');
   const box = el('div', 'dc-empty-box');
-  box.append(el('div', 'dc-empty-big', `CAN'T EDIT ${nameOf(path).toUpperCase()}`), el('div', '', why));
+  const big = el('div', 'dc-empty-big');
+  big.append(caps(el('span'), "CAN'T EDIT"), ' ', el('span', 'caps', nameOf(path)));
+  box.append(big, el('div', '', why));
   emptyEl.replaceChildren(box);
   emptyEl.dataset.path = path;
   setSide(false);
@@ -1193,7 +1197,7 @@ function showConflict(d: Doc, c: DocConflict): void {
   const box = el('div', 'dc-c-box');
   const head = el('div', 'dc-c-head');
   head.append(
-    el('div', 'dc-c-title', 'CONFLICT'),
+    elc('div', 'dc-c-title', 'CONFLICT'),
     el(
       'div',
       'dc-c-text',
@@ -1209,8 +1213,8 @@ function showConflict(d: Doc, c: DocConflict): void {
   const inDisk = new Set(diskLines);
   const inMine = new Set(mineLines);
   cols.append(column('YOURS (NOT SAVED)', mineLines, inDisk));
-  if (disk.missing) cols.append(el('div', 'dc-c-col dc-c-gone', 'NOTHING ON DISK.\nThe file is gone from its folder.'));
-  else if (diskText === undefined) cols.append(el('div', 'dc-c-col dc-c-gone', `ON DISK: ${fmtSize(disk.size)}, not text DOCS can show.`));
+  if (disk.missing) cols.append(elsay('div', 'dc-c-col dc-c-gone', 'NOTHING ON DISK.\nThe file is gone from its folder.'));
+  else if (diskText === undefined) cols.append(elsay('div', 'dc-c-col dc-c-gone', `ON DISK: ${fmtSize(disk.size)}, not text DOCS can show.`));
   else cols.append(column(`ON DISK (${timeAgo(disk.mtime).toUpperCase()})`, diskLines, inMine));
   const btns = el('div', 'dc-c-btns');
   const mineBtn = button('KEEP MINE', () => {
@@ -1971,7 +1975,7 @@ function followMove(from: string, to: string): void {
 async function deleteSelected(): Promise<void> {
   const path = selected ?? doc?.path;
   if (!path) return;
-  const ok = await confirmBox('MOVE TO TRASH', `${nameOf(path)} goes to the docs TRASH. You can put it back from there.`, 'MOVE TO TRASH');
+  const ok = await confirmBox('MOVE TO TRASH', `${nameOf(path)} goes to the docs trash. You can put it back from there.`, 'MOVE TO TRASH');
   if (!ok) return;
   const hitsDoc = doc && (doc.path === path || doc.path.startsWith(`${path}/`));
   if (hitsDoc) await save();

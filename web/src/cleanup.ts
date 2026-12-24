@@ -2,7 +2,7 @@ import './cleanup.css';
 import { CLEANUP_MAX_CHARS, type CleanupStyle } from '../../shared/cleanup.ts';
 import { demoCleanup } from './demo.ts';
 import { store } from './store.ts';
-import { button, el, toast } from './ui.ts';
+import { button, el, elsay, toast } from './ui.ts';
 
 // CLEAN UP: messy dictated or typed text becomes a clean request. The CLEAN UP button next to DICTATE (and in the
 // first-message box of the new chat and project dialogs) sends the text to POST /api/voice/cleanup (server/cleanup.ts:
@@ -249,7 +249,7 @@ export function cleanupSection(): HTMLElement {
   };
   sync();
   const row = el('div', 'set-row');
-  row.append(el('div', 'set-label', 'CLEAN UP AFTER DICTATING'), seg, el('div', 'clean-help', 'Fillers, restarts and spoken corrections are taken out before the words go in the box. UNDO brings them back as spoken.'));
+  row.append(el('div', 'set-label', 'CLEAN UP AFTER DICTATING'), seg, elsay('div', 'clean-help', 'Fillers, restarts and spoken corrections are taken out before the words go in the box. UNDO brings them back as spoken.'));
   box.append(row);
   return box;
 }

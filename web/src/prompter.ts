@@ -7,7 +7,7 @@ import { demoPrompterApi } from './prompterdemo.ts';
 import { CueMic } from './promptermic.ts';
 import { showChat } from './programs.ts';
 import { store } from './store.ts';
-import { button, confirmBox, el, toast } from './ui.ts';
+import { button, caps, confirmBox, el, elc, elsay, sign, toast } from './ui.ts';
 
 // PROMPTER (PLAN.md "PROMPTER"): a punch list for recording a video. LIST: write or paste the points (one per line,
 // indented lines are notes), save named lists, START. RUN: the points left, big, the next one first; ticked ones
@@ -208,7 +208,7 @@ function build(): void {
     nav.append(b);
   }
   runningEl = el('span', 'cue-running');
-  bar.append(el('span', 'cue-tag', 'PROMPTER'), nav, runningEl);
+  bar.append(elc('span', 'cue-tag', 'PROMPTER'), nav, runningEl);
   const main = el('div', 'cue-main');
   listBox = buildList();
   runBox = el('div', 'cue-run');
@@ -231,8 +231,8 @@ function showView(): void {
 
 function render(): void {
   if (!rootEl) return;
-  runningEl.textContent = running() ? `● REC ${clock()}` : '';
-  engineEl.textContent = engine.ready ? `AUTO TICK: ${engine.label}` : engine.note || 'AUTO TICK IS OFF: tick points by hand.';
+  caps(runningEl, running() ? `● REC ${clock()}` : '');
+  caps(engineEl, engine.ready ? `AUTO TICK: ${engine.label}` : engine.note || 'AUTO TICK IS OFF: tick points by hand.');
   engineEl.classList.toggle('cue-warn', !engine.ready);
   if (view === 'run' && (live?.v ?? 0) !== shownV) renderRun();
   else if (view === 'run') renderClock();
@@ -244,7 +244,7 @@ function buildList(): HTMLElement {
   const box = el('div', 'cue-list');
   const side = el('div', 'cue-side');
   savedEl = el('div', 'cue-saved');
-  side.append(el('h3', '', 'SAVED LISTS'), button('+ NEW LIST', () => void pickList(null), 'cue-new'), savedEl);
+  side.append(elc('h3', '', 'SAVED LISTS'), caps(button('+ NEW LIST', () => void pickList(null), 'cue-new'), '+ NEW LIST'), savedEl);
 
   const edit = el('div', 'cue-edit');
   nameInput = el('input', 'cue-name');
@@ -281,7 +281,7 @@ function buildList(): HTMLElement {
   engineEl = el('p', 'cue-note');
   const row = el('div', 'cue-row');
   row.append(button('START', () => void startRun(), 'primary cue-go'), button('SAVE', () => void saveCurrent()), button('DELETE', () => void deleteCurrent()), countEl);
-  edit.append(nameInput, textInput, row, engineEl, el('p', 'cue-note', 'START uses the mic of this device. To record on the PC and read the points on a phone: START on the PC, then open PROMPTER on the phone. LISTEN HERE moves the mic to another device.'));
+  edit.append(nameInput, textInput, row, engineEl, elsay('p', 'cue-note', 'START uses the mic of this device. To record on the PC and read the points on a phone: START on the PC, then open PROMPTER on the phone. LISTEN HERE moves the mic to another device.'));
   box.append(side, edit);
   updateCount();
   return box;
@@ -306,7 +306,7 @@ async function loadLists(): Promise<void> {
           b.append(el('span', 'cue-saved-name', l.name), el('span', 'cue-dim', `${l.points}`));
           return b;
         })
-      : [el('p', 'cue-dim', 'None yet. SAVE keeps the list on the PC.')]),
+      : [elsay('p', 'cue-dim', 'None yet. SAVE keeps the list on the PC.')]),
   );
 }
 
@@ -468,7 +468,7 @@ function clock(): string {
 
 function renderClock(): void {
   if (!rootEl) return;
-  runningEl.textContent = running() ? `● REC ${clock()}` : '';
+  caps(runningEl, running() ? `● REC ${clock()}` : '');
   const c = runBox.querySelector('.cue-clock');
   if (c) c.textContent = live?.endedAt ? `ENDED ${clock()}` : clock();
 }
@@ -481,7 +481,7 @@ function micLabel(): string {
 function renderRun(): void {
   shownV = live?.v ?? 0;
   if (!live) {
-    runBox.replaceChildren(el('p', 'cue-empty', 'No recording yet. Write a list in LIST and press START.'));
+    runBox.replaceChildren(elsay('p', 'cue-empty', 'No recording yet. Write a list in LIST and press START.'));
     return;
   }
   const l = live;
@@ -489,12 +489,12 @@ function renderRun(): void {
   const done = l.points.filter((p) => p.done);
   const top = el('div', 'cue-top');
   const status = el('div', 'cue-status');
-  const rec = el('span', l.endedAt ? 'cue-clock cue-dim' : 'cue-clock', l.endedAt ? `ENDED ${clock()}` : clock());
+  const rec = elc('span', l.endedAt ? 'cue-clock cue-dim' : 'cue-clock', l.endedAt ? `ENDED ${clock()}` : clock());
   const meter = el('span', 'cue-meter');
   meter.style.setProperty('--lvl', String(mic || l.mic === 'on' ? l.level : 0));
   status.append(rec, el('span', 'cue-count', `${done.length} / ${l.points.length}`));
-  if (!l.endedAt) status.append(el('span', l.mic === 'on' || mic ? 'cue-mic' : 'cue-mic cue-warn', micLabel()), meter);
-  if (!l.endedAt) status.append(el('span', engine.ready ? 'cue-dim' : 'cue-warn', engine.ready ? (l.error ? 'AUTO TICK: WAITING' : 'AUTO TICK') : 'TICK BY HAND'));
+  if (!l.endedAt) status.append(elc('span', l.mic === 'on' || mic ? 'cue-mic' : 'cue-mic cue-warn', micLabel()), meter);
+  if (!l.endedAt) status.append(elc('span', engine.ready ? 'cue-dim' : 'cue-warn', engine.ready ? (l.error ? 'AUTO TICK: WAITING' : 'AUTO TICK') : 'TICK BY HAND'));
   const tools = el('div', 'cue-tools');
   if (!l.endedAt) {
     if (!mic) tools.append(button('LISTEN HERE', () => void listenHere()));
@@ -507,7 +507,7 @@ function renderRun(): void {
 
   const list = el('ol', 'cue-points');
   for (const [i, p] of open.entries()) list.append(pointRow(p, i === 0 ? 'cue-next' : ''));
-  if (!open.length) list.append(el('li', 'cue-all', 'ALL POINTS COVERED'));
+  if (!open.length) list.append(elc('li', 'cue-all', 'ALL POINTS COVERED'));
   for (const p of done) list.append(pointRow(p, 'cue-done'));
   const heard = el('div', 'cue-heard');
   heard.append(el('span', '', l.heard || (l.endedAt ? '' : mic && mic.state !== 'on' ? mic.note || 'Starting the mic…' : 'Listening…')));
@@ -521,12 +521,12 @@ function pointRow(p: CuePoint, cls: string): HTMLElement {
   li.tabIndex = 0;
   li.setAttribute('role', 'button');
   li.title = p.done ? 'Tap to put this point back' : 'Tap to tick this point';
-  li.append(el('span', 'cue-mark', p.done ? '[x]' : cls === 'cue-next' ? '[>]' : '[ ]'));
+  li.append(sign('cue-mark', p.done ? '[x]' : cls === 'cue-next' ? '[>]' : '[ ]'));
   const body = el('span', 'cue-body');
   body.append(el('span', 'cue-ptext', p.text));
   if (p.note && !p.done) body.append(el('span', 'cue-pnote', p.note));
   li.append(body);
-  if (p.done && p.by === 'hand') li.append(el('span', 'cue-by', 'BY HAND'));
+  if (p.done && p.by === 'hand') li.append(elc('span', 'cue-by', 'BY HAND'));
   li.onclick = () => void markPoint(p);
   li.onkeydown = (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -597,7 +597,7 @@ function buildAfter(): HTMLElement {
   afterPoints.placeholder = 'The points, one per line (or pick a saved list).';
   afterPoints.onkeydown = (e) => e.stopPropagation();
   const pointsHead = el('div', 'cue-row');
-  pointsHead.append(el('h3', '', 'POINTS'), afterList);
+  pointsHead.append(elc('h3', '', 'POINTS'), afterList);
 
   afterSessions = el('select', 'cue-select');
   afterSessions.setAttribute('aria-label', 'A recording made with PROMPTER');
@@ -623,7 +623,7 @@ function buildAfter(): HTMLElement {
     if (f) void transcribeFile(f);
   };
   const textHead = el('div', 'cue-row');
-  textHead.append(el('h3', '', 'TRANSCRIPT'), afterSessions, button('TEXT FILE', () => fileText.click()), button('AUDIO FILE', () => fileAudio.click()), fileText, fileAudio);
+  textHead.append(elc('h3', '', 'TRANSCRIPT'), afterSessions, button('TEXT FILE', () => fileText.click()), button('AUDIO FILE', () => fileAudio.click()), fileText, fileAudio);
   afterText = el('textarea', 'cue-text cue-after-text');
   afterText.rows = 10;
   afterText.placeholder = 'Paste the transcript here: plain text, a YouTube transcript with times, or SRT / VTT captions.';
@@ -644,9 +644,9 @@ async function fillAfterPickers(): Promise<void> {
       api<{ lists: PromptListSummary[] }>('lists'),
       api<{ sessions: { id: string; name: string; startedAt: number; words: number }[] }>('sessions'),
     ]);
-    afterList.replaceChildren(new Option('SAVED LIST…', ''), ...ls.map((l) => new Option(l.name, l.id)));
+    afterList.replaceChildren(new Option('Saved list…', ''), ...ls.map((l) => new Option(l.name, l.id)));
     const when = (ms: number) => new Date(ms).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-    afterSessions.replaceChildren(new Option('A PROMPTER RECORDING…', ''), ...sessions.map((s) => new Option(`${s.name}, ${when(s.startedAt)}, ${s.words} words`, s.id)));
+    afterSessions.replaceChildren(new Option('A prompter recording…', ''), ...sessions.map((s) => new Option(`${s.name}, ${when(s.startedAt)}, ${s.words} words`, s.id)));
   } catch {
     /* the pickers stay empty */
   }
@@ -702,8 +702,8 @@ function renderAfter(job: AfterJob): void {
     for (const p of items) {
       const row = el('div', 'cue-after-row');
       const head = el('div', 'cue-after-head');
-      head.append(el('span', 'cue-mark', p.covered ? '[x]' : '[ ]'), el('span', 'cue-strong', p.text));
-      if (p.at) head.append(el('span', 'cue-dim', `AT ${p.at}`));
+      head.append(sign('cue-mark', p.covered ? '[x]' : '[ ]'), el('span', 'cue-strong', p.text));
+      if (p.at) head.append(elc('span', 'cue-dim', `AT ${p.at}`));
       row.append(head);
       if (p.quote) row.append(el('blockquote', 'cue-quote', p.quote));
       sec.append(row);

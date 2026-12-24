@@ -1,7 +1,7 @@
 import type { HistoryEntry, HistoryResponse, HistorySearchResponse } from '../../shared/protocol.ts';
 import { newReq, send } from './net.ts';
 import { store } from './store.ts';
-import { button, el, folderName, timeAgo } from './ui.ts';
+import { button, el, elc, folderName, timeAgo } from './ui.ts';
 
 // ALL CHATS: also list Claude Code chats from outside this app (terminal, VS Code). Off by default.
 const ALL_KEY = 'phosphor.history.all';
@@ -33,7 +33,7 @@ export function mountHistory(drawer: HTMLElement, openBtn: HTMLElement): void {
   const allBtn = button('ALL CHATS', () => void toggleAll());
   allBtn.title = 'Also show Claude chats from the terminal and VS Code';
   tools.append(allBtn, button('CLOSE', () => (drawer.hidden = true)));
-  head.append(el('h2', '', 'CHAT HISTORY'), tools);
+  head.append(elc('h2', '', 'CHAT HISTORY'), tools);
   drawer.replaceChildren(head, search, list);
 
   let all: HistoryEntry[] = [];
@@ -60,7 +60,7 @@ export function mountHistory(drawer: HTMLElement, openBtn: HTMLElement): void {
       ...[...byTitle, ...byText].map((s) => {
         const row = el('button', 'history-row');
         row.type = 'button';
-        row.append(el('span', 'h-title', s.title), el('span', 'h-meta', `${s.agent ? `${s.agent.toUpperCase()} · ` : ''}${folderName(s.cwd)} · ${timeAgo(s.lastModified)}${s.openTab ? ' · OPEN' : ''}`));
+        row.append(el('span', 'h-title', s.title), elc('span', 'h-meta', `${s.agent ? `${s.agent.toUpperCase()} · ` : ''}${folderName(s.cwd)} · ${timeAgo(s.lastModified)}${s.openTab ? ' · OPEN' : ''}`));
         const snip = useHits ? hits.get(s.sessionId) : undefined;
         if (snip) row.append(marked(snip, words));
         row.onclick = () => {

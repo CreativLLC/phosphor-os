@@ -2,7 +2,7 @@ import type { CalendarEvent, CalendarRangeResponse } from '../../shared/protocol
 import { clock, dayStart, extLink, newHref, plain, rangeLabel } from './calfmt.ts';
 import { demoMonth } from './demo.ts';
 import { store } from './store.ts';
-import { button, el } from './ui.ts';
+import { button, caps, el } from './ui.ts';
 
 // Month view (a <dialog> like the new-tab box), opened by clicking the TODAY heading (today.ts).
 // Data: GET /api/calendar?from=&to= (server/calendar.ts) for the 6-week grid on screen; the server keeps 31 days back to
@@ -57,7 +57,7 @@ export function openCalendar(): void {
   const grid = el('div', 'cal-grid');
   const pane = el('div', 'cal-pane');
   const foot = el('div', 'cal-foot');
-  const newBtn = extLink('+ NEW', '#', 'cal-new', 'New event on the selected day in Google Calendar'); // address set on every render
+  const newBtn = caps(extLink('+ NEW', '#', 'cal-new', 'New event on the selected day in Google Calendar'), '+ NEW'); // address set on every render
   grid.setAttribute('role', 'grid');
 
   let today = dayStart(Date.now());
@@ -200,7 +200,7 @@ export function openCalendar(): void {
       const top = el('div', 'cal-card-top');
       if (multi()) top.append(marker(r.cal));
       top.append(el('span', 'cal-card-title', r.e.title));
-      card.append(top, el('div', 'cal-card-time', rowRange(r)));
+      card.append(top, caps(el('div', 'cal-card-time'), rowRange(r)));
       if (r.e.location) card.append(el('div', 'cal-card-place', r.e.location));
       const note = plain(r.e.description);
       if (note) card.append(el('div', 'cal-card-note', note));

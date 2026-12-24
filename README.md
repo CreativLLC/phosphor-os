@@ -74,7 +74,7 @@ Amber (or green, or LCARS) phosphor on black. Powered by [Claude Code](https://c
 - DOCS: a document editor over plain Markdown files
 - PROMPTER: a punch list for recording videos; points tick off as you talk (the PC's speech engine and a decision model), on a second monitor or the phone, plus an AFTER check of what a recording covered and missed
 - TODAY: today's events (read-only Google Calendar link) and your Omarchy reminders, with a month view
-- Seven looks in SETTINGS > THEME, each with its own type, start screen and sounds: AMBER, GREEN, LCARS, CYBER (neon city, smoked glass), 16-BIT (a role-playing game's blue windows and pixel type), PARCHMENT (an old printed book with vine borders, light) and DUNGEON (a black fantasy rule book: iron, bronze and gothic titles)
+- Nine looks in SETTINGS > THEME, each with its own type, start screen and sounds: AMBER, GREEN, LCARS, CYBER (neon city, smoked glass), 16-BIT (a role-playing game's blue windows and pixel type), PARCHMENT (an old printed book with vine borders, light), DUNGEON (a black fantasy rule book: iron, bronze and gothic titles), PLAIN (modern and quiet: a white sheet, black type, one line, light) and HALO (modern and dark: one ring of light that shows what the AI does)
 - Own art: CYBER, 16-BIT, PARCHMENT and DUNGEON show a picture behind the windows; add your own ([docs/ART.md](docs/ART.md))
 - Local models (optional, bring your own): Qwen and Gemma through llama.cpp, from the same model picker
 - Router (with a local model): Claude hands big reads and routine jobs to the local model, which reads the files so Claude does not, and a project lead can run threads on it or on a cheaper Claude; the ROUTER card shows the tokens kept off Claude
@@ -276,6 +276,6 @@ MIT, see [LICENSE](LICENSE).
 - [Claude Code](https://code.claude.com) and the Claude Agent SDK, by Anthropic: the agent
 - Pictures behind 16-BIT: CraftPix.net, "Pixel Art Fantasy Game Battlegrounds" (OGA-BY 3.0). Pictures behind CYBER: Luis Zuno (ansimuz), "Warped City" 1 and 2 (CC0)
 - PARCHMENT and DUNGEON are built from old prints, all in the public domain: Walter Crane's pictures for Spenser's Faerie Queene (1894), William Morris's borders for the Kelmscott Chaucer (1896), the metalwork in Franz Sales Meyer's Handbook of Ornament (1892), maps by Abraham Ortelius (1590) and Olaus Magnus (1539), Gustave Doré's engravings and John Martin's paintings; page scans by the Internet Archive ([docs/ART.md](docs/ART.md))
-- ChiKareGo 2 by Giles Booth (CC BY), Pixel Operator by Jayvee Enaguas (CC0), Chakra Petch, Share Tech Mono, DotGothic16, IM Fell English SC, Alegreya, Pirata One, Vollkorn and Courier Prime (SIL Open Font License)
+- ChiKareGo 2 by Giles Booth (CC BY), Pixel Operator by Jayvee Enaguas (CC0), Chakra Petch, Share Tech Mono, DotGothic16, IM Fell English SC, Alegreya, Pirata One, Vollkorn, Courier Prime, Geist, Geist Mono and Cal Sans UI (SIL Open Font License)
 - VT323 and Antonio (SIL Open Font License), Electron, Tailscale, llama.cpp, sherpa-onnx and the NVIDIA Parakeet model
   (dictation)

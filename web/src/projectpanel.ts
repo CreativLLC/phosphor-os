@@ -6,7 +6,7 @@ import { editFiles, fmtSize, listFiles } from './projectfiles.ts';
 import { deleteProject, newProjectChat, projectTabs } from './projects.ts';
 import { MODE_LABELS } from './chat.ts';
 import { store, working } from './store.ts';
-import { button, el, timeAgo, toast } from './ui.ts';
+import { button, caps, el, elc, elsay, soft, timeAgo, toast } from './ui.ts';
 
 // PROJECT PANEL (owner's ask 2026-10-28): one place per project for its name (RENAME), its chats with how each is
 // doing (a tap goes to one; a closed one comes back), OPEN LEAD, + CHAT, REOPEN, and its INSTRUCTIONS, MEMORY and
@@ -58,7 +58,7 @@ export async function openPanel(start: { id: string; name: string }, leave?: () 
     changed?.();
     toast('Renamed.');
   };
-  const showTitle = () => (title.textContent = `PROJECT: ${p.name.toUpperCase()}`);
+  const showTitle = () => caps(title, `PROJECT: ${p.name.toUpperCase()}`, `Project: ${p.name}`);
   showTitle();
   const nameRow = el('div', 'pp-row');
   nameRow.append(name, renameBtn);
@@ -66,15 +66,17 @@ export async function openPanel(start: { id: string; name: string }, leave?: () 
   // ---- Chats: open ones live from the tabs, closed ones from the saved list.
   const chats = el('div', 'pp-chats');
   const chatTools = el('div', 'pp-tools');
-  const chatsHead = el('h3', 'pp-head', 'CHATS');
+  const chatsHead = elc('h3', 'pp-head', 'CHATS');
   const stateOf = (t: TabState) => (t.meta.attention ? 'NEEDS YOU' : working(t) ? 'WORKING' : 'OPEN');
   const renderChats = () => {
     const tabs = projectTabs(p.id);
     const closed = saved?.closed ?? [];
-    chatsHead.textContent = `CHATS · ${tabs.length + closed.length}`;
+    caps(chatsHead, `CHATS · ${tabs.length + closed.length}`);
     const row = (label: string, lead: boolean, state: string, title: string, fn: () => void) => {
       const b = button('', () => go(fn), `pp-chat st-${state.toLowerCase().replace(/ /g, '-')}`);
-      b.append(el('span', 'pp-chat-name', `${lead ? 'LEAD · ' : ''}${label}`), el('span', 'pp-chat-state', state));
+      const name = el('span', 'pp-chat-name', label);
+      if (lead) name.prepend(elc('span', 'pp-lead', 'LEAD'), ' · ');
+      b.append(name, elc('span', 'pp-chat-state', state));
       b.title = title;
       return b;
     };
@@ -82,9 +84,9 @@ export async function openPanel(start: { id: string; name: string }, leave?: () 
       ...tabs.map((t) => row(t.meta.title, !!t.meta.project?.main, stateOf(t), 'Go to this chat', () => store.setActive(t.meta.id))),
       ...closed.map((c) => row(c.title, c.main, 'CLOSED', 'Open this chat again, in the project', () => send({ t: 'open_session', sessionId: c.sessionId, cwd: '', title: c.title, req: newReq() }))),
     );
-    if (!tabs.length && !closed.length) chats.append(el('div', 'empty', saved ? 'No saved chats. OPEN LEAD starts a lead chat on its memory.' : 'Loading…'));
+    if (!tabs.length && !closed.length) chats.append(elsay('div', 'empty', saved ? 'No saved chats. OPEN LEAD starts a lead chat on its memory.' : 'Loading…'));
     const tools: HTMLElement[] = [];
-    if (tabs.length) tools.push(button('+ CHAT', () => go(() => newProjectChat(p))));
+    if (tabs.length) tools.push(caps(button('+ CHAT', () => go(() => newProjectChat(p))), '+ CHAT'));
     if (!tabs.some((t) => t.meta.project?.main)) {
       const lead = button('OPEN LEAD', () => go(() => send(tabs.length || !closed.length ? { t: 'open_lead', project: p.id, req: newReq() } : { t: 'open_project', project: p.id, req: newReq() })));
       lead.title = "The project's lead chat: it sees and steers the other chats";
@@ -99,7 +101,7 @@ export async function openPanel(start: { id: string; name: string }, leave?: () 
     const box = el('div', 'pp-part');
     const line = el('div', 'pp-line', '…');
     const top = el('div', 'pp-part-top');
-    top.append(el('h3', 'pp-head', head), button(open, edit));
+    top.append(elc('h3', 'pp-head', head), button(open, edit));
     box.append(top, line);
     return { box, line };
   };
@@ -145,7 +147,7 @@ export async function openPanel(start: { id: string; name: string }, leave?: () 
   const fillEffort = () => {
     const m = models.find((x) => x.value === modelSel.value);
     const want = effortSel.value || shown.effort || '';
-    effortSel.replaceChildren(option('', modelSel.value === AUTO_MODEL ? 'AUTO PICKS' : 'MODEL DEFAULT'), ...(m?.efforts ?? []).map((e) => option(e, e.toUpperCase())));
+    effortSel.replaceChildren(option('', modelSel.value === AUTO_MODEL ? 'Auto picks' : 'Model default'), ...(m?.efforts ?? []).map((e) => option(e, soft(e.toUpperCase()))));
     effortSel.value = m?.efforts.includes(want as never) ? want : '';
     effortSel.disabled = modelSel.value === AUTO_MODEL || !m?.efforts.length;
   };
@@ -153,11 +155,11 @@ export async function openPanel(start: { id: string; name: string }, leave?: () 
     shown = d;
     const list = models.filter((m) => m.value !== AUTO_MODEL && !isImageModel(m.value) && !isGeminiModel(m.value) && !isHermesModel(m.value) && !isGptModel(m.value));
     const known = !d.model || list.some((m) => m.value === d.model);
-    modelSel.replaceChildren(option(AUTO_MODEL, 'AUTO'), ...list.map((m) => option(m.value, m.label.toUpperCase())), ...(known ? [] : [option(d.model!, `${d.model!.toUpperCase()} (GONE)`)]));
+    modelSel.replaceChildren(option(AUTO_MODEL, 'Auto'), ...list.map((m) => option(m.value, m.label)), ...(known ? [] : [option(d.model!, `${d.model!} (gone)`)]));
     modelSel.value = d.model ?? AUTO_MODEL;
     effortSel.value = '';
     fillEffort();
-    modeSel.replaceChildren(option('', 'ASK FIRST (APP DEFAULT)'), ...MODES.filter((m) => m !== 'default').map((m) => option(m, MODE_LABELS[m] ?? m)));
+    modeSel.replaceChildren(option('', 'Ask first (app default)'), ...MODES.filter((m) => m !== 'default').map((m) => option(m, soft(MODE_LABELS[m] ?? m))));
     modeSel.value = d.mode ?? '';
     saveDefs.disabled = true;
   };
@@ -186,11 +188,11 @@ export async function openPanel(start: { id: string; name: string }, leave?: () 
   };
   const field = (label: string, sel: HTMLSelectElement) => {
     const f = el('label', 'pp-field');
-    f.append(el('span', '', label), sel);
+    f.append(elc('span', '', label), sel);
     return f;
   };
   const defTop = el('div', 'pp-part-top');
-  defTop.append(el('h3', 'pp-head', 'DEFAULTS FOR NEW CHATS'), saveDefs);
+  defTop.append(elc('h3', 'pp-head', 'DEFAULTS FOR NEW CHATS'), saveDefs);
   const defRow = el('div', 'pp-fields');
   defRow.append(field('MODEL', modelSel), field('THINK', effortSel), field('MODE', modeSel));
   defaults.append(defTop, defRow);
@@ -221,7 +223,7 @@ export async function openPanel(start: { id: string; name: string }, leave?: () 
   };
 
   const nameBox = el('div', 'pp-part');
-  nameBox.append(el('h3', 'pp-head', 'NAME'), nameRow);
+  nameBox.append(elc('h3', 'pp-head', 'NAME'), nameRow);
   const chatBox = el('div', 'pp-part');
   chatBox.append(chatsHead, chats, chatTools);
   body.append(nameBox, chatBox, rules.box, memory.box, files.box, defaults);

@@ -20,6 +20,11 @@ body.comments-open .cue {
   display: none !important;
 }
 
+/* The three filters: a box of their own only for looks that draw one. */
+.cmt-tabs {
+  display: contents;
+}
+
 .cmt button {
   min-height: 34px;
   padding: 2px 10px;
@@ -446,6 +451,7 @@ body.comments-open .cue {
 
   .cmt-table td[data-l]::before {
     content: attr(data-l);
+    text-transform: uppercase;
     display: block;
     color: var(--ph-dim);
     font-size: 14px;

@@ -1,7 +1,7 @@
 import type { ServerEvent, TabState } from '../../shared/protocol.ts';
 import { newReq, send } from './net.ts';
 import { store, watchActive, working } from './store.ts';
-import { button, el, shortPath, toast } from './ui.ts';
+import { button, el, elsay, shortPath, toast } from './ui.ts';
 
 // FORK: a copy of a chat in a new tab, to try another idea (server/tabs.ts, server/forks.ts). FORK FROM HERE on a
 // message you sent copies what came before it and puts its text in the new chat's box; /fork and the tab menu copy
@@ -98,7 +98,7 @@ function onPreview(r: UndoResult): void {
     el('h2', '', 'FORK: WHICH FILES?'),
     el('p', 'undo-what', `The copy starts before your message "${w.label}". Claude changed these files after it:`),
     list,
-    el('p', 'undo-what', 'OLD FILES: the copy starts with the files as they were then. FILES AS NOW: it starts with the files of today.'),
+    elsay('p', 'undo-what', 'OLD FILES: the copy starts with the files as they were then. FILES AS NOW: it starts with the files of today.'),
     el('p', 'undo-stats', 'This chat keeps its own version either way. It comes back when you go on here.'),
     row,
   );

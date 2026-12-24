@@ -1,7 +1,7 @@
 import './voicesettings.css';
 import { shellApi, type DictateInfo } from './shellapi.ts';
 import { store } from './store.ts';
-import { button, confirmBox, el, toast } from './ui.ts';
+import { button, confirmBox, el, elc, elsay, foldLabel, toast } from './ui.ts';
 
 // SETTINGS > VOICE:
 // - CLEAN UP for DICTATE in any app (Ctrl+Space; the desktop app on Linux only): the words are tidied before they go
@@ -18,7 +18,7 @@ const DEMO_KEYBOARD: Keyboard = { token: 'phos_demo00000000000000000000000000000
 export function voiceSection(): HTMLElement {
   const box = el('div', 'set-voice');
   const anywhere = el('div');
-  box.append(el('div', 'set-label', 'VOICE'), anywhere, phoneKeyboard());
+  box.append(elc('div', 'set-label', 'VOICE'), anywhere, phoneKeyboard());
   let info: DictateInfo | null = null;
 
   const seg = (choices: [string, boolean][], pick: (i: number) => void) => {
@@ -38,11 +38,11 @@ export function voiceSection(): HTMLElement {
   };
   const draw = () => {
     if (!info) return anywhere.replaceChildren(); // a browser or the phone: the setting belongs to the desktop app
-    if (info.where === 'none') return anywhere.replaceChildren(el('div', 'voice-note', 'DICTATE in any app needs the desktop pack on this PC: bash scripts/setup-linux.sh'));
+    if (info.where === 'none') return anywhere.replaceChildren(elsay('div', 'voice-note', 'DICTATE in any app needs the desktop pack on this PC: bash scripts/setup-linux.sh'));
     anywhere.replaceChildren(
-      el('div', 'set-sub', 'CLEAN UP IN ANY APP'),
+      elc('div', 'set-sub', 'CLEAN UP IN ANY APP'),
       seg([['ON', info.cleanup], ['OFF', !info.cleanup]], (i) => void set(i === 0)),
-      el('div', 'voice-note', 'DICTATE in any app: press Ctrl+Space, talk, press again. The words go in where the cursor is, in the window that has the keyboard. CLEAN UP tidies them first.'),
+      elsay('div', 'voice-note', 'DICTATE in any app: press Ctrl+Space, talk, press again. The words go in where the cursor is, in the window that has the keyboard. CLEAN UP tidies them first.'),
     );
   };
   const load = async () => {
@@ -60,11 +60,12 @@ function phoneKeyboard(): HTMLElement {
   const wrap = el('div', 'voice-phone');
   const body = el('div', 'voice-phone-body');
   body.hidden = true;
-  const head = button('PHONE KEYBOARD ▸', () => {
+  const head = button('', () => {
     body.hidden = !body.hidden;
-    head.textContent = body.hidden ? 'PHONE KEYBOARD ▸' : 'PHONE KEYBOARD ▾';
+    foldLabel(head, 'PHONE KEYBOARD', !body.hidden);
     if (!body.hidden) void load();
   }, 'voice-phone-btn');
+  foldLabel(head, 'PHONE KEYBOARD', false);
   head.title = "Use this PC's speech engine from a phone keyboard (Dictate Keyboard on Android)";
   wrap.append(head, body);
 
@@ -125,12 +126,12 @@ function phoneKeyboard(): HTMLElement {
     ])
       steps.append(el('li', '', s));
     body.replaceChildren(
-      el('div', 'set-sub', 'BASE URL'),
+      elc('div', 'set-sub', 'BASE URL'),
       base ? row(el('code', 'voice-val', base), copy(base, 'Base URL')) : el('div', 'voice-note', 'Tailscale is not up on this PC. Its address is https://<this PC>.<your tailnet>.ts.net/v1/ once tailscale serve runs (docs/LINUX.md).'),
-      el('div', 'set-sub', 'API KEY'),
+      elc('div', 'set-sub', 'API KEY'),
       row(key),
       row(reveal, copy(kb.token, 'API key'), renew),
-      el('div', 'set-sub', 'MODEL'),
+      elc('div', 'set-sub', 'MODEL'),
       row(el('code', 'voice-val', kb.model)),
       steps,
       el('div', 'voice-note', 'Works while this PC is on. The speech engine is English. Only phones on your tailnet reach it.'),

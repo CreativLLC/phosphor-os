@@ -5,7 +5,7 @@ import { newReq, send } from './net.ts';
 import { openPanel } from './projectpanel.ts';
 import { store, working } from './store.ts';
 import { newProject } from './tabs.ts';
-import { button, confirmBox, el, timeAgo, toast } from './ui.ts';
+import { button, caps, confirmBox, el, elc, elsay, timeAgo, toast } from './ui.ts';
 
 // PROJECTS (owner's ask 2026-10-27): every project in one list (open or closed), and + CHAT, one more chat in a
 // project. The list comes from GET /api/projects (server/projects.ts); open chats and how they are doing come live
@@ -56,9 +56,10 @@ export function mountProjects(drawer: HTMLElement, openBtn: HTMLElement, dialog:
     drawer.hidden = true;
     newProject(dialog);
   }, 'project-btn');
+  caps(add, 'NEW PROJECT');
   add.title = 'A project: one lead chat that starts and steers thread chats, with a shared memory file';
   tools.append(add, button('CLOSE', () => (drawer.hidden = true)));
-  head.append(el('h2', '', 'PROJECTS'), tools);
+  head.append(elc('h2', '', 'PROJECTS'), tools);
   drawer.replaceChildren(head, search, list);
 
   let saved: ProjectSummary[] = [];
@@ -85,7 +86,7 @@ export function mountProjects(drawer: HTMLElement, openBtn: HTMLElement, dialog:
     const q = search.value.trim().toLowerCase();
     const shown = rows().filter((p) => !q || p.name.toLowerCase().includes(q));
     list.replaceChildren(...shown.map((p) => projectRow(p, p.tabs, () => (drawer.hidden = true), () => void load())));
-    if (!shown.length) list.append(el('div', 'empty', !loaded ? 'Loading…' : q ? 'No match.' : 'No projects yet. NEW PROJECT starts one.'));
+    if (!shown.length) list.append(elsay('div', 'empty', !loaded ? 'Loading…' : q ? 'No match.' : 'No projects yet. NEW PROJECT starts one.'));
   };
 
   const load = async () => {
@@ -146,14 +147,16 @@ function projectRow(p: ProjectSummary, tabs: TabState[], done: () => void, reloa
   ];
   const chats = el('div', 'project-chats');
   for (const c of names) {
-    const b = button(c.main ? (c.title === p.name ? 'LEAD' : `LEAD: ${c.title}`) : c.title, () => {
+    const name = c.main ? (c.title === p.name ? 'LEAD' : `LEAD: ${c.title}`) : c.title;
+    const b = button(name, () => {
       done();
       c.go();
     }, c.open ? 'open' : 'closed');
+    if (c.main) caps(b, name);
     b.title = c.open ? 'Go to this chat' : 'Closed: open this chat again, in the project';
     chats.append(b);
   }
-  main.append(top, el('span', 'h-meta', meta));
+  main.append(top, elc('span', 'h-meta', meta));
   main.title = tabs.length ? 'Go to this project' : `Reopen this project${p.closed.length ? ` (${p.closed.length} chat${p.closed.length === 1 ? '' : 's'})` : ': a new lead chat on its memory file'}`;
   main.onclick = () => {
     done();
@@ -165,7 +168,7 @@ function projectRow(p: ProjectSummary, tabs: TabState[], done: () => void, reloa
   // files, delete: projectpanel.ts).
   const tools = el('div', 'project-tools');
   if (tabs.length) {
-    const add = button('+ CHAT', () => newProjectChat(p));
+    const add = caps(button('+ CHAT', () => newProjectChat(p)), '+ CHAT');
     add.title = 'A new chat in this project';
     tools.append(add);
   }
@@ -180,7 +183,7 @@ function projectRow(p: ProjectSummary, tabs: TabState[], done: () => void, reloa
 // data/projects-deleted/. True when it went.
 export async function deleteProject(p: ProjectSummary, tabs: TabState[]): Promise<boolean> {
   const open = tabs.length ? ` Its ${tabs.length} open chat${tabs.length === 1 ? ' closes' : 's close'}.` : '';
-  if (!(await confirmBox(`DELETE ${p.name.toUpperCase()}?`, `The project and its memory file go away.${open} The chats stay in HISTORY as plain chats.`, 'DELETE'))) return false;
+  if (!(await confirmBox(`DELETE ${p.name.toUpperCase()}?`, elsay('p', '', `The project and its memory file go away.${open} The chats stay in HISTORY as plain chats.`), 'DELETE', `Delete ${p.name}?`))) return false;
   if (store.demo) return toast('Not deleted: this is the demo.'), false;
   try {
     const r = await fetch(`/api/projects/${encodeURIComponent(p.id)}/delete`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
@@ -221,8 +224,14 @@ export function newProjectChat(p: { id: string; name: string }, from?: FirstMess
   };
   const buttons = el('div', 'buttons');
   buttons.append(button('START', () => void start(), 'primary'), button('CANCEL', () => dialog.close()));
-  const help = el('p', 'project-help', 'A new chat in this project: same folder and shared memory file. It sits with the others in the tab bar and THREADS, and the lead chat can see it and send it work.');
-  dialog.replaceChildren(el('h2', '', `NEW CHAT IN ${p.name.toUpperCase()}`), help, input, first.block, buttons);
+  const help = elsay('p', 'project-help', 'A new chat in this project: same folder and shared memory file. It sits with the others in the tab bar and THREADS, and the lead chat can see it and send it work.');
+  dialog.replaceChildren(headWithName('NEW CHAT IN', p.name), help, input, first.block, buttons);
   if (!dialog.open) dialog.showModal();
   input.focus();
+}
+
+function headWithName(text: string, name: string): HTMLElement {
+  const h = el('h2');
+  h.append(caps(el('span'), text), ' ', el('span', 'caps', name));
+  return h;
 }

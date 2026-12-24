@@ -1954,6 +1954,9 @@ html[data-theme='lcars'] {
     text-align: right;
     text-transform: none;
     padding: 6px 16px;
+    &.caps {
+      text-transform: uppercase;
+    }
   }
 
   .folder::before {

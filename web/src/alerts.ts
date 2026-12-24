@@ -2,7 +2,7 @@ import './alerts.css';
 import type { PushDevice, PushPrefs, PushStatusResponse } from '../../shared/protocol.ts';
 import { send } from './net.ts';
 import { store } from './store.ts';
-import { button, el, timeAgo, toast } from './ui.ts';
+import { button, el, elc, foldLabel, say, timeAgo, toast } from './ui.ts';
 
 // ALERTS: a buzz when Claude finishes a turn (DONE) or waits for you (NEEDS YOU).
 // - Browsers with Web Push (the phone) subscribe; the PC sends the alert (server/push.ts) and the service worker
@@ -408,7 +408,7 @@ function statusText(): string {
 export function alertsSection(): HTMLElement {
   const box = el('div', 'set-alerts');
   const status = el('div', 'alerts-note');
-  note = (text) => (status.textContent = text);
+  note = (text) => (say(status, text));
 
   const onBtn = button('ON', () => void turnOn());
   const offBtn = button('OFF', () => void turnOff());
@@ -453,19 +453,20 @@ export function alertsSection(): HTMLElement {
     };
   }
   const quietTimes = el('div', 'alerts-quiet');
-  quietTimes.append(from, el('span', '', 'TO'), to);
+  quietTimes.append(from, elc('span', '', 'TO'), to);
   const quiet = el('div', 'seg');
   quiet.append(quietOff, quietOn);
   const options = el('div', 'alerts-options');
-  options.append(el('div', 'set-label', 'ALERT WHEN'), when, el('div', 'set-label', 'QUIET HOURS'), quiet, quietTimes);
+  options.append(elc('div', 'set-label', 'ALERT WHEN'), when, elc('div', 'set-label', 'QUIET HOURS'), quiet, quietTimes);
 
   const list = el('div', 'alerts-devices');
   list.hidden = true;
-  const devBtn = button('DEVICES ▸', () => {
+  const devBtn = button('', () => {
     list.hidden = !list.hidden;
-    devBtn.textContent = list.hidden ? 'DEVICES ▸' : 'DEVICES ▾';
+    foldLabel(devBtn, 'DEVICES', !list.hidden);
     if (!list.hidden) void loadDevices();
   }, 'alerts-devbtn');
+  foldLabel(devBtn, 'DEVICES', false);
   devBtn.title = 'Every phone and browser that gets push alerts';
 
   renderDevices = () => {
@@ -496,7 +497,7 @@ export function alertsSection(): HTMLElement {
     }
     quietTimes.hidden = !local.quiet;
     options.hidden = !on;
-    status.textContent = statusText();
+    say(status, statusText());
     status.classList.toggle('alerts-warn', canNotify() && Notification.permission === 'denied');
     renderDevices();
   };
@@ -509,7 +510,7 @@ export function alertsSection(): HTMLElement {
     if (!list.hidden || local.id) void loadDevices();
   }).observe(box);
 
-  box.append(el('div', 'set-label', 'ALERTS ON THIS DEVICE'), power, status, options, devBtn, list);
+  box.append(elc('div', 'set-label', 'ALERTS ON THIS DEVICE'), power, status, options, devBtn, list);
   return box;
 }
 
@@ -527,7 +528,7 @@ function deviceRow(d: PushDevice): HTMLElement {
   const what = [d.prefs.done && 'DONE', d.prefs.needs && 'NEEDS YOU', d.prefs.comments !== false && 'COMMENTS'].filter(Boolean).join(', ') || 'NOTHING';
   const health = d.lastError ? `Problem: ${d.lastError}` : d.lastOkAt ? `Last alert ${timeAgo(d.lastOkAt)}` : `Added ${timeAgo(d.createdAt)}`;
   const info = el('div', 'alerts-dev-info');
-  info.append(el('div', 'alerts-dev-name', `${d.label.toUpperCase()}${mine ? ' (THIS)' : ''}`), el('div', 'alerts-dev-meta', `${what}${d.prefs.quiet ? `, QUIET ${d.prefs.quiet.from}-${d.prefs.quiet.to}` : ''}. ${health}`));
+  info.append(elc('div', 'alerts-dev-name', `${d.label.toUpperCase()}${mine ? ' (THIS)' : ''}`), el('div', 'alerts-dev-meta', `${what}${d.prefs.quiet ? `, QUIET ${d.prefs.quiet.from}-${d.prefs.quiet.to}` : ''}. ${health}`));
   const rename = button('RENAME', () => {
     const label = prompt('Name this device', d.label);
     if (!label?.trim()) return;

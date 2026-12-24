@@ -2,7 +2,7 @@ import { cacheOf, compressButton, contextGauge, watchCache } from './context.ts'
 import type { Mission, TabState } from '../../shared/protocol.ts';
 import { routerCard } from './routercard.ts';
 import { store, watchActive } from './store.ts';
-import { button, el, folderName, shortPath } from './ui.ts';
+import { button, caps, el, elc, folderName, shortPath } from './ui.ts';
 import { usageGauge, usagePanel } from './usage.ts';
 
 // HUD (owner: HUD team).
@@ -183,35 +183,35 @@ export function mountProgress(root: HTMLElement): void {
     const stepNo = p && p.cur >= 0 ? `${p.cur + 1}/${p.total}` : '';
     switch (state) {
       case 'attn':
-        tag.textContent = 'AWAITING YOUR OK';
+        caps(tag, 'AWAITING YOUR OK');
         msg.textContent = waitingFor(tab!);
         break;
       case 'done':
-        tag.textContent = 'COMPLETE';
+        caps(tag, 'COMPLETE');
         msg.textContent = tab!.mission!.title;
         break;
       case 'steps':
-        tag.textContent = `STEP ${stepNo}`;
+        caps(tag, `STEP ${stepNo}`);
         msg.textContent = stepLine;
         break;
       case 'crew':
-        tag.textContent = `CREW WORKING (${crew.length})`;
+        caps(tag, `CREW WORKING (${crew.length})`);
         msg.textContent = crew[0].description;
         break;
       case 'paused':
-        tag.textContent = `YOUR TURN ${stepNo}`;
+        caps(tag, `YOUR TURN ${stepNo}`);
         msg.textContent = stepLine;
         break;
       case 'busy':
-        tag.textContent = /^thinking/i.test(tab!.activity) ? 'THINKING' : 'WORKING';
+        caps(tag, /^thinking/i.test(tab!.activity) ? 'THINKING' : 'WORKING');
         msg.textContent = tab!.activity;
         break;
       case 'standby':
-        tag.textContent = 'YOUR TURN';
+        caps(tag, 'YOUR TURN');
         msg.textContent = '';
         break;
       default:
-        tag.textContent = '';
+        caps(tag, '');
         msg.textContent = '';
     }
     msg.hidden = !msg.textContent;
@@ -274,7 +274,7 @@ export function mountMission(root: HTMLElement): void {
   const sum = section('SUMMARY', summary);
 
   // NOW
-  const alert = el('div', 'ms-alert', 'AWAITING YOUR OK');
+  const alert = elc('div', 'ms-alert', 'AWAITING YOUR OK');
   const nowText = el('span', 'ms-now-text');
   const cursor = el('span', 'ms-cursor');
   cursor.setAttribute('aria-hidden', 'true');

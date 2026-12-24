@@ -36,6 +36,11 @@
   color: var(--ph-bright);
   font-size: var(--fs);
   letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.fx-sign {
+  white-space: pre;
 }
 
 .fx-cwd {

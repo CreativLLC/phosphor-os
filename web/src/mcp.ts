@@ -1,6 +1,6 @@
 import type { McpAction, McpResponse, McpServer } from '../../shared/protocol.ts';
 import { store } from './store.ts';
-import { button, el, folderName, toast } from './ui.ts';
+import { button, caps, el, elc, elsay, folderName, toast } from './ui.ts';
 
 // MCP screen: the MCP servers (tools from other apps, like Gmail) this chat can use, with a status for each,
 // RECONNECT and TURN ON / TURN OFF. Opened from the MCP button or by typing /mcp.
@@ -32,9 +32,9 @@ export function mountMcp(drawerEl: HTMLElement, openBtn: HTMLElement): void {
   const head = el('div', 'drawer-head');
   const tools = el('div', 'mcp-head-tools');
   tools.append(button('REFRESH', () => void load()), button('CLOSE', closeMcp));
-  head.append(el('h2', '', 'MCP SERVERS'), tools);
+  head.append(caps(el('h2'), 'MCP SERVERS'), tools);
   const foot = el('p', 'mcp-foot');
-  foot.append('Add a server: in a terminal, run ', el('code', '', 'claude mcp add'), '. Then press REFRESH.');
+  foot.append('Add a server: in a terminal, run ', el('code', '', 'claude mcp add'), elsay('span', '', '. Then press REFRESH.'));
   drawer.replaceChildren(head, sub, list, foot);
   drawer.tabIndex = -1; // takes focus when opened
   // Esc closes it, wherever the focus is (a pressed button is redrawn, so focus can drop to the page).
@@ -122,7 +122,7 @@ function render(servers: McpServer[], error?: string): void {
   const count = (st: string) => servers.filter((s) => s.status === st).length;
   if (servers.length) {
     const parts = [`${count('connected')} ON`, count('needs-auth') && `${count('needs-auth')} NEED LOGIN`, count('failed') && `${count('failed')} FAILED`, count('disabled') && `${count('disabled')} OFF`];
-    rows.push(el('div', 'mcp-count', parts.filter(Boolean).join(' · ')));
+    rows.push(elc('div', 'mcp-count', parts.filter(Boolean).join(' · ')));
   }
   // Problems first, then on, then off; by name inside each group.
   const order = ['needs-auth', 'failed', 'pending', 'connected', 'disabled'];
@@ -134,12 +134,12 @@ function render(servers: McpServer[], error?: string): void {
 function row(s: McpServer): HTMLElement {
   const st = STATUS[s.status] ?? { label: s.status.toUpperCase(), cls: 'wait', help: '' };
   const r = el('div', `mcp-row mcp-${st.cls}`);
-  const lamp = el('span', 'mcp-lamp', st.label);
+  const lamp = caps(el('span', 'mcp-lamp'), st.label);
   lamp.title = st.help;
   const name = el('span', 'mcp-name', shortName(s.name));
   const meta = [SOURCES[s.source] ?? s.source.toUpperCase(), s.tools.length ? `${s.tools.length} TOOLS` : '', /^\d/.test(s.version ?? '') ? `v${s.version}` : ''].filter(Boolean).join(' · ');
   const top = el('div', 'mcp-top');
-  top.append(lamp, name, el('span', 'mcp-meta', meta));
+  top.append(lamp, name, caps(el('span', 'mcp-meta'), meta));
   r.append(top);
 
   if (s.status === 'needs-auth') {
@@ -149,9 +149,9 @@ function row(s: McpServer): HTMLElement {
       link.href = CONNECTORS_URL;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      help.append('Log in at ', link, '. Then press RECONNECT.');
+      help.append('Log in at ', link, elsay('span', '', '. Then press RECONNECT.'));
     } else {
-      help.append('Log in from a terminal: run ', el('code', '', 'claude'), ', type ', el('code', '', '/mcp'), ', pick this server. Then press RECONNECT.');
+      help.append('Log in from a terminal: run ', el('code', '', 'claude'), ', type ', el('code', '', '/mcp'), elsay('span', '', ', pick this server. Then press RECONNECT.'));
     }
     r.append(help);
   } else if (s.error) {
@@ -160,13 +160,13 @@ function row(s: McpServer): HTMLElement {
 
   if (s.tools.length) {
     const d = el('details', 'mcp-tools');
-    d.append(el('summary', '', 'TOOLS'), el('p', '', s.tools.join(', ')));
+    d.append(elc('summary', '', 'TOOLS'), el('p', '', s.tools.join(', ')));
     r.append(d);
   }
 
   const btns = el('div', 'mcp-btns');
   if (busy.has(s.name)) {
-    btns.append(el('span', 'mcp-working', 'WORKING…'));
+    btns.append(elc('span', 'mcp-working', 'WORKING…'));
   } else {
     if (s.status !== 'disabled') btns.append(button('RECONNECT', () => void act(s.name, 'reconnect')));
     btns.append(s.status === 'disabled' ? button('TURN ON', () => void act(s.name, 'enable')) : button('TURN OFF', () => void act(s.name, 'disable')));

@@ -11,7 +11,7 @@ import { store, watchActive } from './store.ts';
 import { getSettings } from './settings.ts';
 import { shellApi } from './shellapi.ts';
 import { clock, thinkGist } from './thinkgist.ts';
-import { button, el, toast } from './ui.ts';
+import { button, caps, el, elc, elsay, toast } from './ui.ts';
 import { whenFull, whenText } from './when.ts';
 
 export const MODE_LABELS: Record<string, string> = {
@@ -76,7 +76,10 @@ export function mountChat(logEl: HTMLElement, composer: HTMLElement): void {
   const askBtn = composer.querySelector('#ask') as HTMLButtonElement;
   const mode = composer.querySelector('#mode') as HTMLSelectElement;
 
-  for (const m of PICKER_MODES) mode.append(new Option(MODE_LABELS[m] ?? m.toUpperCase(), m));
+  for (const m of PICKER_MODES) {
+    const label = MODE_LABELS[m] ?? m;
+    mode.append(new Option(label[0].toUpperCase() + label.slice(1).toLowerCase(), m)); // capitals: theme.css
+  }
   mode.onchange = () => {
     mode.classList.toggle('bypass', mode.value === 'bypassPermissions');
     if (store.active) send({ t: 'mode', tab: store.active, mode: mode.value as Mode });
@@ -241,7 +244,7 @@ function renderAll(): void {
   }
   for (const n of nodes) if (n.classList.contains('tool-group')) updateGroup(n);
   log.replaceChildren(...nodes);
-  if (tab.items.length === 0) log.append(el('div', 'empty', `READY. Working in ${tab.info.cwd}`));
+  if (tab.items.length === 0) log.append(elsay('div', 'empty', `READY. Working in ${tab.info.cwd}`));
   pinned = true;
   stick();
 }
@@ -415,6 +418,7 @@ function render(item: Item): HTMLElement {
       const who = whoLine(item.auto ? '> AUTO-CONTINUE' : from || '> YOU');
       if (from) box.classList.add('project-msg');
       if (item.auto) box.classList.add('auto');
+      box.dataset.len = item.text.length > 260 || item.text.split('\n').length > 6 ? 'l' : item.text.length > 90 ? 'm' : 's'; // PLAIN sets a short message as a headline
       const label = item.text.split('\n')[0].slice(0, 40) || item.attachments?.[0]?.name || 'attachment';
       if (!item.paint && !store.tabs.get(tab)?.info.agent) {
         const undo = button('UNDO FROM HERE', () => askUndo(tab, item.id, label), 'undo-btn');
@@ -440,6 +444,7 @@ function render(item: Item): HTMLElement {
       const body = el('div', 'body md');
       setMarkdown(body, item.text);
       const who = whoLine(`> ${item.who?.toUpperCase() ?? 'CLAUDE'}`);
+      if (item.who) box.classList.add('named'); // another AI: looks that hide CLAUDE still show this name
       if (item.at) {
         const when = el('span', 'when', whenText(item.at));
         when.dataset.at = String(item.at);
@@ -527,9 +532,9 @@ function showPicture(url: string, alt: string, path?: string): void {
   dlg.onclose = () => dlg.remove();
   const row = el('div', 'img-row');
   if (path && shellApi?.openImage) {
-    row.append(button('OPEN IN VIEWER', () => void shellApi!.openImage!(path).then((ok) => (ok ? close() : toast("Couldn't open the picture."))), 'img-btn'));
+    row.append(caps(button('', () => void shellApi!.openImage!(path).then((ok) => (ok ? close() : toast("Couldn't open the picture."))), 'img-btn'), 'OPEN IN VIEWER'));
   }
-  row.append(button('CLOSE', close, 'img-btn'));
+  row.append(caps(button('', close, 'img-btn'), 'CLOSE'));
   dlg.append(img, row);
   document.body.append(dlg);
   dlg.showModal();
@@ -578,14 +583,14 @@ function renderImage(box: HTMLElement, item: ImageItem): void {
     img.height = item.height;
     link.append(img);
     const row = el('div', 'img-row');
-    const save = el('a', 'img-btn', 'SAVE');
+    const save = elc('a', 'img-btn', 'SAVE');
     save.href = url;
     save.download = item.file;
     save.title = item.video ? 'Download the clip' : 'Download the PNG';
     row.append(save);
     const path = item.path;
     if (path && shellApi?.showInFolder) {
-      row.append(button('SHOW IN FOLDER', () => void shellApi!.showInFolder!(path).then((ok) => ok || toast("Couldn't open the file manager.")), 'img-btn'));
+      row.append(caps(button('', () => void shellApi!.showInFolder!(path).then((ok) => ok || toast("Couldn't open the file manager.")), 'img-btn'), 'SHOW IN FOLDER'));
     }
     row.append(el('span', 'img-facts', [...facts, item.ms ? secs(item.ms) : ''].filter(Boolean).join(' · ')));
     row.title = path ?? '';

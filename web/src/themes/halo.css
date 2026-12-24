@@ -1,0 +1,297 @@
+/* HALO: a dark room with one light in it. The light is the AI.
+   The ideas, so keep them:
+   - One light, two places: the ring at the top left (who works here) and the glow under the message box (where you talk to
+     it). Cool while it rests or works, warm when it is your turn. Nothing else on the screen glows.
+   - The sides are dark glass that floats free of the edges; the chat between them has no frame at all.
+   - Your message is a small bubble on the right; the answer is plain text.
+   The light is made of gradients, never of blur filters: Firefox paints it once and only its opacity moves.
+   What it shares with PLAIN (shapes, spacing, every other screen) is in modern.css. */
+
+@import '../fonts/cal-sans-ui/cal-sans-ui.css';
+
+/* Colors that can fade from one to the next (the light changes in the elements that show it, not on the whole page). */
+@property --l1 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #6d5cff;
+}
+@property --l2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #27b8ff;
+}
+@property --l3 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ff5fa8;
+}
+
+:root[data-theme='halo'] {
+  --font: 'Cal Sans UI', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --l1: #6d5cff;
+  --l2: #27b8ff;
+  --l3: #ff5fa8;
+
+  --m-ground: #08080a;
+  --m-page: #08080a;
+  --m-side: #111115;
+  --m-card: #141419;
+  --m-pop: #18181d;
+  --m-field: rgb(255 255 255 / 0.05);
+  --m-ink: #f5f5f9;
+  --m-ink-2: #dcdce4;
+  --m-ink-on: #0b0b0e;
+  --m-text: #c6c7d1;
+  --m-dim: #9091a0;
+  --m-press: rgb(255 255 255 / 0.075);
+  --m-press-2: rgb(255 255 255 / 0.135);
+  --m-track: rgb(255 255 255 / 0.06);
+  --m-lift: #33333c;
+  --m-lift-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 1px 3px rgb(0 0 0 / 0.5);
+  --m-hair: rgb(255 255 255 / 0.075);
+  --m-hair-2: rgb(255 255 255 / 0.12);
+  --m-hair-3: rgb(255 255 255 / 0.26);
+  --m-hills: rgb(255 255 255 / 0.22);
+  --m-edge: rgb(255 255 255 / 0.16);
+  --m-code: #121217;
+  --m-code-btn: #24242b;
+  --m-ask: #15151a;
+  --m-ask-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.07);
+  --m-ask-well: #0c0c0f;
+  --m-card-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  --m-pop-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 24px 60px rgb(0 0 0 / 0.65);
+  --m-float: 0 0 0 1px rgb(255 255 255 / 0.12), 0 4px 12px rgb(0 0 0 / 0.5);
+  --m-sheet-shadow: none;
+  --m-canvas-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  --m-mark: radial-gradient(closest-side, var(--m-pop) calc(100% - 4px), transparent calc(100% - 3px)), conic-gradient(from 210deg, var(--l1), var(--l2), var(--l3), var(--l1));
+  --m-veil: rgb(0 0 0 / 0.62);
+  --m-tab-x: #2a2a31;
+  --m-tab-x-2: #45454f;
+  --m-scroll: rgb(255 255 255 / 0.22);
+  --m-select: #3d3a75;
+  --m-focus: #a99fff;
+  --m-ring: rgb(169 159 255 / 0.2);
+  --m-link: #cdc7ff;
+  --m-link-line: rgb(205 199 255 / 0.4);
+  --m-step: #f5f5f9;
+  --m-work: #62c8ff;
+  --m-run: #ffffff;
+  --m-good: #46c07a;
+  --m-good-ink: #74dba0;
+  --m-good-wash: rgb(70 192 122 / 0.15);
+  --m-bad: #ff7a70;
+  --m-bad-wash: rgb(255 100 88 / 0.16);
+  --hot: #ff9d3d;
+  --hot-ink: #ffbf73;
+  --hot-wash: rgb(255 157 61 / 0.17);
+
+  --ph-rgb: 225 226 238;
+  --accent-rgb: 169 159 255;
+  --bg: #0c0c0f;
+  --bg-raise: #141419;
+  --bg-deep: #08080a;
+  --bg-hot: #1f1f26;
+  color-scheme: dark;
+}
+
+/* Your turn: the light goes warm. */
+:root[data-theme='halo']:has(#progress[data-state='attn']) {
+  --l1: #ff6a2b;
+  --l2: #ffb640;
+  --l3: #ff4f73;
+}
+
+:root[data-theme='halo'] {
+  .brand::before,
+  .scene::before,
+  .scene::after,
+  #composer::after,
+  .pg-bar .seg {
+    transition: --l1 0.9s, --l2 0.9s, --l3 0.9s, opacity 0.6s;
+  }
+  .brand::before {
+    border: 2.5px solid transparent;
+    background: linear-gradient(var(--m-ground) 0 0) padding-box, conic-gradient(from 210deg, var(--l1), var(--l2), var(--l3), var(--l1)) border-box;
+  }
+
+  /* Glass */
+  #left,
+  #right {
+    background: linear-gradient(180deg, #131317, #0f0f12);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.055), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  }
+
+  /* The ring: the AI in this chat. It turns while it works. */
+  .op .scene {
+    position: relative;
+    order: -1;
+    height: 116px !important;
+    margin-bottom: 4px;
+    border: 0;
+    background: none;
+    overflow: visible;
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      border-radius: 50%;
+      translate: -50% -50%;
+    }
+    /* the light around it: none inside the ring */
+    &::before {
+      width: 176px;
+      height: 176px;
+      background: conic-gradient(from 210deg, var(--l1), var(--l2), var(--l3), var(--l1));
+      -webkit-mask: radial-gradient(closest-side, transparent 36%, rgb(0 0 0 / 0.42) 41%, rgb(0 0 0 / 0.2) 54%, rgb(0 0 0 / 0.07) 74%, transparent);
+      mask: radial-gradient(closest-side, transparent 36%, rgb(0 0 0 / 0.42) 41%, rgb(0 0 0 / 0.2) 54%, rgb(0 0 0 / 0.07) 74%, transparent);
+      opacity: 0.6;
+    }
+    &::after {
+      width: 72px;
+      height: 72px;
+      background: conic-gradient(from 210deg, var(--l1), var(--l2), var(--l3), var(--l1));
+      -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 9px), rgb(0 0 0 / 0.35) calc(100% - 7px), #000 calc(100% - 3px), #000 calc(100% - 1px), transparent);
+      mask: radial-gradient(closest-side, transparent calc(100% - 9px), rgb(0 0 0 / 0.35) calc(100% - 7px), #000 calc(100% - 3px), #000 calc(100% - 1px), transparent);
+    }
+  }
+  .op[data-state='working'] .scene::after {
+    animation: halo-turn 4s linear infinite;
+  }
+  .op[data-state='working'] .scene::before,
+  .op[data-state='alert'] .scene::before {
+    opacity: 1;
+  }
+  .op[data-state='idle'] .scene::after {
+    opacity: 0.7;
+  }
+
+  .ms-step.cur .mk::before {
+    border-color: transparent;
+    background: linear-gradient(var(--m-side) 0 0) padding-box, conic-gradient(from 210deg, var(--l1), var(--l2), var(--l3), var(--l1)) border-box;
+  }
+  .ms-step.cur .mk::after {
+    background: var(--l2);
+  }
+
+  /* Chat */
+  .item.user {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    margin-top: 26px;
+    &:first-child {
+      margin-top: 0;
+    }
+    .who {
+      min-height: 22px;
+      margin-bottom: 2px;
+    }
+    .body {
+      max-width: 84%;
+      padding: 10px 16px;
+      border-radius: 18px 18px 5px 18px;
+      background: #212128;
+      color: var(--m-ink);
+      font-size: var(--fs-body);
+      line-height: 1.5;
+    }
+    .hints {
+      max-width: 84%;
+    }
+  }
+  #log > .empty::before {
+    font-size: calc(var(--fs-body) * 2.5);
+    font-variation-settings: 'GEOM' 100;
+    letter-spacing: -0.03em;
+    text-align: center;
+  }
+
+  /* The bar takes the color of the light. */
+  .pg {
+    column-gap: 14px;
+  }
+  #progress .pg-bar {
+    height: 4px;
+  }
+  #progress[data-state] .pg-bar .seg.on {
+    background: var(--l1);
+  }
+  #progress[data-state] .pg-bar .seg.cur {
+    background: color-mix(in srgb, var(--l1) 45%, transparent);
+  }
+  #progress[data-state='done'] .pg-bar .seg.on {
+    background: var(--m-good);
+  }
+  #progress[data-state='paused'] .pg-bar .seg.on {
+    background: var(--m-dim);
+  }
+
+  /* Narrow: the bar has its own row under the words, clear of the message box. */
+  @container (max-width: 560px) {
+    #progress .pg {
+      height: auto;
+      row-gap: 5px;
+      padding-bottom: 6px;
+    }
+    #progress .pg-bar {
+      height: 3px;
+    }
+  }
+
+  /* The message box and the light under it. */
+  #composer {
+    isolation: isolate;
+    margin-bottom: 28px;
+    border-radius: 20px;
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      border-radius: inherit;
+      background: #16161b;
+      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), inset 0 1px 0 rgb(255 255 255 / 0.08);
+      transition: box-shadow 0.18s;
+    }
+    &:focus-within::before {
+      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.1);
+    }
+    &::after {
+      content: '';
+      position: absolute;
+      z-index: -2;
+      inset: -34px -56px -64px;
+      background: linear-gradient(90deg, var(--l1), var(--l2) 48%, var(--l3));
+      -webkit-mask:
+        linear-gradient(90deg, transparent, #000 17%, #000 83%, transparent),
+        linear-gradient(transparent, rgb(0 0 0 / 0.1) 18%, rgb(0 0 0 / 0.55) 52%, rgb(0 0 0 / 0.42) 68%, rgb(0 0 0 / 0.17) 82%, rgb(0 0 0 / 0.05) 92%, transparent);
+      -webkit-mask-composite: source-in;
+      mask:
+        linear-gradient(90deg, transparent, #000 17%, #000 83%, transparent),
+        linear-gradient(transparent, rgb(0 0 0 / 0.1) 18%, rgb(0 0 0 / 0.55) 52%, rgb(0 0 0 / 0.42) 68%, rgb(0 0 0 / 0.17) 82%, rgb(0 0 0 / 0.05) 92%, transparent);
+      mask-composite: intersect;
+      opacity: 0.75;
+      pointer-events: none;
+    }
+    &.busy::after {
+      animation: halo-breathe 2.8s ease-in-out infinite alternate;
+    }
+  }
+}
+
+@keyframes halo-breathe {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes halo-turn {
+  to {
+    rotate: 1turn;
+  }
+}

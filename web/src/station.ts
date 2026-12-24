@@ -16,7 +16,7 @@ import { addLauncherCommands } from './launcher.ts';
 import { shellApi } from './shellapi.ts';
 import { demoStation, demoUnraid } from './stationdemo.ts';
 import { store } from './store.ts';
-import { button, confirmBox, el, timeAgo, toast } from './ui.ts';
+import { button, caps, confirmBox, el, elsay, timeAgo, toast } from './ui.ts';
 import { mountUnraid, type UnraidPanel } from './unraid.ts';
 
 // STATION: the owner's self-hosted services (Nextcloud, Plex, the *arr apps, the server itself...) in one
@@ -259,6 +259,7 @@ function afterList(): void {
   const cmds = list.map((s) => ({
     id: `station-open:${s.id}`,
     label: `OPEN ${s.name.toUpperCase()}`,
+    nice: { label: `Open ${s.name}` },
     hint: `${hostOf(s.url)} · ${STATE_LABEL[s.status.state] === '----' ? 'STATION' : STATE_LABEL[s.status.state]}`,
     keywords: ['station', s.name, kindLabel(s.kind).toLowerCase(), hostOf(s.url)],
     run: () => {
@@ -336,14 +337,14 @@ function render(): void {
   if (!drawer || drawer.hidden) return;
   const list = data?.services ?? [];
   const n = (st: StationState) => list.filter((s) => s.status.state === st).length;
-  if (error && !data) summary.textContent = error;
-  else if (!list.length) summary.textContent = data ? 'Your self-hosted apps, checked once a minute while this is open.' : 'Loading…';
+  if (error && !data) caps(summary, error);
+  else if (!list.length) caps(summary, data ? 'Your self-hosted apps, checked once a minute while this is open.' : 'Loading…');
   else {
     const u = unraidData;
     const unraidWord = !u?.configured ? '' : u.state !== 'ok' && u.state !== 'loading' ? 'UNRAID NOT ANSWERING' : u.alerts.length ? `UNRAID ${u.alerts.length} ALERT${u.alerts.length === 1 ? '' : 'S'}` : u.state === 'ok' ? 'UNRAID OK' : '';
     const parts = [`${list.length} SERVICE${list.length === 1 ? '' : 'S'}`, `${n('up')} UP`, n('slow') && `${n('slow')} SLOW`, n('down') && `${n('down')} DOWN`, unraidWord, data?.checking ? 'CHECKING…' : 'CHECKS EVERY MINUTE WHILE OPEN'];
-    summary.textContent = parts.filter(Boolean).join(' · ');
-    if (error) summary.textContent += ` · ${error}`;
+    caps(summary, parts.filter(Boolean).join(' · '));
+    if (error) summary.append(` · ${error}`);
   }
   summary.classList.toggle('st-alert', n('down') > 0 || !!unraidData?.alerts.some((a) => a.level === 'alert') || (!!unraidData?.configured && unraidData.state !== 'ok' && unraidData.state !== 'loading'));
   unraid.set(unraidData);
@@ -356,8 +357,8 @@ function render(): void {
     if (!list.length && data) {
       const empty = el('div', 'st-empty');
       empty.append(
-        el('p', '', 'NO SERVICES YET.'),
-        el('p', '', 'Press DISCOVER to look for apps on one of your servers, or ADD to type an address.'),
+        caps(el('p'), 'NO SERVICES YET.'),
+        elsay('p', '', 'Press DISCOVER to look for apps on one of your servers, or ADD to type an address.'),
       );
       grid.replaceChildren(empty);
     } else {
@@ -400,21 +401,22 @@ function update(s: StationEntry): void {
   if (!t) return;
   const st = s.status;
   t.root.className = `st-tile st-${st.state}`;
-  t.lamp.textContent = STATE_LABEL[st.state];
+  caps(t.lamp, STATE_LABEL[st.state]);
   t.lamp.title = st.state === 'unknown' ? 'Not checked yet' : `${STATE_LABEL[st.state]}${st.code ? ` (HTTP ${st.code})` : ''}`;
-  t.ms.textContent = st.ms === null ? '' : `${st.ms} MS`;
+  caps(t.ms, st.ms === null ? '' : `${st.ms} MS`);
   const tags = [hostOf(s.url), kindLabel(s.kind)];
   if (s.selfSigned) tags.push('SELF-SIGNED');
   if (shellApi && s.skin) tags.push('SKIN');
-  t.meta.textContent = tags.join(' · ');
+  caps(t.meta, tags.join(' · '));
   t.meta.title = s.url;
   const when = st.at ? `CHECKED ${timeAgo(st.at).toUpperCase()}` : 'NOT CHECKED YET';
   const seen = st.state === 'down' ? (st.lastUp ? `LAST SEEN ${timeAgo(st.lastUp).toUpperCase()}` : 'NEVER SEEN UP') : '';
-  t.note.textContent = [st.note, seen, when].filter(Boolean).join(' · ');
-  t.note.title = t.note.textContent;
+  const noteText = [st.note, seen, when].filter(Boolean).join(' · ');
+  caps(t.note, noteText);
+  t.note.title = noteText;
   drawSpark(t.spark, s);
   drawDay(t.day, s.day);
-  t.up.textContent = s.day.checks ? `24H ${s.day.upPct}% UP${s.day.avgMs !== null ? ` · AVERAGE ${s.day.avgMs} MS` : ''}` : '24H: NO CHECKS YET';
+  caps(t.up, s.day.checks ? `24H ${s.day.upPct}% UP${s.day.avgMs !== null ? ` · AVERAGE ${s.day.avgMs} MS` : ''}` : '24H: NO CHECKS YET');
   t.up.title = s.day.checks ? `${s.day.checks} check${s.day.checks === 1 ? '' : 's'} in the last 24 hours. Each block is 15 minutes; the newest is on the right.` : 'Checks run every 10 minutes, and every minute while STATION is open.';
 }
 
@@ -510,7 +512,7 @@ function drawDay(cv: HTMLCanvasElement, day: StationDay): void {
 // ---------------------------------------------------------------- add, edit, remove
 
 async function removeService(s: StationEntry): Promise<void> {
-  if (!(await confirmBox('REMOVE SERVICE', `Remove ${s.name} from STATION? Nothing on the server changes.`, 'REMOVE'))) return;
+  if (!(await confirmBox('REMOVE SERVICE', `Remove ${s.name} from Station? Nothing on the server changes.`, 'REMOVE'))) return;
   await post('remove', { id: s.id });
 }
 
@@ -700,7 +702,7 @@ function renderFound(): void {
   const rows = found.results.map((f) => {
     const r = el('div', 'st-found');
     const port = el('span', 'st-port', `:${f.port}`);
-    const app = el('span', 'st-app', f.app.toUpperCase());
+    const app = caps(el('span', 'st-app'), f.app.toUpperCase(), f.app);
     app.title = f.sure ? 'Named from its page' : 'A guess from the port number';
     const where = el('span', 'st-where', f.url + (f.title && f.title !== f.app ? `  "${f.title}"` : ''));
     where.title = f.url;
@@ -709,7 +711,7 @@ function renderFound(): void {
     r.append(port, app, where, act);
     return r;
   });
-  if (!rows.length) rows.push(el('div', 'st-empty', 'NO WEB APPS ANSWERED ON THE USUAL PORTS.'));
+  if (!rows.length) rows.push(caps(el('div', 'st-empty'), 'NO WEB APPS ANSWERED ON THE USUAL PORTS.'));
   discList.replaceChildren(...rows);
 }
 

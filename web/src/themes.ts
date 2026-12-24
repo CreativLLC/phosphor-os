@@ -24,8 +24,8 @@ export type Theme = {
   phosphor: boolean; // an amber/green style screen: sets data-phosphor too
   crt: boolean; // CRT effects (scanlines, glow, curve, flicker) apply; false = flat panel, the CRT setting waits
   accent: boolean; // the ACCENT COLOR setting applies; false = the theme sets --accent itself
-  sounds: 'blip' | 'chirp' | 'console' | 'synth' | 'lute' | 'hall'; // sound set in sound.ts
-  boot: 'terminal' | 'lcars' | 'city' | 'quest' | 'book' | 'gate'; // boot screen in boot.ts
+  sounds: 'blip' | 'chirp' | 'console' | 'synth' | 'lute' | 'hall' | 'tap' | 'glass'; // sound set in sound.ts
+  boot: 'terminal' | 'lcars' | 'city' | 'quest' | 'book' | 'gate' | 'line' | 'ring'; // boot screen in boot.ts
 };
 
 export const THEMES = [
@@ -36,6 +36,8 @@ export const THEMES = [
   { id: 'quest', label: '16-BIT', title: '16-bit role-playing game: blue windows, pixel type, a pixel world behind', screen: '#0a0b48', phosphor: false, crt: false, accent: false, sounds: 'console', boot: 'quest' },
   { id: 'parchment', label: 'PARCHMENT', title: 'An old book on a map table: warm paper, brown ink, red titles (light)', screen: '#cdb07a', phosphor: false, crt: false, accent: false, sounds: 'lute', boot: 'book' },
   { id: 'dungeon', label: 'DUNGEON', title: 'Old school high fantasy: black leather, iron and gold, blood red, gothic titles', screen: '#17120e', phosphor: false, crt: false, accent: false, sounds: 'hall', boot: 'gate' },
+  { id: 'plain', label: 'PLAIN', title: 'Modern and quiet: a white sheet, black type, one line (light)', screen: '#f1f1ef', phosphor: false, crt: false, accent: false, sounds: 'tap', boot: 'line' },
+  { id: 'halo', label: 'HALO', title: 'Modern and dark: one ring of light that shows what the AI does', screen: '#08080a', phosphor: false, crt: false, accent: false, sounds: 'glass', boot: 'ring' },
 ] as const satisfies readonly Theme[];
 
 export type ThemeId = (typeof THEMES)[number]['id'];

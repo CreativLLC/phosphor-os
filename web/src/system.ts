@@ -1,5 +1,5 @@
 import type { LocalSpeed, LocalSpeedRun, SystemResponse, SystemVolume } from '../../shared/protocol.ts';
-import { confirmBox, el } from './ui.ts';
+import { caps, confirmBox, el, elc } from './ui.ts';
 import { segBar } from './usage.ts';
 
 // SYS panel (right column, next to MISSION and FILES): clock, uptime, CPU / RAM / GPU / VRAM gauges with a
@@ -179,7 +179,7 @@ function gauge(key: string, series: Series | null) {
   const bar = segBar(0, SEGS);
   const val = el('span', 'sys-v', '--%');
   const detail = el('div', 'sys-d');
-  root.append(el('span', 'sys-k', key), bar, val);
+  root.append(caps(el('span', 'sys-k'), key), bar, val);
   const spark = series ? el('canvas', 'sys-spark') : null;
   const side = el('span', 'sys-side');
   if (spark) root.append(el('span'), spark, side);
@@ -190,7 +190,7 @@ function gauge(key: string, series: Series | null) {
       light(bar, pct);
       val.textContent = pctText(pct);
       root.classList.toggle('hot', pct !== null && pct >= HOT);
-      detail.textContent = text;
+      caps(detail, text);
       detail.title = text;
       side.textContent = sideText;
       side.title = sideTitle;
@@ -229,8 +229,8 @@ export function mountSystem(root: HTMLElement): void {
       .join('')
       .trim();
     ampm.textContent = parts.find((p) => p.type === 'dayPeriod')?.value.toUpperCase() ?? '';
-    date.textContent = dateFmt.format(now).toUpperCase();
-    up.textContent = data ? `UP ${upText(data.uptime + (Date.now() - dataAt) / 1000)}` : '';
+    date.textContent = dateFmt.format(now);
+    caps(up, data ? `UP ${upText(data.uptime + (Date.now() - dataAt) / 1000)}` : '');
   };
   const runClock = (on: boolean) => {
     clearTimeout(tick);
@@ -251,20 +251,20 @@ export function mountSystem(root: HTMLElement): void {
   const cpu = gauge('CPU', 'cpu');
   const cores = el('canvas', 'sys-cores');
   const coresRow = el('div', 'sys-g sys-cores-row');
-  coresRow.append(el('span', 'sys-k', 'CORE'), cores);
+  coresRow.append(caps(el('span', 'sys-k'), 'CORE'), cores);
   const ram = gauge('RAM', 'mem');
   const gpu = gauge('GPU', 'gpu');
   const vram = gauge('VRAM', 'vram');
   const gpuModel = el('div', 'sys-d sys-gpu-model');
   const gpuModelText = el('span', 'sys-gpu-model-name');
   // UNLOAD: the local chat models give the video memory back (POST /api/system/unload); the next local chat loads one.
-  const unload = el('button', 'sys-unload', 'UNLOAD');
+  const unload = elc('button', 'sys-unload', 'UNLOAD');
   unload.type = 'button';
   unload.title = 'Free the video memory: unload the local AI models. The next local chat loads one again.';
   unload.addEventListener('click', async () => {
     if (data?.localSpeed?.live && !(await confirmBox('UNLOAD NOW?', 'A local model is answering right now. A Strata answer finishes first; another model stops mid-answer.', 'UNLOAD'))) return;
     unload.disabled = true;
-    unload.textContent = 'UNLOADING…';
+    caps(unload, 'UNLOADING…');
     try {
       const r = await fetch('/api/system/unload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       const j = (await r.json()) as { gpuModels?: string[] };
@@ -273,7 +273,7 @@ export function mountSystem(root: HTMLElement): void {
       /* the next poll shows the state */
     }
     unload.disabled = false;
-    unload.textContent = 'UNLOAD';
+    caps(unload, 'UNLOAD');
     render();
   });
   gpuModel.append(gpuModelText, unload);
@@ -289,7 +289,7 @@ export function mountSystem(root: HTMLElement): void {
     const r = el('div', 'sys-g sys-net');
     const cv = el('canvas', 'sys-spark');
     const v = el('span', 'sys-v');
-    r.append(el('span', 'sys-k', key), cv, v);
+    r.append(caps(el('span', 'sys-k'), key), cv, v);
     return { r, cv, v };
   };
   const down = netRow('DOWN');
@@ -335,7 +335,7 @@ export function mountSystem(root: HTMLElement): void {
     errLine.hidden = !error;
     errLine.textContent = error;
     showClock();
-    top.extra.textContent = d?.host.toUpperCase() ?? '';
+    caps(top.extra, d?.host.toUpperCase() ?? '');
     if (!d) return;
 
     const c = d.cpu;
@@ -349,7 +349,7 @@ export function mountSystem(root: HTMLElement): void {
     gpu.root.hidden = vram.root.hidden = !d.gpu;
     const loaded = d.gpuModels ?? [];
     gpuModel.hidden = !d.gpu || !loaded.length;
-    gpuModelText.textContent = `LOADED: ${loaded.join(', ')}`;
+    caps(gpuModelText, `LOADED: ${loaded.join(', ')}`);
     gpuModel.title = 'Local AI model in video memory';
     speed.show(d.localSpeed);
     // The local image model at work: PAINTING 12/30 steps · 14 s (+ how many wait).
@@ -357,7 +357,7 @@ export function mountSystem(root: HTMLElement): void {
     paint.hidden = !p;
     if (p) {
       const head = p.phase === 'Painting' && p.steps ? `PAINTING ${p.step}/${p.steps} steps` : p.phase.toUpperCase();
-      paint.textContent = `${head} · ${secs(p.ms)}${p.queued ? ` · ${p.queued} waiting` : ''}`;
+      caps(paint, `${head} · ${secs(p.ms)}${p.queued ? ` · ${p.queued} waiting` : ''}`);
       paint.title = `${p.model}: making a picture`;
     }
     if (d.gpu) {
@@ -383,7 +383,7 @@ export function mountSystem(root: HTMLElement): void {
       diskRows = d.disks.map((x) => {
         const row = el('div', 'sys-disk');
         const name = el('span', 'sys-disk-name', x.name);
-        if (x.label) name.append(el('span', 'sys-disk-label', ` ${x.label.toUpperCase()}`));
+        if (x.label) name.append(elc('span', 'sys-disk-label', ` ${x.label.toUpperCase()}`));
         name.title = x.label ? `${x.name} ${x.label}` : x.name;
         const size = el('span', 'sys-disk-size');
         const bar = segBar(0, SEGS);
@@ -438,7 +438,7 @@ function localSpeedBlock() {
   root.append(l1, l2, l3);
   const line = (e: HTMLElement, text: string) => {
     e.hidden = !text;
-    e.textContent = text;
+    caps(e, text);
   };
   // "~640 read" beside a write speed, "~640 tok/s read" alone.
   const read = (r: { readTps: number | null; readExact?: boolean }, alone = false) => (r.readTps === null ? '' : `${r.readExact ? '' : '~'}${tps(r.readTps)}${alone ? ' tok/s' : ''} read`);
@@ -481,7 +481,7 @@ function volumeControl() {
   bar.setAttribute('aria-label', 'PC volume');
   bar.setAttribute('aria-valuemin', '0');
   bar.setAttribute('aria-valuemax', '100');
-  const mute = el('button', 'sys-mute', 'MUTE');
+  const mute = elc('button', 'sys-mute', 'MUTE');
   mute.type = 'button';
   const row = el('div', 'sys-vol');
   row.append(bar, mute);
@@ -501,8 +501,8 @@ function volumeControl() {
     bar.classList.toggle('muted', v.muted);
     bar.setAttribute('aria-valuenow', String(v.pct));
     bar.setAttribute('aria-valuetext', `${v.pct}%${v.muted ? ', muted' : ''}`);
-    h.extra.textContent = v.muted ? `MUTED ${v.pct}%` : `${v.pct}%`;
-    mute.textContent = v.muted ? 'MUTED' : 'MUTE';
+    caps(h.extra, v.muted ? `MUTED ${v.pct}%` : `${v.pct}%`);
+    caps(mute, v.muted ? 'MUTED' : 'MUTE');
     mute.classList.toggle('on', v.muted);
     mute.setAttribute('aria-pressed', String(v.muted));
   };

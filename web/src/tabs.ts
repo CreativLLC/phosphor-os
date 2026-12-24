@@ -6,7 +6,7 @@ import { newProjectChat } from './projects.ts';
 import { openPanel } from './projectpanel.ts';
 import { store, working } from './store.ts';
 import { shellApi } from './shellapi.ts';
-import { button, editInline, el, folderName, pickBox } from './ui.ts';
+import { button, caps, editInline, el, elc, elsay, folderName, pickBox, sign } from './ui.ts';
 
 // Projects whose threads are folded away in the tab bar (this browser only).
 const FOLD_KEY = 'phosphor-os.folded-projects';
@@ -167,7 +167,7 @@ export function mountTabs(nav: HTMLElement, dialog: HTMLDialogElement): void {
       const busy = members.filter((x) => working(x)).length;
       const n = members.length;
       const head = button('', () => toggleFold(p.id), 'tab-group-label');
-      head.append(el('span', 'tab-dot'), `${fold ? '▸' : '▾'} `, el('span', 'tab-group-name', p.name));
+      head.append(el('span', 'tab-dot'), sign('fold-sign', fold ? '▸ ' : '▾ '), el('span', 'tab-group-name', p.name));
       if (fold) head.append(el('span', 'tab-group-count', String(n)));
       head.title = `Project "${p.name}": ${n} chat${n === 1 ? '' : 's'}${busy ? `, ${busy} working` : ''}. Click to ${fold ? 'show' : 'fold'} them. Right-click: the project panel.`;
       head.classList.toggle('busy', busy > 0);
@@ -240,10 +240,10 @@ async function tabMenu(t: TabState, rename: () => void): Promise<void> {
     ...(t.info.agent ? [] : [{ label: 'FORK (COPY THIS CHAT)', value: { do: 'fork' as const } }]),
     ...(leadGone ? [{ label: 'OPEN THE LEAD CHAT', value: { do: 'lead' as const } }] : []),
     ...(here ? [{ label: 'PROJECT PANEL (INSTRUCTIONS, MEMORY, FILES)', value: { do: 'panel' as const } }] : []),
-    ...(here ? [{ label: `REMOVE FROM PROJECT (${here.name.toUpperCase()})`, value: { do: 'move' as const, project: null } }] : []),
+    ...(here ? [{ label: `REMOVE FROM PROJECT (${here.name.toUpperCase()})`, nice: `Remove from project (${here.name})`, value: { do: 'move' as const, project: null } }] : []),
     ...(projects.length ? [{ head: here ? 'MOVE TO PROJECT' : 'ADD TO PROJECT' }] : []),
-    ...projects.map((p) => ({ label: p.name, value: { do: 'move' as const, project: p.id } })),
-  ]);
+    ...projects.map((p) => ({ label: p.name, nice: p.name, value: { do: 'move' as const, project: p.id } })),
+  ], t.meta.title);
   if (!pick) return;
   if (pick.do === 'rename') rename();
   else if (pick.do === 'fork') forkChat(t.meta.id);
@@ -263,13 +263,13 @@ export async function openNewTab(dialog: HTMLDialogElement): Promise<void> {
   const list = el('div', 'folder-list');
   const first = firstMessage(dialog, 'chat');
   const cancel = button('CANCEL', () => dialog.close());
-  const project = button('NEW PROJECT…', () => newProject(dialog, first), 'folder project-btn');
+  const project = caps(button('NEW PROJECT…', () => newProject(dialog, first), 'folder project-btn'), 'NEW PROJECT…');
   project.title = 'A project: one lead chat that starts and steers thread chats, with a shared memory file';
   // In a project now: one more chat in it is offered first (projects.ts).
   const here = store.current()?.meta.project;
   const inProject = here ? button(`IN THIS PROJECT: ${here.name}…`, () => newProjectChat(here, first), 'folder project-btn in-project') : '';
   if (inProject) inProject.title = 'A new chat in this project: same folder and shared memory, shown with its chats';
-  dialog.replaceChildren(el('h2', '', 'NEW CHAT: PICK A FOLDER'), first.block, inProject, list, el('div', 'buttons', ''));
+  dialog.replaceChildren(elc('h2', '', 'NEW CHAT: PICK A FOLDER'), first.block, inProject, list, el('div', 'buttons', ''));
   dialog.lastElementChild!.append(project, cancel);
   dialog.showModal();
   dialog.tabIndex = -1;
@@ -315,9 +315,9 @@ export function newProject(dialog: HTMLDialogElement, from?: FirstMessage): void
     if (e.key === 'Enter') void create();
   };
   const buttons = el('div', 'buttons');
-  buttons.append(button('CREATE', () => void create()), button('CANCEL', () => dialog.close()));
-  const help = el('p', 'project-help', 'The lead chat splits the work into thread chats (one per job), starts them, and checks on them. Threads show next to it in the tab bar and in THREADS on the left. All of them share one memory file.');
-  dialog.replaceChildren(el('h2', '', 'NEW PROJECT'), help, input, first.block, buttons);
+  buttons.append(button('CREATE', () => void create(), 'primary'), button('CANCEL', () => dialog.close()));
+  const help = elsay('p', 'project-help', 'The lead chat splits the work into thread chats (one per job), starts them, and checks on them. Threads show next to it in the tab bar and in THREADS on the left. All of them share one memory file.');
+  dialog.replaceChildren(elc('h2', '', 'NEW PROJECT'), help, input, first.block, buttons);
   if (!dialog.open) dialog.showModal(); // from PROJECTS
   input.focus();
 }

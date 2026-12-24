@@ -5,7 +5,7 @@ import type { ModelView } from './model3d.ts';
 import { send } from './net.ts';
 import { mdFile } from './pathlinks.ts';
 import { store, working } from './store.ts';
-import { button, el, toast } from './ui.ts';
+import { button, el, elsay, toast } from './ui.ts';
 import './canvas.css';
 
 // CANVAS (owner's ask 2026-12-19): a pane beside the chat that shows what an agent made (shared/protocol.ts Canvas;
@@ -221,7 +221,7 @@ function draw(): void {
   const items = [...tab.canvas!.items].reverse();
   // The list reads "LIST · 5"; picking an item shows it (the title is already in the bar).
   listSel.hidden = items.length < 2;
-  const head = new Option(`LIST · ${items.length}`, '');
+  const head = new Option(`List · ${items.length}`, '');
   head.disabled = true;
   listSel.replaceChildren(head, ...items.map((i) => new Option(`${i.id === item.id ? '> ' : ''}${TAG[i.kind]} · ${i.title}`, i.id)));
   listSel.value = '';
@@ -400,7 +400,7 @@ function mdView(item: CanvasItem): Viewer {
     };
   }
   if (item.doc && isDocsOpen()) {
-    host.append(el('div', 'cv-msg', 'This document is open in DOCS. Close DOCS to edit it here.'));
+    host.append(elsay('div', 'cv-msg', 'This document is open in DOCS. Close DOCS to edit it here.'));
     return { reload: () => {}, destroy: () => host.remove() };
   }
   const md = el('div', 'cv-md md');

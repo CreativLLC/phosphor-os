@@ -280,6 +280,23 @@ select option {
   color: var(--ph);
 }
 
+:is(.cv-list, .lab select, .cue select, .cmt select) option {
+  text-transform: none;
+}
+
+/* The page writes these in their own case. Capitals are this look, so a quiet look can leave them. */
+.composer-tools > select,
+.cv-list,
+:is(.lab, .cue, .cmt) select,
+.pp-select,
+.pp-select option,
+.composer-tools > select option,
+.crew-h-extra,
+.ms-h-extra,
+.sys-date {
+  text-transform: uppercase;
+}
+
 /* ---------- Scrollbars ---------- */
 
 ::-webkit-scrollbar {
@@ -983,6 +1000,11 @@ html.booting body > :not(#boot) {
 .tab.lead .tab-title::before {
   content: 'LEAD · ';
   color: var(--ph-dim);
+}
+
+/* Labels made with caps() (ui.ts). */
+.caps {
+  text-transform: uppercase;
 }
 
 .project-help {

@@ -1,7 +1,7 @@
 import type { DelegateCount, RouterResponse, TabState } from '../../shared/protocol.ts';
 import { demoRouter } from './demo.ts';
 import { store, watchActive } from './store.ts';
-import { el } from './ui.ts';
+import { caps, el } from './ui.ts';
 
 // ROUTER card in the mission panel (server/delegate.ts, docs/ROUTER-PLAN.md): the jobs this chat handed to the local
 // model (ask_local) and the Claude tokens that kept off, the same for every chat, and which worker runs each thread of
@@ -48,12 +48,12 @@ export function routerCard(): HTMLElement {
     sec.hidden = !status?.on || !tab;
     if (sec.hidden || !status || !tab) return;
     const c = tab.stats.delegate;
-    extra.textContent = (c?.worker ?? status.total.worker ?? 'LOCAL MODEL').toUpperCase();
+    extra.textContent = c?.worker ?? status.total.worker ?? 'Local model';
     const own = worker(tab) === 'LOCAL'; // the chat itself runs on the local model
-    chat.textContent = c?.calls ? `THIS CHAT: LOCAL ${calls(c.calls)} · ~${kTok(c.keptOff)} TOKENS KEPT OFF CLAUDE` : own ? 'THIS CHAT RUNS ON THE LOCAL MODEL' : 'THIS CHAT: NO LOCAL CALLS YET';
+    caps(chat, c?.calls ? `THIS CHAT: LOCAL ${calls(c.calls)} · ~${kTok(c.keptOff)} TOKENS KEPT OFF CLAUDE` : own ? 'THIS CHAT RUNS ON THE LOCAL MODEL' : 'THIS CHAT: NO LOCAL CALLS YET');
     chat.title = c?.calls ? tip(c, 'This chat') : own ? '' : 'This chat has not handed a job to the local model yet. Claude decides when it pays.';
     chat.classList.toggle('used', !!c?.calls);
-    all.val.textContent = status.total.calls ? `${calls(status.total.calls)} · ~${kTok(status.total.keptOff)} KEPT OFF` : 'NONE YET';
+    caps(all.val, status.total.calls ? `${calls(status.total.calls)} · ~${kTok(status.total.keptOff)} KEPT OFF` : 'NONE YET');
     all.row.title = status.total.calls ? tip(status.total, `All chats since ${new Date(status.since).toLocaleDateString()}`) : '';
     work.row.hidden = !c?.calls;
     if (c?.calls) work.val.textContent = `${kTok(c.inTokens)} / ${kTok(c.outTokens)}`;

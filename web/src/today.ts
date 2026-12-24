@@ -107,7 +107,7 @@ export function mountToday(root: HTMLElement, head: Heading): void {
       newLink.dataset.day = String(today);
       head.el.append(newLink);
     }
-    setText(head.extra, new Date(now).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase());
+    setText(head.extra, new Date(now).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }));
 
     // Remaining today: not over yet, and starting before tomorrow. All-day first (the server sorts them first).
     const left = data.events.filter((e) => new Date(e.start).getTime() < tomorrow && new Date(e.end).getTime() > now);

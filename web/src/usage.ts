@@ -1,6 +1,6 @@
 import type { UsageResponse, UsageShare, UsageWindow } from '../../shared/protocol.ts';
 import { store } from './store.ts';
-import { button, el } from './ui.ts';
+import { button, caps, el, elc, elsay } from './ui.ts';
 
 // PLAN USAGE: how much of the claude.ai plan this account has used (every device and app), from GET /api/usage.
 // usageGauge: "5H ▮▮▯▯▯ 29%" left of CTX in the progress row; it shows the week instead once the week is
@@ -149,6 +149,7 @@ export function usageGauge(progressRoot: HTMLElement): HTMLElement {
     }
     const p = pctOf(pick.w);
     key.textContent = pick.key;
+    key.dataset.k = pick.key === 'WK' ? 'Week' : '5 hours'; // for a look that writes it out
     const lit = Math.round((p / 100) * SEGS);
     cells.forEach((c, i) => c.classList.toggle('on', i < lit));
     label.textContent = `${p}%`;
@@ -178,7 +179,7 @@ export function usagePanel(): HTMLElement {
   };
   const extra = el('span', 'ms-h-extra');
   const h = el('h3', 'ms-h');
-  h.append(el('span', 'ms-h-label', 'PLAN USAGE'), extra);
+  h.append(elc('span', 'ms-h-label', 'PLAN USAGE'), extra);
   const lines = el('div', 'use-lines');
   sec.append(h, lines);
   const line = (label: string, w: UsageWindow, dayFirst: boolean) => {
@@ -190,7 +191,7 @@ export function usagePanel(): HTMLElement {
   renders.add(() => {
     sec.hidden = !data;
     if (!data) return;
-    extra.textContent = data.plan ? data.plan.toUpperCase() : '';
+    caps(extra, data.plan ? data.plan.toUpperCase() : '');
     if (!data.available || (!data.fiveHour && !data.week)) {
       lines.replaceChildren(el('div', 'use-pl-when', 'Not available. Tap for details.'));
       return;
@@ -207,7 +208,7 @@ export function mountUsage(drawerEl: HTMLElement): void {
   const head = el('div', 'drawer-head');
   const tools = el('div', 'use-head-tools');
   tools.append(button('REFRESH', () => void load(true, true)), button('CLOSE', closeUsage));
-  head.append(el('h2', '', 'PLAN USAGE'), tools);
+  head.append(elc('h2', '', 'PLAN USAGE'), tools);
   body = el('div', 'use-body');
   drawer.replaceChildren(head, body);
   drawer.tabIndex = -1; // takes focus when opened
@@ -277,17 +278,16 @@ export function segBar(pct: number, n = BAR_SEGS): HTMLElement {
 }
 
 // "LABEL --------- 29%" heading, as in the mission panel (mission.css .ms-h).
-function heading(label: string, extra = ''): HTMLElement {
+function heading(label: string, extra = '', nice?: string): HTMLElement {
   const h = el('h3', 'ms-h');
-  h.append(el('span', 'ms-h-label', label), el('span', 'ms-h-extra', extra));
+  h.append(caps(el('span', 'ms-h-label'), label, nice), elc('span', 'ms-h-extra', extra));
   return h;
 }
 
-function windowSection(label: string, w: UsageWindow, dayFirst: boolean, note?: string): HTMLElement {
+function windowSection(label: string, w: UsageWindow, dayFirst: boolean, nice?: string): HTMLElement {
   const p = pctOf(w);
   const sec = el('section', `use-sec${p >= HOT ? ' hot' : ''}`);
-  sec.append(heading(label, `${p}% USED`), segBar(p), el('div', 'use-when', resetLine(w.resetsAt, dayFirst)));
-  if (note) sec.append(el('div', 'use-when', note));
+  sec.append(heading(label, `${p}% USED`, nice), segBar(p), el('div', 'use-when', resetLine(w.resetsAt, dayFirst)));
   return sec;
 }
 
@@ -298,12 +298,12 @@ function renderDrawer(): void {
   const u = data;
   const out: HTMLElement[] = [];
   if (!u) {
-    body.replaceChildren(el('div', 'empty', loading ? 'Asking Claude…' : 'No numbers yet. Press REFRESH.'));
+    body.replaceChildren(elsay('div', 'empty', loading ? 'Asking Claude…' : 'No numbers yet. Press REFRESH.'));
     return;
   }
 
   const top = el('div', 'use-plan');
-  top.append(el('span', '', `PLAN: ${(u.plan ?? 'unknown').toUpperCase()}`), el('span', '', u.checkedAt ? `CHECKED ${clockAt(u.checkedAt)}` : ''));
+  top.append(elc('span', '', `PLAN: ${(u.plan ?? 'unknown').toUpperCase()}`), elc('span', '', u.checkedAt ? `CHECKED ${clockAt(u.checkedAt)}` : ''));
   out.push(top);
   if (!u.available) out.push(el('p', 'use-error', `Usage not available. ${u.error ?? ''}`.trim()));
   else if (u.error) out.push(el('p', 'use-error', `Could not refresh, showing the last numbers. ${u.error}`));
@@ -312,7 +312,7 @@ function renderDrawer(): void {
     out.push(el('p', 'use-note', 'Your whole account: this PC, the phone, claude.ai and any other device.'));
     if (u.fiveHour) out.push(windowSection('5-HOUR WINDOW', u.fiveHour, false));
     if (u.week) out.push(windowSection('WEEK, ALL MODELS', u.week, true));
-    for (const m of u.models) out.push(windowSection(`WEEK, ${m.name.toUpperCase()} ONLY`, m, true));
+    for (const m of u.models) out.push(windowSection(`WEEK, ${m.name.toUpperCase()} ONLY`, m, true, `Week, ${m.name} only`));
     if (u.extra) {
       const x = u.extra;
       const sec = el('section', 'use-sec');
@@ -334,7 +334,7 @@ function statsSection(u: UsageResponse): HTMLElement {
   sec.append(heading('ON THIS PC'));
   const s = u.stats;
   if (s === undefined) {
-    sec.append(el('div', 'empty', loading ? 'Counting…' : 'Press REFRESH to count.'));
+    sec.append(elsay('div', 'empty', loading ? 'Counting…' : 'Press REFRESH to count.'));
     return sec;
   }
   if (!s) {
@@ -342,13 +342,13 @@ function statsSection(u: UsageResponse): HTMLElement {
     return sec;
   }
   const t = el('div', 'use-table');
-  const cell = (text: string, cls = '') => el('span', cls, text);
-  t.append(cell(''), cell('24 H', 'th num'), cell('7 DAYS', 'th num'));
+  const cell = (text: string, cls = '') => el('span', cls, text); // names from the chats: as they are
+  t.append(cell(''), elc('span', 'th num', '24 H'), elc('span', 'th num', '7 DAYS'));
   t.append(cell('Requests to Claude'), cell(num(s.day.requests), 'num'), cell(num(s.week.requests), 'num'));
   t.append(cell('Chats'), cell(num(s.day.sessions), 'num'), cell(num(s.week.sessions), 'num'));
   sec.append(t);
   if (s.shares.length) {
-    sec.append(el('div', 'use-sub', 'SHARE OF USE (rows can overlap)'));
+    sec.append(elsay('div', 'use-sub', 'SHARE OF USE (rows can overlap)'));
     const sh = el('div', 'use-table');
     for (const r of s.shares) {
       const name = r.kind === 'trait' ? (TRAITS[r.name] ?? r.name.replaceAll('_', ' ')) : `${KINDS[r.kind]}: ${r.name}`;

@@ -4,6 +4,7 @@ import { bootBox, part, playBoot } from './bootbox.ts';
 import type { CrewKind } from './sprites/crew.ts';
 import { Sprite } from './sprites/engine.ts';
 import { troupeAnim } from './sprites/troupe.ts';
+import { caps, soft } from './ui.ts';
 
 // Boot screens of the picture themes (boot.ts hands over by the theme's `boot`). They stand on the theme's own
 // picture (--art) and show the real start checks as they arrive. Looks and timing: boot-scenes.css.
@@ -11,14 +12,14 @@ import { troupeAnim } from './sprites/troupe.ts';
 const said = (l: CheckLine) => (l.state === 'wait' ? '...' : l.detail || l.state.toUpperCase());
 
 // The start checks as rows that fill in.
-function checks(cls: string, from: number, step: number): HTMLDivElement {
+function checks(cls: string, from: number, step: number, say = said): HTMLDivElement {
   const box = part(cls);
   const draw = () => {
     box.replaceChildren(
       ...bootChecks().map((l, i) => {
         const r = part('bs-row', undefined, from + i * step);
         r.dataset.state = l.state;
-        r.append(part('bs-label', l.label), part('bs-val', said(l)));
+        r.append(caps(part('bs-label'), l.label), part('bs-val', say(l)));
         return r;
       }),
     );
@@ -76,4 +77,27 @@ export function startGateBoot(html: HTMLElement): void {
     return leaf;
   };
   playBoot(html, bootBox('db', part('db-art'), hall, gate('left'), gate('right'), part('db-beam'), part('db-column left'), part('db-column right')), 2500);
+}
+
+// PLAIN: a dot draws one line across an empty page; the name stands up on it and the checks hang under it.
+export function startLineBoot(html: HTMLElement): void {
+  const stage = part('lb-stage');
+  const run = part('lb-run');
+  run.append(part('lb-dot'));
+  stage.append(part('lb-name', 'Phosphor-OS', 60), part('lb-line'), run, calmChecks('lb-checks', 380, 70));
+  playBoot(html, bootBox('lb', stage), 1750);
+}
+
+// HALO: a dark room. The ring of light closes, then it lights the room.
+export function startRingBoot(html: HTMLElement): void {
+  const room = part('hb-room');
+  const ring = part('hb-ring');
+  ring.append(part('hb-glow'), part('hb-light'));
+  room.append(ring, part('hb-name', 'Phosphor-OS', 620), calmChecks('hb-checks', 760, 60));
+  playBoot(html, bootBox('hb', room), 1950);
+}
+
+// The same rows, in the normal case of these two looks.
+function calmChecks(cls: string, from: number, step: number): HTMLDivElement {
+  return checks(cls, from, step, (l) => (l.state === 'wait' ? '' : soft(l.detail || l.state.toUpperCase())));
 }

@@ -1,7 +1,7 @@
 import type { FileEntry, FileReadResponse, FilesListResponse, TabState } from '../../shared/protocol.ts';
 import { shellApi } from './shellapi.ts';
 import { store, watchActive } from './store.ts';
-import { button, el, folderName, shortPath, toast } from './ui.ts';
+import { button, caps, el, elc, elsay, folderName, shortPath, sign, toast } from './ui.ts';
 
 // Right panel FILES view: browse the active tab's folder, read-only.
 // Tree loads folders lazily; files open in a big overlay viewer.
@@ -250,7 +250,9 @@ function render(): void {
 
   const head = el('div', 'fx-head');
   const title = el('div', 'fx-title');
-  title.append(el('div', 'fx-folder', `[DIR] ${folderName(fx.cwd).toUpperCase()}`), el('div', 'fx-cwd', fx.cwd));
+  const folder = el('div', 'fx-folder');
+  folder.append(sign('fx-sign', '[DIR] '), folderName(fx.cwd));
+  title.append(folder, el('div', 'fx-cwd', fx.cwd));
   title.title = fx.cwd;
   refreshBtn = button('REFRESH', () => {
     if (store.demo) return toast('Files need a real chat tab.');
@@ -266,13 +268,13 @@ function render(): void {
 
   if (store.demo) {
     const m = el('div', 'fx-msg');
-    m.append(el('div', 'fx-msg-big', 'FILES NEED A REAL CHAT TAB.'), el('div', '', 'Demo mode has no real folder to show. Open the app without ?demo=1 to browse files.'));
+    m.append(elc('div', 'fx-msg-big', 'FILES NEED A REAL CHAT TAB.'), el('div', '', 'Demo mode has no real folder to show. Open the app without ?demo=1 to browse files.'));
     parts.push(m);
   } else {
     const tree = el('div', 'fx-tree');
     tree.setAttribute('role', 'tree');
     tree.setAttribute('aria-label', `Files in ${folderName(fx.cwd)}`);
-    if (changed) tree.append(el('div', 'fx-sec-label', 'ALL FILES'));
+    if (changed) tree.append(elc('div', 'fx-sec-label', 'ALL FILES'));
     const sets = changedSets();
     renderDir(tree, fx, '', 0, sets);
     parts.push(tree);
@@ -289,10 +291,11 @@ function renderChanged(): HTMLElement | null {
   if (!list.length) return null;
   const f = fx;
   const sec = el('div', 'fx-changed');
-  const headBtn = button(`${f.changedOpen ? '[-]' : '[+]'} CHANGED BY CLAUDE (${list.length})`, () => {
+  const headBtn = button('', () => {
     f.changedOpen = !f.changedOpen;
     render();
   }, 'fx-sec-head');
+  headBtn.append(sign('fx-sign', f.changedOpen ? '[-] ' : '[+] '), caps(el('span'), `CHANGED BY CLAUDE (${list.length})`));
   headBtn.setAttribute('aria-expanded', String(f.changedOpen));
   sec.append(headBtn);
   if (!f.changedOpen) return sec;
@@ -308,7 +311,7 @@ function renderChanged(): HTMLElement | null {
     main.title = rel === null ? `${abs}\nOutside this tab's folder` : rel;
     // The folder part is cut from the left (CSS rtl); the LRM marks keep its slashes in place.
     const where = slash > 0 ? `${LRM}${shownPath.slice(0, slash + 1)}${LRM}` : '';
-    main.append(el('span', 'fx-glyph', ' * '), el('span', 'fx-name', shownPath.slice(slash + 1)), el('span', 'fx-where', where));
+    main.append(sign('fx-glyph', ' * '), el('span', 'fx-name', shownPath.slice(slash + 1)), el('span', 'fx-where', where));
     main.onclick = () => {
       if (store.demo) return toast('Files need a real chat tab.');
       if (rel === null) return toast("That file is outside this tab's folder.");
@@ -424,7 +427,7 @@ function renderDir(into: HTMLElement, f: TabFx, path: string, depth: number, set
     main.type = 'button';
     main.title = e.path;
     const glyph = e.dir ? (open ? '[-]' : '[+]') : isChanged ? ' * ' : ' · ';
-    main.append(el('span', 'fx-glyph', glyph), el('span', 'fx-name', e.name));
+    main.append(sign('fx-glyph', glyph), el('span', 'fx-name', e.name));
     if (!e.dir) main.append(el('span', 'fx-size', fmtSize(e.size, true)));
     else if (isChanged) main.append(el('span', 'fx-size', '*'));
     main.onclick = () => {
@@ -535,7 +538,7 @@ export function openViewer(tabId: string, rel: string): void {
 
   const head = el('div', 'fx-v-head');
   const title = el('div', 'fx-v-title');
-  const meta = el('div', 'fx-v-meta', 'LOADING');
+  const meta = elc('div', 'fx-v-meta', 'LOADING');
   title.append(el('div', 'fx-v-path', rel), meta);
 
   const tools = el('div', 'fx-v-tools');
@@ -563,7 +566,7 @@ export function openViewer(tabId: string, rel: string): void {
   notice.hidden = true;
   const body = el('div', 'fx-v-body');
   body.tabIndex = 0; // arrow keys and Page Down scroll the text
-  body.append(el('div', 'fx-v-empty fx-loading', 'LOADING'));
+  body.append(elc('div', 'fx-v-empty fx-loading', 'LOADING'));
   box.classList.toggle('fx-wrap', wrap);
   box.append(head, notice, body);
   overlay.append(box);
@@ -612,8 +615,8 @@ async function loadViewer(quiet: boolean): Promise<void> {
   if (viewer !== v) return;
   if (!data) {
     if (quiet) return; // keep what is on screen
-    v.meta.textContent = 'ERROR';
-    v.body.replaceChildren(el('div', 'fx-v-empty fx-err', `CAN'T OPEN THIS FILE.\n${error}`));
+    caps(v.meta, 'ERROR');
+    v.body.replaceChildren(elc('div', 'fx-v-empty fx-err', `CAN'T OPEN THIS FILE.\n${error}`));
     return;
   }
   if (quiet && v.data && sameContent(v.data, data)) return;
@@ -639,7 +642,7 @@ function showData(v: Viewer, data: FileReadResponse): void {
   if (data.kind === 'text') {
     const lines = data.text.split(/\r?\n/);
     if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
-    v.meta.textContent = [sizeText, `${lines.length} LINES`, changed ? '* CHANGED BY CLAUDE' : ''].filter(Boolean).join(' · ');
+    caps(v.meta, [sizeText, `${lines.length} LINES`, changed ? '* CHANGED BY CLAUDE' : ''].filter(Boolean).join(' · '));
     if (data.truncated) {
       v.notice.hidden = false;
       v.notice.textContent = bigNote(data.size);
@@ -655,7 +658,7 @@ function showData(v: Viewer, data: FileReadResponse): void {
     code.append(frag);
     v.body.replaceChildren(code);
   } else if (data.kind === 'image') {
-    v.meta.textContent = [sizeText, 'IMAGE', changed ? '* CHANGED BY CLAUDE' : ''].filter(Boolean).join(' · ');
+    caps(v.meta, [sizeText, 'IMAGE', changed ? '* CHANGED BY CLAUDE' : ''].filter(Boolean).join(' · '));
     const wrapEl = el('div', 'fx-v-img');
     const img = el('img');
     img.alt = v.rel;
@@ -665,7 +668,7 @@ function showData(v: Viewer, data: FileReadResponse): void {
       if (viewer !== v) return;
       const w = img.naturalWidth;
       const h = img.naturalHeight;
-      v.meta.textContent = `${sizeText} · ${w} x ${h} PX` + (changed ? ' · * CHANGED BY CLAUDE' : '');
+      caps(v.meta, `${sizeText} · ${w} x ${h} PX` + (changed ? ' · * CHANGED BY CLAUDE' : ''));
       // Small pixel art: scale up by whole steps with sharp pixels.
       const zoom = Math.min(8, Math.floor((v.body.clientWidth - 40) / w), Math.floor((v.body.clientHeight - 40) / h));
       if (w <= 256 && h <= 256 && zoom >= 2) {
@@ -678,8 +681,8 @@ function showData(v: Viewer, data: FileReadResponse): void {
     wrapEl.append(img);
     v.body.replaceChildren(wrapEl);
   } else {
-    v.meta.textContent = [sizeText, 'BINARY', changed ? '* CHANGED BY CLAUDE' : ''].filter(Boolean).join(' · ');
-    v.body.replaceChildren(el('div', 'fx-v-empty', `BINARY FILE. ${sizeText}.\nNothing to show as text.`));
+    caps(v.meta, [sizeText, 'BINARY', changed ? '* CHANGED BY CLAUDE' : ''].filter(Boolean).join(' · '));
+    v.body.replaceChildren(elsay('div', 'fx-v-empty', `BINARY FILE. ${sizeText}.\nNothing to show as text.`));
   }
   v.body.scrollTop = top;
   v.body.scrollLeft = left;

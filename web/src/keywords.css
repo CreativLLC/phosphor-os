@@ -514,6 +514,7 @@ body.has-shell #btn-keys {
 
   .keys-table > tbody > tr.keys-row-main > td[data-l]::before {
     content: attr(data-l);
+    text-transform: uppercase;
     display: block;
     color: var(--ph-dim);
     font-size: 14px;

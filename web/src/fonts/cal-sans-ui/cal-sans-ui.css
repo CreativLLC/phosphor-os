@@ -1,0 +1,10 @@
+/* Cal Sans UI (SIL Open Font License 1.1, see OFL.txt), all weights in one file, with a GEOM axis (plain to round).
+   From npm @calcom/cal-sans-ui 1.3.0 (tarball sha512 checked against dist.integrity). */
+
+@font-face {
+  font-family: 'Cal Sans UI';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url(./cal-sans-ui-wght-geom.woff2) format('woff2');
+}

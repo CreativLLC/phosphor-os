@@ -1,7 +1,7 @@
 import { Editor } from '@tiptap/core';
 import { EditorState, Selection, TextSelection } from '@tiptap/pm/state';
 import { Keeper, load, mdExtensions } from './mdkeep.ts';
-import { button, el } from './ui.ts';
+import { button, caps, el } from './ui.ts';
 
 // DOCS' DOC view: a WYSIWYG editor (TipTap) over the Markdown file. Loaded on demand (its own chunk), the first
 // time a Markdown file shows in DOC view. docs.ts keeps the file text; this only shows and edits it.
@@ -109,7 +109,7 @@ export function createDocEditor(o: Opts): DocEditor {
       bar.append(el('span', 'dc-tb-sep'));
       continue;
     }
-    const b = button(t.label, () => t.run(editor), `dc-tb-btn ${t.cls ?? ''}`);
+    const b = caps(button(t.label, () => t.run(editor), `dc-tb-btn ${t.cls ?? ''}`), t.label);
     b.title = t.title;
     b.tabIndex = -1; // Tab stays in the text; the keys do the same
     b.addEventListener('mousedown', (e) => e.preventDefault()); // keep the selection (and the phone keyboard)

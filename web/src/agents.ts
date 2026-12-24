@@ -5,7 +5,7 @@ import { store, watchActive, working } from './store.ts';
 import { mountIdeas } from './ideas.ts';
 import { newProjectChat, showProjects } from './projects.ts';
 import { mountToday } from './today.ts';
-import { button, el, fmtDuration } from './ui.ts';
+import { button, caps, el, elsay, fmtDuration } from './ui.ts';
 import { crewKind, nameHash } from './sprites/crew.ts';
 import { Sprite } from './sprites/engine.ts';
 import { TROUPE_LOOKS, troupeAnim } from './sprites/troupe.ts';
@@ -225,6 +225,7 @@ export function mountAgents(root: HTMLElement): void {
     const p = store.current()?.meta.project;
     if (p) newProjectChat(p);
   });
+  caps(addChat, '+ CHAT');
   addChat.title = 'A new chat in this project: same folder and shared memory';
   const allProjects = button('ALL PROJECTS', () => showProjects());
   allProjects.title = 'Every project, open or closed';
@@ -249,7 +250,7 @@ export function mountAgents(root: HTMLElement): void {
         row.onclick = () => store.setActive(t.meta.id);
         return row;
       }),
-      ...(members.length < 2 ? [el('div', 'thread-empty', 'No threads yet. Ask the lead to split the work, or start one with + CHAT.')] : []),
+      ...(members.length < 2 ? [elsay('div', 'thread-empty', 'No threads yet. Ask the lead to split the work, or start one with + CHAT.')] : []),
     );
   };
   store.on((c) => {

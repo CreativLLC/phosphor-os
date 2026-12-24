@@ -115,6 +115,7 @@ export function mountSettings(root: HTMLElement): void {
     const btns = choices.map((c) => {
       const b = button(c.label, () => setSetting(key, c.value));
       if (c.title) b.title = c.title;
+      b.dataset.v = String(c.value);
       return b;
     });
     seg.append(...btns);

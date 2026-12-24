@@ -1076,12 +1076,12 @@ html[data-theme='quest'] {
   }
 
   /* Switches: all choices in a row as words, the chosen one with the hand. */
-  :is(.settings-pop .seg, .dc-seg, .lab-seg, .lab-nav, .keys-nav, .cue-nav, .cmt-nav, .cmt-filters, .lab-chips) {
+  :is(.settings-pop .seg, .dc-seg, .lab-seg, .lab-nav, .keys-nav, .cue-nav, .cmt-nav, .cmt-filters, .cmt-tabs, .lab-chips) {
     flex-wrap: wrap;
     gap: 2px 8px;
     border: 0;
   }
-  :is(.settings-pop .seg, .dc-seg, .lab-seg, .lab-nav, .keys-nav, .cue-nav, .cmt-nav, .cmt-filters) > button,
+  :is(.settings-pop .seg, .dc-seg, .lab-seg, .lab-nav, .keys-nav, .cue-nav, .cmt-nav, .cmt-filters, .cmt-tabs) > button,
   .lab-chip {
     flex: 0 0 auto;
     margin: 0;
@@ -1093,14 +1093,14 @@ html[data-theme='quest'] {
     padding: 0 calc(var(--u) * 2) 0 calc(var(--u) * 21); /* the hand is 18 wide */
     color: #c4c9f0;
   }
-  :is(.settings-pop .seg, .dc-seg, .lab-seg, .lab-nav, .keys-nav, .cue-nav, .cmt-nav, .cmt-filters) > button.on,
+  :is(.settings-pop .seg, .dc-seg, .lab-seg, .lab-nav, .keys-nav, .cue-nav, .cmt-nav, .cmt-filters, .cmt-tabs) > button.on,
   .docs .dc-seg button.on,
   .lab-chip.on {
     background: var(--qs-hand) 0 50% / calc(var(--u) * 18) auto no-repeat;
     color: var(--qs-yellow);
   }
   @media (hover: hover) {
-    :is(.settings-pop .seg, .dc-seg, .lab-seg, .lab-nav, .keys-nav, .cue-nav, .cmt-nav, .cmt-filters) > button:hover,
+    :is(.settings-pop .seg, .dc-seg, .lab-seg, .lab-nav, .keys-nav, .cue-nav, .cmt-nav, .cmt-filters, .cmt-tabs) > button:hover,
     .lab-chip:hover {
       color: var(--qs-yellow);
     }

@@ -6,7 +6,7 @@ import { setMarkdown } from './md.ts';
 import { newReq, send } from './net.ts';
 import { showChat } from './programs.ts';
 import { store } from './store.ts';
-import { button, el, toast } from './ui.ts';
+import { button, caps, el, elc, sign, toast } from './ui.ts';
 
 // JOBS: the scheduled jobs (server/jobs.ts), planned by a chat; this screen only shows them, with a few buttons.
 // A drawer like HISTORY. It asks the server every POLL_MS, and only while it is open.
@@ -33,7 +33,7 @@ export function mountJobs(drawerEl: HTMLElement, btn: HTMLElement): void {
   drawer.classList.add('jb');
   drawer.tabIndex = -1;
   const head = el('div', 'drawer-head');
-  head.append(el('h2', '', 'JOBS'), button('CLOSE', closeJobs));
+  head.append(elc('h2', '', 'JOBS'), button('CLOSE', closeJobs));
   summary = el('p', 'jb-sum');
   list = el('div', 'jb-list');
   drawer.replaceChildren(head, summary, list);
@@ -191,7 +191,7 @@ function cardEl(j: JobCard): HTMLElement {
   }, 'jb-head');
   head.setAttribute('aria-expanded', String(open));
   const top = el('span', 'jb-top');
-  top.append(el('span', `jb-lamp jb-${look}`, word), el('span', 'jb-title', j.title), el('span', 'jb-arrow', open ? '-' : '+'));
+  top.append(caps(el('span', `jb-lamp jb-${look}`), word), el('span', 'jb-title', j.title), sign('jb-arrow', open ? '-' : '+'));
   const cost = j.last?.costUsd;
   head.append(
     top,
@@ -234,13 +234,13 @@ function detailEl(j: JobCard): HTMLElement {
   }
   const { read, write } = job.folders;
   box.append(
-    el('h3', '', 'THE JOB'),
+    elc('h3', '', 'THE JOB'),
     el('p', 'jb-prompt', job.prompt),
-    el('h3', '', 'LIMITS'),
+    elc('h3', '', 'LIMITS'),
     el('p', 'jb-meta', `${job.maxMinutes} min and ${money(job.maxUsd)} a run. Alerts: ${job.notify === 'always' ? 'every run' : job.notify === 'news' ? 'when there is news' : 'only problems'}.`),
     el('p', 'jb-meta', `Reads: ${read.join(', ') || 'no folders of yours'}`),
     el('p', 'jb-meta', `Changes: ${write.join(', ') || 'nothing of yours'}`),
-    el('h3', '', 'RUNS'),
+    elc('h3', '', 'RUNS'),
   );
   if (!job.runs.length) box.append(el('p', 'jb-meta', 'Not run yet.'));
   for (const r of job.runs) box.append(runEl(job, r));
@@ -256,7 +256,7 @@ function runEl(job: Job, r: Run): HTMLElement {
     render();
   }, 'jb-past-head');
   head.setAttribute('aria-expanded', String(open));
-  head.append(el('span', 'jb-past-when', when(r.at)), el('span', r.state === 'failed' ? 'jb-warn' : '', STATE[r.state]), el('span', 'jb-arrow', open ? '-' : '+'));
+  head.append(el('span', 'jb-past-when', when(r.at)), elc('span', r.state === 'failed' ? 'jb-warn' : '', STATE[r.state]), sign('jb-arrow', open ? '-' : '+'));
   box.append(head);
   if (!open) return box;
   const facts = [r.ms ? `${Math.max(1, Math.round(r.ms / 1000))} s` : '', r.costUsd !== undefined ? money(r.costUsd) : ''].filter(Boolean).join(' · ');

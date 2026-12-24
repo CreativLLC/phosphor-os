@@ -1,6 +1,8 @@
 // What every boot screen with its own drawing shares (boot-lcars.ts, boot-scenes.ts): it stands over the hidden app,
 // ends by itself or at any tap or key, and fades out. The timing of its parts is CSS: --d = delay in ms.
 
+import { caps } from './ui.ts';
+
 const FADE_MS = 200;
 
 export function part(cls: string, text?: string, delay?: number): HTMLDivElement {
@@ -15,7 +17,7 @@ export function bootBox(cls: string, ...parts: HTMLElement[]): HTMLDivElement {
   const box = part(cls);
   box.id = 'boot';
   box.setAttribute('aria-hidden', 'true');
-  box.append(...parts, part('boot-skip', 'TAP OR PRESS ANY KEY TO SKIP'));
+  box.append(...parts, caps(part('boot-skip'), 'TAP OR PRESS ANY KEY TO SKIP'));
   return box;
 }
 

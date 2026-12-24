@@ -4,7 +4,7 @@ import { closeDocs, isDocsOpen, onDocsToggle } from './docs.ts';
 import { closeLab, isLabOpen, onLabToggle } from './lab.ts';
 import { demoKeywordsApi } from './keywordsdemo.ts';
 import { store } from './store.ts';
-import { button, confirmBox, el, toast } from './ui.ts';
+import { button, caps, confirmBox, el, elc, soft, toast } from './ui.ts';
 
 // KEYWORDS (docs/KEYWORDS.md): check YouTube search terms. The server does the work (autocomplete, search results,
 // Google Trends) and saves each run; this file sends the terms, shows progress and results, and lists past runs.
@@ -226,7 +226,7 @@ function build(): void {
     b.dataset.v = v;
     nav.append(b);
   }
-  bar.append(el('span', 'keys-tag', 'KEYWORD CHECK'), nav);
+  bar.append(elc('span', 'keys-tag', 'KEYWORD CHECK'), nav);
   const main = el('div', 'keys-main');
 
   // CHECK
@@ -260,7 +260,7 @@ function build(): void {
     if (e.key === 'Enter') void suggest();
   };
   const sugRow = el('div', 'keys-row');
-  sugRow.append(el('span', 'keys-label', 'SUGGEST'), seedInput, button('FIND IDEAS', () => void suggest()));
+  sugRow.append(elc('span', 'keys-label', 'SUGGEST'), seedInput, button('FIND IDEAS', () => void suggest()));
   suggestBox = el('div', 'keys-chips');
   sug.append(sugRow, suggestBox);
 
@@ -311,7 +311,7 @@ function loadRun(id: string): void {
   current = null;
   runKey = '';
   unfolded.clear();
-  statusBox.replaceChildren(el('p', 'keys-dim', 'LOADING…'));
+  statusBox.replaceChildren(elc('p', 'keys-dim', 'LOADING…'));
   resultBox.replaceChildren();
   void poll(id, token, true);
 }
@@ -372,16 +372,16 @@ function renderRun(force = false): void {
   runKey = key;
 
   const info = el('div', 'keys-meta');
-  info.append(el('span', '', fmtTime(run.at)), el('span', '', `BY ${run.by === 'claude' ? 'CLAUDE' : 'SCREEN'}`), el('span', '', `${run.terms.length} TERM${run.terms.length === 1 ? '' : 'S'}`));
+  info.append(el('span', '', fmtTime(run.at)), elc('span', '', `BY ${run.by === 'claude' ? 'CLAUDE' : 'SCREEN'}`), elc('span', '', `${run.terms.length} TERM${run.terms.length === 1 ? '' : 'S'}`));
   const parts: HTMLElement[] = [info];
   if (run.state === 'running') {
     const bar = el('div', 'keys-bar-track');
     const fill = el('div', 'keys-bar-fill');
     fill.style.width = `${run.terms.length ? Math.round((run.done / run.terms.length) * 100) : 0}%`;
     bar.append(fill);
-    parts.push(el('p', 'keys-busy', `CHECKING ${run.done} / ${run.terms.length}`), bar);
+    parts.push(elc('p', 'keys-busy', `CHECKING ${run.done} / ${run.terms.length}`), bar);
   } else if (run.state === 'failed') {
-    parts.push(el('p', 'keys-err', `THE CHECK FAILED. ${run.error ?? ''}`.trim()));
+    parts.push(elc('p', 'keys-err', `THE CHECK FAILED. ${run.error ?? ''}`.trim()));
   }
   statusBox.replaceChildren(...parts);
   resultBox.replaceChildren(...(run.results.length ? [resultTable(run.results)] : []));
@@ -395,7 +395,7 @@ function resultTable(results: KeywordResult[]): HTMLElement {
   const wrap = el('div', 'keys-table-wrap');
   const tb = el('table', 'keys-table');
   const head = el('tr');
-  for (const [label, cls] of [['TERM', ''], ['SCORE', 'keys-num'], ['DEMAND', 'keys-num'], ['COMPETITION', 'keys-num'], ['VERDICT', ''], ['MEDIAN VIEWS', 'keys-num'], ['YT RESULTS', 'keys-num']]) head.append(el('th', cls, label));
+  for (const [label, cls] of [['TERM', ''], ['SCORE', 'keys-num'], ['DEMAND', 'keys-num'], ['COMPETITION', 'keys-num'], ['VERDICT', ''], ['MEDIAN VIEWS', 'keys-num'], ['YT RESULTS', 'keys-num']]) head.append(elc('th', cls, label));
   const thead = el('thead');
   thead.append(head);
   const body = el('tbody');
@@ -425,7 +425,7 @@ function resultTable(results: KeywordResult[]): HTMLElement {
     };
     row.append(cell(r.term, 'keys-term', ''));
     if (r.error) {
-      const c = cell(`COULD NOT CHECK: ${r.error}`, 'keys-err keys-span', '');
+      const c = caps(cell('', 'keys-err keys-span', ''), `COULD NOT CHECK: ${r.error}`);
       c.colSpan = 6;
       row.append(c);
     } else {
@@ -439,7 +439,7 @@ function resultTable(results: KeywordResult[]): HTMLElement {
         sc,
         cell(String(Math.round(r.demand)), 'keys-num', 'DEMAND'),
         cell(String(Math.round(r.competition)), 'keys-num', 'COMPETITION'),
-        cell(r.verdict.toUpperCase(), `keys-verdict v-${slug(r.verdict)}`, 'VERDICT'),
+        caps(cell('', `keys-verdict v-${slug(r.verdict)}`, 'VERDICT'), r.verdict.toUpperCase()),
         cell(fmtNum(r.signals.medianViews), 'keys-num', 'MEDIAN VIEWS'),
         cell(fmtNum(r.signals.results), 'keys-num', 'YT RESULTS'),
       );
@@ -453,7 +453,7 @@ function resultTable(results: KeywordResult[]): HTMLElement {
 
 function cell(text: string, cls: string, label: string): HTMLTableCellElement {
   const c = el('td', cls, text);
-  if (label) c.dataset.l = label;
+  if (label) c.dataset.l = soft(label);
   return c;
 }
 
@@ -497,7 +497,7 @@ function detailView(r: KeywordResult): HTMLElement {
     const wrap = el('div', 'keys-table-wrap keys-vids');
     const t = el('table', 'keys-vtable');
     const h = el('tr');
-    for (const [label, cls] of [['VIDEO', ''], ['CHANNEL', ''], ['SUBS', 'keys-num'], ['VIEWS', 'keys-num'], ['AGE', 'keys-num'], ['VIEWS/DAY', 'keys-num']]) h.append(el('th', cls, label));
+    for (const [label, cls] of [['VIDEO', ''], ['CHANNEL', ''], ['SUBS', 'keys-num'], ['VIEWS', 'keys-num'], ['AGE', 'keys-num'], ['VIEWS/DAY', 'keys-num']]) h.append(elc('th', cls, label));
     const thead = el('thead');
     thead.append(h);
     const tb = el('tbody');
@@ -510,7 +510,7 @@ function detailView(r: KeywordResult): HTMLElement {
       a.rel = 'noopener noreferrer';
       title.append(a);
       if (v.exactTitle) {
-        const tag = el('span', 'keys-exact', 'EXACT');
+        const tag = elc('span', 'keys-exact', 'EXACT');
         tag.title = 'The title holds every word of the term.';
         title.append(' ', tag);
       }
@@ -542,10 +542,10 @@ function detailView(r: KeywordResult): HTMLElement {
 async function suggest(): Promise<void> {
   const q = seedInput.value.trim();
   if (!q) return void seedInput.focus();
-  suggestBox.replaceChildren(el('span', 'keys-dim', 'LOOKING…'));
+  suggestBox.replaceChildren(elc('span', 'keys-dim', 'LOOKING…'));
   try {
     const { suggestions } = await api<{ suggestions: string[] }>(`suggest?q=${encodeURIComponent(q)}`);
-    if (!suggestions.length) return void suggestBox.replaceChildren(el('span', 'keys-dim', 'NO IDEAS FOR THAT WORD.'));
+    if (!suggestions.length) return void suggestBox.replaceChildren(elc('span', 'keys-dim', 'NO IDEAS FOR THAT WORD.'));
     suggestBox.replaceChildren(...suggestions.map((s) => button(`+ ${s}`, () => addTerm(s), 'keys-chip')));
   } catch (e) {
     suggestBox.replaceChildren();
@@ -571,12 +571,12 @@ async function refreshHistory(): Promise<void> {
 }
 
 function renderHistory(): void {
-  if (!runList) return void historyList.replaceChildren(el('p', 'keys-empty', 'LOADING…'));
-  if (!runList.length) return void historyList.replaceChildren(el('p', 'keys-empty', 'NO CHECKS YET.'));
+  if (!runList) return void historyList.replaceChildren(elc('p', 'keys-empty', 'LOADING…'));
+  if (!runList.length) return void historyList.replaceChildren(elc('p', 'keys-empty', 'NO CHECKS YET.'));
   const wrap = el('div', 'keys-table-wrap');
   const tb = el('table', 'keys-table keys-htable');
   const head = el('tr');
-  for (const label of ['TIME', 'TERMS', 'BEST', 'BY', '']) head.append(el('th', '', label));
+  for (const label of ['TIME', 'TERMS', 'BEST', 'BY', '']) head.append(elc('th', '', label));
   const thead = el('thead');
   thead.append(head);
   const body = el('tbody');
@@ -599,7 +599,7 @@ function renderHistory(): void {
       cell(fmtTime(r.at), 'keys-nowrap', 'TIME'),
       cell(r.terms.join(', '), 'keys-clip', 'TERMS'),
       cell(best, r.state === 'failed' ? 'keys-err keys-best' : 'keys-strong keys-best', 'BEST'),
-      cell(r.by === 'claude' ? 'CLAUDE' : 'SCREEN', 'keys-nowrap', 'BY'),
+      caps(cell('', 'keys-nowrap', 'BY'), r.by === 'claude' ? 'CLAUDE' : 'SCREEN'),
       delCell,
     );
     body.append(row);

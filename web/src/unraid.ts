@@ -1,6 +1,6 @@
 import './unraid.css';
 import type { UnraidAlert, UnraidDisk, UnraidLinkState, UnraidResponse, UnraidSummary } from '../../shared/unraid.ts';
-import { button, el, timeAgo } from './ui.ts';
+import { button, caps, el as make, timeAgo } from './ui.ts';
 import { segBar } from './usage.ts';
 import { fmtBytes, fmtDay, fmtKb, fmtSpan, fmtSpeed, fmtUptime, pctOf } from './unraidfmt.ts';
 
@@ -8,6 +8,9 @@ import { fmtBytes, fmtDay, fmtKb, fmtSpan, fmtSpeed, fmtUptime, pctOf } from './
 // shared/unraid.ts): alerts on top, then array and parity, CPU and RAM, every disk, cache pools, Docker, VMs, unread
 // Unraid notices, UPS and what is known about backups. Not connected: a short note with the steps. The server does the
 // asking; this file only draws what it was given (as text, never as HTML). Nothing from here goes to a chat.
+
+// Every label here is written in capitals; caps() lets a look show them in normal case.
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string): HTMLElementTagNameMap[K] => (text === undefined ? make(tag, cls) : caps(make(tag, cls), text));
 
 const HIDE_KEY = 'phosphor.station.unraid.hide';
 const BAR_SEGS = 20;
@@ -205,7 +208,7 @@ function diskItem(d: UnraidDisk, ids: Set<string>): HTMLElement {
 }
 
 function chip(text: string, cls: string, title: string): HTMLElement {
-  const c = el('span', `un-chip ${cls}`, text);
+  const c = make('span', `un-chip ${cls}`, text);
   c.title = title;
   return c;
 }
