@@ -208,12 +208,12 @@ A 95B mixture-of-experts model (7B active) in the chat picker. Slower than Qwen4
 | Engine | Project Maya v1.2.38 (`~/projects/project-maya-mistral`, own copy, own `.venv`), `build-hip/maya-nemochonk` for gfx1100 | the DeepSeek copy (v1.2.19) stays as it is |
 | Model | Maya-M (IQ3_S, 46 GB, `/mnt/c/maya-data/models/`) | Maya-S is about 10% faster but further from the original; 4-bit needs more RAM than is free (not tested) |
 | Server | port 8094, `phosphor-maya-mistral.service` (user, `MemoryMax=46G`), started by the relay | its own server, like DeepSeek |
-| Config | `mistral-m.json`: `--max-context 262144`, `--kv q8`, `--reserve-gb 3.0`, `--drafting mtp`, `--cpu-threads 8` (only the fast cores), `MAYA_NC_CPU_FLOW=0`, `idle_unload_s: 900` | the fastest safe set; lowest free VRAM 1.9 GB with a 200K prompt |
+| Config | `mistral-m.json`: `--max-context 262144`, `--kv q8`, `--reserve-gb 3.5`, `--drafting mtp`, `--cpu-threads 8` (only the fast cores), `MAYA_NC_CPU_FLOW=0`, `--mmproj <file>`, `idle_unload_s: 900` | the fastest safe set; lowest free VRAM 1.5 GB with a 200K prompt plus the largest picture |
 | Expert profile | `MAYA_NC_PROFILE=profile-mistral-m.bin` | the most used experts go on the card: 46 -> about 70 tok/s |
 
-Measured on an RX 7900 XT, i7-12700K, DDR4-3200: writing 69 tok/s (short prompt), 61 tok/s with 200K tokens in the window. Reading 640 tok/s at 23K tokens, 351 tok/s over a 200K prompt (570 s); it found a hidden fact in that prompt.
+Measured on one PC (20 GB RDNA 3 card, 12-core desktop CPU, DDR4): writing 68 tok/s (short prompt), 61 tok/s with 200K tokens in the window. Reading 640 tok/s at 23K tokens, 351 tok/s over a 200K prompt (570 s); it found a hidden fact in that prompt.
 
-The profile is saved only when the engine ends by itself, so the unit has `KillMode=mixed` (only the server gets the stop signal). Thinking levels: low, high, max (`MISTRAL_LEVEL` in `server/localrelay.ts`); thinking off counts as low, the model always thinks a little. No pictures (no vision file); the relay swaps them for a note.
+The profile is saved only when the engine ends by itself, so the unit has `KillMode=mixed` (only the server gets the stop signal). Thinking levels: low, high, max (`MISTRAL_LEVEL` in `server/localrelay.ts`); thinking off counts as low, the model always thinks a little. Pictures: `--mmproj` with the BF16 file (3.3 GB, folder `vision/` of the model's repo). The engine reads them on the card and gives the memory back: 0.4 GB and 2 s (560x364) to 1.0 GB and 17 s (1540x1540, the largest). On the CPU the small one takes 11-13 s and a 1400x924 one more than a minute, so do not use `--vision-cpu`.
 
 Speed tests: `python3 tune/bench.py NAME ...` in the engine folder (port 8094, with a VRAM watchdog); results in `tune/results.txt`.
 
