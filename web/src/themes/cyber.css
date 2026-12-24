@@ -1135,16 +1135,6 @@ html[data-theme='cyber'] {
     border-color: rgb(53 228 255 / 0.28);
   }
 
-  /* LATEST stays on the chat's own lower edge, whatever bars sit between it and the message box. */
-  @supports (anchor-name: --a) {
-    #log {
-      anchor-name: --cy-log;
-    }
-    #center .jump-latest {
-      position-anchor: --cy-log;
-      bottom: calc(anchor(bottom) + 6px);
-    }
-  }
 }
 
 /* A chat between two open panels: tighter commands, the short CLEAN; when that is not enough, the pickers keep their

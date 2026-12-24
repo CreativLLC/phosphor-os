@@ -55,8 +55,7 @@ import { initSound } from './sound.ts';
 import { mountSystem } from './system.ts';
 import { startThemeArt } from './themeart.ts';
 import { store } from './store.ts';
-import { mountTabs, openNewTab } from './tabs.ts';
-import { mountBigChat } from './context.ts';
+import { mountTabs } from './tabs.ts';
 import { mountUndo } from './undo.ts';
 import { mountFork } from './fork.ts';
 import { mountSide } from './sidequestion.ts';
@@ -83,7 +82,6 @@ mountUndo($<HTMLDialogElement>('undo-dialog'));
 mountFork($<HTMLDialogElement>('fork-dialog'), $('composer'), putDraft); // a copy of a chat, with its own files (fork.ts)
 mountSide($('composer')); // SIDE QUESTION: ASK and /btw (sidequestion.ts)
 mountAttach($('composer'), $('center'));
-mountBigChat($('composer'), () => void openNewTab($<HTMLDialogElement>('newtab')));
 mountVoice($<HTMLButtonElement>('dictate'), $<HTMLTextAreaElement>('input'));
 mountCleanup($<HTMLButtonElement>('cleanup'), $<HTMLTextAreaElement>('input'));
 mountPickers($<HTMLSelectElement>('model'), $<HTMLSelectElement>('effort'));

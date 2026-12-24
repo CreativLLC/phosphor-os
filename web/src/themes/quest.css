@@ -573,21 +573,10 @@ html[data-theme='quest'] {
     color: #fff;
   }
   .jump-latest {
-    bottom: 176px;
     background: #3336a0 padding-box;
     box-shadow: none;
     color: var(--qs-yellow);
     text-shadow: var(--qs-shadow-1);
-  }
-  /* LATEST stays on the chat's own lower edge, whatever bars sit between it and the message box. */
-  @supports (anchor-name: --a) {
-    #log {
-      anchor-name: --qs-log;
-    }
-    #center .jump-latest {
-      position-anchor: --qs-log;
-      bottom: calc(anchor(bottom) + 6px);
-    }
   }
   .item:is(.user, .claude) .body {
     border: 10px solid transparent;

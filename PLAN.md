@@ -71,7 +71,7 @@ This file is the build record: what exists and how it works. Install and use: `R
 - **Chat look:** Claude's replies bright and larger; runs of tool steps fold into one dim line.
 - **Top bar:** a pixel CRT logo (the favicon, drawn in the theme color), the chat tabs, an UPDATE chip when one waits, and MENU. MENU holds every other tool in one drop-down (main.ts, layout.css): GO (LAUNCH, DOCS, LAB, KEYS, PROMPTER, COMMENTS), WORK (PROJECTS, HISTORY, MCP, STATION), VIEW (LEFT / FOCUS / RIGHT and FULL; AGENTS and INFO on phones), then SETTINGS, whose box opens beside the menu. Rows show their shortcut. Esc, a click outside or picking an item closes it. A dot on MENU means something inside needs a look (STATION's number, a hidden panel's news).
 - **Fullscreen:** FULL (in MENU; Fullscreen API) and a web app manifest + icons, so the page installs as an app.
-- **Scrolling:** the chat stays pinned to the newest line; scrolling up unpins it and shows "▼ LATEST".
+- **Scrolling:** the chat stays pinned to the newest line; scrolling up unpins it and shows "▼ LATEST", which hangs on the chat's lower edge (`.jump-row`), never over the message box.
 - **Working signal:** while Claude works, the progress row turns accent color, breathes, shows a
   running light, an inverse WORKING/THINKING/STEP label and a turn timer.
 - **Login:** sessions last 400 days and renew on every app open. SETTINGS > SECURITY has ADD FINGERPRINT
@@ -86,6 +86,7 @@ This file is the build record: what exists and how it works. Install and use: `R
   "NO SIGNAL" page when the PC can't be reached). Firefox needs the service worker to install it as an app.
 - **Context:** "CTX" gauge at the right end of the progress bar (also on phones when idle) and a
   COMPRESS button in the right panel; both send Claude Code's `/compact` after a confirm box.
+  From 150K tokens the gauge shows a small "squeeze" icon (it replaced the BIG CHAT bar on 2026-12-23).
 - **Busy state:** a tab is busy until every message sent has its answer (result `user_message_uuids`),
   or Claude Code's `session_state_changed` says idle. Agent cards are saved in tabs.json.
 - **SYS panel** (2026-10-11): third view in the right panel (MISSION / FILES / SYS). Clock, date, uptime, host;

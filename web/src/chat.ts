@@ -172,7 +172,9 @@ export function mountChat(logEl: HTMLElement, composer: HTMLElement): void {
     stick();
   }, 'jump-latest');
   jump.hidden = true;
-  log.parentElement!.append(jump);
+  const jumpRow = el('div', 'jump-row');
+  jumpRow.append(jump);
+  log.after(jumpRow);
   log.addEventListener(
     'scroll',
     () => {

@@ -738,6 +738,25 @@
   color: var(--ph-bright);
 }
 
+/* BIG CHAT (150K tokens and up): the squeeze icon says "compress me". */
+.pg-ctx-big {
+  display: flex;
+  color: var(--accent);
+}
+
+.pg-ctx-big[hidden] {
+  display: none;
+}
+
+.pg-ctx-big svg {
+  width: 13.5px;
+  height: 16.5px;
+}
+
+.pg-ctx.big {
+  border-color: rgb(var(--accent-rgb) / 0.55);
+}
+
 /* Prompt cache clock after the percent: minutes left, COLD, bright near the end. */
 .pg-ctx-cache::before {
   content: '·';

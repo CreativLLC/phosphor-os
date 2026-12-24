@@ -9,6 +9,19 @@ import { button, confirmBox, el, toast } from './ui.ts';
 // (shared/cache.ts): warm = the next message re-reads the chat cheaply, cold = at full price.
 
 const SEGS = 5;
+
+// BIG CHAT: from 150K tokens every step re-reads the whole chat, so each one costs a lot of the 5-hour window. The CTX
+// gauge then shows a small "squeeze" icon; a tap offers COMPRESS. The server's safety net compacts on its own near
+// 400K (server/tab.ts claudeEnv). Claude chats only.
+export const BIG_CHAT = 150_000;
+
+export function isBigChat(tab: TabState | undefined): boolean {
+  return !!tab && !tab.info.agent && !tab.info.model.startsWith('local') && tab.stats.contextTokens >= BIG_CHAT;
+}
+
+// Two arrows that press on a line, drawn in whole pixels.
+const SQUEEZE =
+  '<svg viewBox="0 0 9 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h1v1h-1zM2 1h5v1h-5zM3 2h3v1h-3zM4 3h1v1h-1zM0 5h9v1h-9zM4 7h1v1h-1zM3 8h3v1h-3zM2 9h5v1h-5zM4 10h1v1h-1z"/></svg>';
 const k = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}K` : String(n));
 
 // Fullness of the active tab: { pct (null when the window size is not known yet), used, win }.
@@ -58,9 +71,10 @@ export async function askCompact(): Promise<void> {
   if (tab.meta.busy) return toast('Claude is working. Compress when it is done, or press STOP first.');
   const { pct, used, win } = contextOf();
   const now = pct === null ? (used ? `${k(used)} tokens` : 'unknown') : `${pct}% (${k(used)} of ${k(win)} tokens)`;
+  const big = isBigChat(tab) ? ' This chat is big: every step re-reads all of it and uses a lot of your 5-hour limit. For a new task, a new chat (+) is the cheapest.' : '';
   const ok = await confirmBox(
     'COMPRESS CONTEXT?',
-    `Claude replaces this chat's history with a short summary, so it has room to keep working. The chat on screen stays. Context now: ${now}.`,
+    `Claude replaces this chat's history with a short summary, so it has room to keep working. The chat on screen stays. Context now: ${now}.${big}`,
     'COMPRESS',
   );
   if (ok) send({ t: 'send', tab: tab.meta.id, text: '/compact' });
@@ -75,12 +89,15 @@ export function contextGauge(progressRoot: HTMLElement): HTMLElement {
   segs.append(...cells);
   const label = el('span', 'pg-ctx-pct');
   const cache = el('span', 'pg-ctx-cache');
-  g.append(el('span', 'pg-ctx-k', 'CTX'), segs, label, cache);
+  const squeeze = el('span', 'pg-ctx-big');
+  squeeze.innerHTML = SQUEEZE;
+  g.append(squeeze, el('span', 'pg-ctx-k', 'CTX'), segs, label, cache);
   g.onclick = (e) => {
     e.stopPropagation(); // the progress row itself opens the mission panel
     void askCompact();
   };
-  watchCache((tab) => {
+  // 'info' too: another model can make the icon come or go.
+  const render = (tab: TabState | undefined) => {
     const { pct, used, win } = contextOf();
     const c = cacheOf(tab);
     progressRoot.classList.toggle('has-ctx', used > 0);
@@ -88,13 +105,18 @@ export function contextGauge(progressRoot: HTMLElement): HTMLElement {
     const lit = pct === null ? 0 : Math.round((pct / 100) * SEGS);
     cells.forEach((c, i) => c.classList.toggle('on', i < lit));
     label.textContent = pct === null ? k(used) : `${pct}%`;
+    const big = isBigChat(tab);
+    squeeze.hidden = !big;
+    g.classList.toggle('big', big);
     g.classList.toggle('hot', (pct ?? 0) >= 80);
     cache.hidden = !c;
     cache.textContent = c?.short ?? '';
     cache.classList.toggle('cold', c?.left === 0);
     cache.classList.toggle('ending', !!c?.ending);
-    g.title = `Context: ${pct === null ? `${k(used)} tokens` : `${pct}% full (${k(used)} of ${k(win)} tokens)`}. Tap to compress.${c ? `\n${c.tip}` : ''}`;
-  });
+    g.title = `Context: ${pct === null ? `${k(used)} tokens` : `${pct}% full (${k(used)} of ${k(win)} tokens)`}. ${big ? 'This chat is big: every step costs a lot of your 5-hour limit. ' : ''}Tap to compress.${c ? `\n${c.tip}` : ''}`;
+  };
+  watchCache(render);
+  watchActive(['info'], render);
   return g;
 }
 
@@ -103,40 +125,4 @@ export function compressButton(): HTMLButtonElement {
   const b = button('COMPRESS', () => void askCompact(), 'ms-toggle');
   b.title = 'Summarize the chat so far to free up context (/compact)';
   return b;
-}
-
-// BIG CHAT bar above the message box: from 150K tokens every step re-reads the whole chat, so each one costs a lot
-// of the 5-hour window. The owner picks COMPACT (summary, same chat) or NEW CHAT. LATER hides it until 100K more.
-// The server's safety net compacts on its own near 400K (server/tab.ts claudeEnv). Claude chats only.
-export const BIG_CHAT = 150_000;
-const LATER_STEP = 100_000;
-const laterAt = new Map<string, number>(); // tab id -> tokens when LATER was pressed
-
-export function bigChatShown(tab: TabState | undefined): boolean {
-  if (!tab || tab.info.agent || tab.info.model.startsWith('local')) return false;
-  const used = tab.stats.contextTokens;
-  const later = laterAt.get(tab.meta.id);
-  return used >= BIG_CHAT && (later === undefined || used >= later + LATER_STEP);
-}
-
-export function mountBigChat(composer: HTMLElement, newChat: () => void): void {
-  const text = el('span', 'bigchat-text');
-  const bar = el('div', 'bigchat');
-  bar.hidden = true;
-  const later = button('LATER', () => {
-    const tab = store.current();
-    if (tab) laterAt.set(tab.meta.id, tab.stats.contextTokens);
-    bar.hidden = true;
-  }, 'bigchat-later');
-  later.title = 'Hide this until the chat grows by 100K more tokens';
-  const compact = button('COMPACT', () => void askCompact());
-  compact.title = 'Summarize the chat so far. Same chat, much cheaper steps.';
-  const fresh = button('NEW CHAT', newChat);
-  fresh.title = 'Start a new chat. Best for a new task.';
-  bar.append(text, compact, fresh, later);
-  composer.prepend(bar);
-  watchActive(['stats', 'meta', 'info'], (tab) => {
-    bar.hidden = !bigChatShown(tab);
-    if (!bar.hidden) text.textContent = `BIG CHAT · ${k(tab!.stats.contextTokens)} TOKENS. Every step re-reads all of it and uses a lot of your 5-hour limit.`;
-  });
 }

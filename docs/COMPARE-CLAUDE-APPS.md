@@ -7,7 +7,7 @@ A comparison at one point in time. Sources: the Phosphor-OS code and docs; Anthr
 | Area | Phosphor-OS | Claude desktop app / CLI |
 |---|---|---|
 | Linux | Made for it: the whole desktop (Omarchy pack: bar, clock, notifications, screensaver, keys) | Desktop app is Mac and Windows; Linux beta on Ubuntu/Debian, Code tab there unconfirmed |
-| Save Claude usage | ROUTER hands big reads to a local model (`ask_local`) and shows the tokens kept off Claude; AUTO picks model and effort per message; local Qwen/Gemma in the same picker; BIG CHAT bar; prompt cache warm/cold clock | `/usage`, `/context`, compaction; no local models |
+| Save Claude usage | ROUTER hands big reads to a local model (`ask_local`) and shows the tokens kept off Claude; AUTO picks model and effort per message; local Qwen/Gemma in the same picker; a compress icon on CTX when a chat gets big; prompt cache warm/cold clock | `/usage`, `/context`, compaction; no local models |
 | Many models | Gemini chats (agy), Model LAB: one prompt on Claude, Codex, opencode, agy and local models in a sandbox, blind ranking | Claude models only |
 | Phone | The full app over Tailscale as a home-screen app, passkey/fingerprint login, push alerts | Remote Control and the Code tab in the Claude mobile app (cloud relay) |
 | Voice | On-PC speech engine: DICTATE, Ctrl+Space in any app, CLEAN UP, PROMPTER punch list | `/voice` in the CLI (unconfirmed details) |

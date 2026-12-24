@@ -967,11 +967,18 @@ pre.code .del {
   color: var(--ph-dim);
 }
 
-/* Jump back to the newest line (shows when you scrolled up to read). */
+/* Jump back to the newest line (shows when you scrolled up to read). It hangs from a row of no height right under the
+   chat, so it always sits above the bar with 5H and CTX, however tall the message box gets. */
+.jump-row {
+  position: relative;
+  flex: none;
+  height: 0;
+}
+
 .jump-latest {
   position: absolute;
   right: 22px;
-  bottom: 150px;
+  bottom: 8px;
   z-index: 5;
   background: var(--bg-raise);
   border-color: var(--accent);
@@ -1198,27 +1205,6 @@ dialog.lf-view .lf-name {
   color: var(--ph-dim);
   font-size: var(--fs-sm, 0.88em);
   overflow-wrap: anywhere;
-}
-
-/* BIG CHAT bar above the message box (web/src/context.ts mountBigChat). */
-.bigchat {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  flex-basis: 100%;
-  padding: 6px 8px;
-  border: 1px solid var(--ph-bright);
-  background: var(--bg-raise);
-}
-
-.bigchat[hidden] {
-  display: none;
-}
-
-.bigchat-text {
-  flex: 1 1 260px;
-  color: var(--ph-bright);
 }
 
 /* Thinking (web/src/chat.ts fillThinking): a quiet line like a tool step, and under it the gist, the sentence that says
