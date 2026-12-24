@@ -13,6 +13,8 @@ import type { Options } from '@anthropic-ai/claude-agent-sdk';
 // - Named folders: .env files are blanked, and .git/hooks and .git/config stay read-only (they run outside the box later).
 // - Memory is capped, so a job cannot take the server down.
 // One thing it does hold: the short-lived Claude sign-in of its own run (no refresh token), as the program needs it.
+// Claude Code keeps it out of the commands it runs (seen in a real run). Do not set CLAUDE_CODE_SUBPROCESS_ENV_SCRUB:
+// it turns bypass mode off, and an unattended job then stops at the first question.
 
 export type BoxFolders = { read: string[]; write: string[] };
 
@@ -97,7 +99,6 @@ export function boxEnv(extra: Record<string, string>, home = homedir()): Record<
     TERM: 'dumb',
     PATH: `${node}:/usr/local/bin:/usr/bin`,
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
-    CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1', // commands the job runs do not inherit the sign-in
     DISABLE_AUTOUPDATER: '1',
     ...extra,
   };
