@@ -579,6 +579,12 @@ html[data-theme='cyber'] {
     background: rgb(5 9 17 / 0.78);
     color: #b7c9d8;
   }
+  .item.image {
+    width: fit-content;
+    max-width: 100%;
+    padding: 8px 12px;
+    background: rgb(5 9 17 / 0.78);
+  }
   .item.thinking .meta {
     color: #8fb4c4;
   }

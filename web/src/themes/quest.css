@@ -36,6 +36,10 @@
   --qs-blue-2: linear-gradient(180deg, #4245a8 0 8.33%, #3d409f 0 16.67%, #383b97 0 25.0%, #33368e 0 33.33%, #2e3186 0 41.67%, #292c7d 0 50.0%, #242775 0 58.33%, #1f226c 0 66.67%, #1b1e64 0 75.0%, #17195c 0 83.33%, #131554 0 91.67%, #0f114c 0 100.0%);
   --qs-grey-win: linear-gradient(180deg, #6a6c78 0 9.091%, #5c5e6a 0 18.18%, #4e505c 0 27.27%, #41434f 0 36.36%, #363743 0 45.45%, #2c2e39 0 54.55%, #22242f 0 63.64%, #1a1b26 0 72.73%, #15151f 0 81.82%, #0f1019 0 90.91%, #0a0a12 0 100%);
   --qs-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Cpath fill='%2305061c' d='M3 0h8v1h-8z'/%3E%3Cpath fill='%2305061c' d='M1 1h2v1h-2z'/%3E%3Cpath fill='%23f6f8ff' d='M3 1h8v1h-8z'/%3E%3Cpath fill='%2305061c' d='M11 1h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 2h10v1h-10z'/%3E%3Cpath fill='%2305061c' d='M12 2h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 3h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 3h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 3h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 3h9v1h-9z'/%3E%3Cpath fill='%23c8cce0' d='M12 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 4h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 4h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 4h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 4h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 4h7v1h-7z'/%3E%3Cpath fill='%2382889e' d='M11 4h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 5h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 5h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 5h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 5h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 5h2v1h-2z'/%3E%3Cpath fill='%233c4260' d='M8 5h3v1h-3z'/%3E%3Cpath fill='%2382889e' d='M11 5h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 6h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 6h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 6h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 6h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 6h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M9 6h2v1h-2z'/%3E%3Cpath fill='%2382889e' d='M11 6h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 7h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 7h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 7h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 7h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 7h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M9 7h2v1h-2z'/%3E%3Cpath fill='%2382889e' d='M11 7h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 7h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 7h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 8h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 8h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 8h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 8h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 8h2v1h-2z'/%3E%3Cpath fill='%233c4260' d='M8 8h3v1h-3z'/%3E%3Cpath fill='%2382889e' d='M11 8h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 8h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 8h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 9h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 9h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 9h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 9h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 9h7v1h-7z'/%3E%3Cpath fill='%2382889e' d='M11 9h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 9h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 9h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 10h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 10h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 10h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 10h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 10h6v1h-6z'/%3E%3Cpath fill='%2382889e' d='M10 10h2v1h-2z'/%3E%3Cpath fill='%23c8cce0' d='M12 10h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 10h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M1 11h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 11h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 11h8v1h-8z'/%3E%3Cpath fill='%23c8cce0' d='M11 11h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M12 11h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M1 12h2v1h-2z'/%3E%3Cpath fill='%23c8cce0' d='M3 12h8v1h-8z'/%3E%3Cpath fill='%2305061c' d='M11 12h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M3 13h8v1h-8z'/%3E%3C/svg%3E");
+  /* The open tab: the same frame, its feet turn outward into the line of the shelf. The shelf: that line, then a strip in
+     the open tab's colour. */
+  --qs-tab-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Cpath fill='%2305061c' d='M3 0h8v1h-8z'/%3E%3Cpath fill='%2305061c' d='M1 1h2v1h-2z'/%3E%3Cpath fill='%23f6f8ff' d='M3 1h8v1h-8z'/%3E%3Cpath fill='%2305061c' d='M11 1h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 2h10v1h-10z'/%3E%3Cpath fill='%2305061c' d='M12 2h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 3h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 3h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 3h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 3h9v1h-9z'/%3E%3Cpath fill='%23c8cce0' d='M12 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 4h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 4h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 4h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 4h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 4h7v1h-7z'/%3E%3Cpath fill='%2382889e' d='M11 4h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 5h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 5h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 5h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 5h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 5h2v1h-2z'/%3E%3Cpath fill='%233c4260' d='M8 5h3v1h-3z'/%3E%3Cpath fill='%2382889e' d='M11 5h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 6h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 6h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 6h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 6h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 6h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M9 6h2v1h-2z'/%3E%3Cpath fill='%2382889e' d='M11 6h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 7h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 7h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 7h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 7h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 7h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M9 7h2v1h-2z'/%3E%3Cpath fill='%2382889e' d='M11 7h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 7h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 7h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 8h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 8h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 8h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 8h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 8h2v1h-2z'/%3E%3Cpath fill='%233c4260' d='M8 8h3v1h-3z'/%3E%3Cpath fill='%2382889e' d='M11 8h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 8h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 8h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 9h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 9h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 9h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 9h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 9h1v1h-1z'/%3E%3Cpath fill='%235a5ec4' d='M5 9h4v1h-4z'/%3E%3Cpath fill='%233c4260' d='M9 9h2v1h-2z'/%3E%3Cpath fill='%2382889e' d='M11 9h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M12 9h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 9h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M0 10h2v1h-2z'/%3E%3Cpath fill='%23c8cce0' d='M2 10h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M3 10h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 10h1v1h-1z'/%3E%3Cpath fill='%235a5ec4' d='M5 10h4v1h-4z'/%3E%3Cpath fill='%233c4260' d='M9 10h2v1h-2z'/%3E%3Cpath fill='%2382889e' d='M11 10h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M12 10h2v1h-2z'/%3E%3Cpath fill='%23c8cce0' d='M0 11h3v1h-3z'/%3E%3Cpath fill='%2382889e' d='M3 11h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M4 11h1v1h-1z'/%3E%3Cpath fill='%235a5ec4' d='M5 11h4v1h-4z'/%3E%3Cpath fill='%233c4260' d='M9 11h2v1h-2z'/%3E%3Cpath fill='%23c8cce0' d='M11 11h3v1h-3z'/%3E%3Cpath fill='%2382889e' d='M0 12h4v1h-4z'/%3E%3Cpath fill='%233c4260' d='M4 12h1v1h-1z'/%3E%3Cpath fill='%235a5ec4' d='M5 12h4v1h-4z'/%3E%3Cpath fill='%233c4260' d='M9 12h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M10 12h4v1h-4z'/%3E%3Cpath fill='%233c4260' d='M0 13h5v1h-5z'/%3E%3Cpath fill='%235a5ec4' d='M5 13h4v1h-4z'/%3E%3Cpath fill='%233c4260' d='M9 13h5v1h-5z'/%3E%3C/svg%3E");
+  --qs-shelf: linear-gradient(to top, #05061c var(--u), #5a5ec4 0 calc(var(--u) * 4), #3c4260 0 calc(var(--u) * 5), #82889e 0 calc(var(--u) * 6), #c8cce0 0 calc(var(--u) * 7), #f6f8ff 0 calc(var(--u) * 8), #05061c 0 calc(var(--u) * 9), transparent 0);
   --qs-frame-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Cpath fill='%2305061c' d='M3 0h8v1h-8z'/%3E%3Cpath fill='%2305061c' d='M1 1h2v1h-2z'/%3E%3Cpath fill='%23fff6c8' d='M3 1h8v1h-8z'/%3E%3Cpath fill='%2305061c' d='M11 1h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 2h10v1h-10z'/%3E%3Cpath fill='%2305061c' d='M12 2h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 3h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 3h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 3h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 3h9v1h-9z'/%3E%3Cpath fill='%23ffd85a' d='M12 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 4h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 4h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 4h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 4h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 4h7v1h-7z'/%3E%3Cpath fill='%23d08a1c' d='M11 4h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M12 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 5h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 5h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 5h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 5h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 5h2v1h-2z'/%3E%3Cpath fill='%236a3c08' d='M8 5h3v1h-3z'/%3E%3Cpath fill='%23d08a1c' d='M11 5h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M12 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 6h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 6h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 6h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 6h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 6h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M9 6h2v1h-2z'/%3E%3Cpath fill='%23d08a1c' d='M11 6h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M12 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 7h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 7h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 7h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 7h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 7h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M9 7h2v1h-2z'/%3E%3Cpath fill='%23d08a1c' d='M11 7h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M12 7h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 7h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 8h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 8h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 8h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 8h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 8h2v1h-2z'/%3E%3Cpath fill='%236a3c08' d='M8 8h3v1h-3z'/%3E%3Cpath fill='%23d08a1c' d='M11 8h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M12 8h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 8h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 9h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 9h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 9h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 9h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 9h7v1h-7z'/%3E%3Cpath fill='%23d08a1c' d='M11 9h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M12 9h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 9h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 10h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 10h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 10h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 10h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M4 10h6v1h-6z'/%3E%3Cpath fill='%23d08a1c' d='M10 10h2v1h-2z'/%3E%3Cpath fill='%23ffd85a' d='M12 10h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M13 10h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M1 11h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 11h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M3 11h8v1h-8z'/%3E%3Cpath fill='%23ffd85a' d='M11 11h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M12 11h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M1 12h2v1h-2z'/%3E%3Cpath fill='%23ffd85a' d='M3 12h8v1h-8z'/%3E%3Cpath fill='%2305061c' d='M11 12h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M3 13h8v1h-8z'/%3E%3C/svg%3E");
   --qs-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%2305061c' d='M1 0h7v1h-7z'/%3E%3Cpath fill='%2305061c' d='M0 1h2v1h-2z'/%3E%3Cpath fill='%23f6f8ff' d='M2 1h5v1h-5z'/%3E%3Cpath fill='%2305061c' d='M7 1h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M0 2h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 2h5v1h-5z'/%3E%3Cpath fill='%2382889e' d='M7 2h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M8 2h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 3h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 3h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 3h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M6 3h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M7 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M8 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 4h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 4h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 4h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M6 4h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M7 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M8 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 5h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 5h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 5h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M6 5h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M7 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M8 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 6h1v1h-1z'/%3E%3Cpath fill='%23f6f8ff' d='M1 6h1v1h-1z'/%3E%3Cpath fill='%23c8cce0' d='M2 6h1v1h-1z'/%3E%3Cpath fill='%233c4260' d='M3 6h3v1h-3z'/%3E%3Cpath fill='%23c8cce0' d='M6 6h1v1h-1z'/%3E%3Cpath fill='%2382889e' d='M7 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M8 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 7h2v1h-2z'/%3E%3Cpath fill='%2382889e' d='M2 7h5v1h-5z'/%3E%3Cpath fill='%2305061c' d='M7 7h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M1 8h7v1h-7z'/%3E%3C/svg%3E");
   --qs-edge-hot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%2305061c' d='M1 0h7v1h-7z'/%3E%3Cpath fill='%2305061c' d='M0 1h2v1h-2z'/%3E%3Cpath fill='%23fff6c8' d='M2 1h5v1h-5z'/%3E%3Cpath fill='%2305061c' d='M7 1h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M0 2h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 2h5v1h-5z'/%3E%3Cpath fill='%23d08a1c' d='M7 2h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M8 2h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 3h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 3h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 3h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M6 3h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M7 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M8 3h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 4h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 4h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 4h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M6 4h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M7 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M8 4h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 5h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 5h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 5h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M6 5h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M7 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M8 5h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 6h1v1h-1z'/%3E%3Cpath fill='%23fff6c8' d='M1 6h1v1h-1z'/%3E%3Cpath fill='%23ffd85a' d='M2 6h1v1h-1z'/%3E%3Cpath fill='%236a3c08' d='M3 6h3v1h-3z'/%3E%3Cpath fill='%23ffd85a' d='M6 6h1v1h-1z'/%3E%3Cpath fill='%23d08a1c' d='M7 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M8 6h1v1h-1z'/%3E%3Cpath fill='%2305061c' d='M0 7h2v1h-2z'/%3E%3Cpath fill='%23d08a1c' d='M2 7h5v1h-5z'/%3E%3Cpath fill='%2305061c' d='M7 7h2v1h-2z'/%3E%3Cpath fill='%2305061c' d='M1 8h7v1h-7z'/%3E%3C/svg%3E");
@@ -268,7 +272,7 @@ html[data-theme='quest'] {
   }
   .brand {
     align-self: center;
-    margin-bottom: calc(var(--u) * 5);
+    margin-bottom: calc(var(--u) * 9);
     color: #fff;
     filter: drop-shadow(var(--u) var(--u) 0 #000);
   }
@@ -285,19 +289,18 @@ html[data-theme='quest'] {
     background: none;
   }
 
-  /* The top bar: a dark shelf with a silver edge. A tab stands on the edge; the open one is bright and breaks through it. */
+  /* The top bar: a dark shelf with a silver edge. A tab stands on the edge; the open one is bright and joins the strip below it. */
   #top {
     align-items: flex-end;
     gap: calc(var(--u) * 6);
     padding: calc(var(--u) * 4) calc(var(--u) * 6) 0;
     border: 0;
     background:
-      linear-gradient(to top, #05061c calc(var(--u) * 1), #82889e 0 calc(var(--u) * 2), #c8cce0 0 calc(var(--u) * 3), #f6f8ff 0 calc(var(--u) * 4), #05061c 0 calc(var(--u) * 5), transparent 0),
+      var(--qs-shelf),
       #0a0b3c;
   }
-  #top > #btn-update,
-  #top > #btn-menu {
-    margin-bottom: calc(var(--u) * 7);
+  #top > button {
+    margin-bottom: calc(var(--u) * 11);
   }
   #tabs {
     align-items: flex-end;
@@ -317,12 +320,14 @@ html[data-theme='quest'] {
   }
   .tab,
   .panel-switch button {
-    margin-bottom: calc(var(--u) * 4);
+    margin-bottom: calc(var(--u) * 8);
   }
   .tab.on,
   .panel-switch button.on {
     height: calc(var(--t2) + var(--u) * 21);
-    margin-bottom: 0;
+    margin-bottom: calc(var(--u) * 4);
+    border-bottom-width: calc(var(--u) * 5);
+    border-image: var(--qs-tab-on) 5 / calc(var(--u) * 5);
     background: linear-gradient(180deg, #7a7ee0 0 calc(var(--u) * 4), #6a6ed2 0 calc(var(--u) * 10), #5a5ec4 0) padding-box;
     color: #fff;
   }
@@ -347,6 +352,7 @@ html[data-theme='quest'] {
   .tab .tab-close {
     padding: 0 calc(var(--u) * 4) 0 calc(var(--u) * 2);
     color: var(--qs-grey);
+    text-shadow: none;
   }
   .tab .tab-close:hover {
     color: var(--qs-red);
@@ -381,7 +387,7 @@ html[data-theme='quest'] {
     color: var(--qs-teal);
   }
   #top .tab-group-label.folded {
-    margin-bottom: calc(var(--u) * 4);
+    margin-bottom: calc(var(--u) * 8);
     color: var(--qs-teal);
   }
   #top .tab-add {
@@ -428,6 +434,23 @@ html[data-theme='quest'] {
   #right .panel {
     padding: 0;
   }
+  /* Over the picture a scroll bar has no track of its own. */
+  :is(#log, #left, #left *, #right .panel)::-webkit-scrollbar-track {
+    background: none;
+  }
+  /* The right scroll bar (10px) runs in the edge of the column, so the windows stay as wide as the tabs. */
+  @media (hover: hover) and (pointer: fine) {
+    @supports selector(::-webkit-scrollbar) {
+      #right {
+        padding-right: 12px;
+      }
+      #right .panel {
+        margin-right: -11px;
+        padding-right: 1px;
+        scrollbar-gutter: stable;
+      }
+    }
+  }
   #left > .crew > *,
   #right .ms-sec,
   #right .panel:not(:has(.ms-sec)) {
@@ -465,6 +488,9 @@ html[data-theme='quest'] {
   #left > .crew > .crew-h ~ :is(.op, .crew-list, .crew-empty) {
     border-top: 0;
     border-image: var(--qs-frame) 5 / 0 calc(var(--u) * 5) calc(var(--u) * 5);
+  }
+  #left > .crew > .crew-list:empty {
+    display: none;
   }
   /* TASK and what it is about: one window. */
   #right .ms-sec:has(> .ms-title):has(+ .ms-sec:not([hidden]) > .ms-sum) {
@@ -581,8 +607,15 @@ html[data-theme='quest'] {
     align-items: flex-end;
     gap: calc(var(--u) * 2);
     margin-bottom: calc(var(--u) * 3);
+    padding-inline: calc(var(--u) * 6);
     border: 0;
-    background: linear-gradient(to top, #05061c calc(var(--u) * 1), #82889e 0 calc(var(--u) * 2), #c8cce0 0 calc(var(--u) * 3), #f6f8ff 0 calc(var(--u) * 4), #05061c 0 calc(var(--u) * 5), transparent 0);
+    background:
+      linear-gradient(#05061c, #05061c) 0 100% / var(--u) calc(var(--u) * 9) no-repeat,
+      linear-gradient(#05061c, #05061c) 100% 100% / var(--u) calc(var(--u) * 9) no-repeat,
+      var(--qs-shelf);
+  }
+  .panel-switch button.on {
+    text-shadow: var(--qs-shadow-1);
   }
   .panel-switch button {
     flex: 1;
@@ -768,6 +801,12 @@ html[data-theme='quest'] {
     > button {
       justify-self: start;
     }
+  }
+  .item.image {
+    width: fit-content;
+    max-width: 100%;
+    padding: calc(var(--u) * 5) calc(var(--u) * 7);
+    background: rgb(5 6 28 / 0.86);
   }
   .cmt-btnlink {
     display: inline-flex;
