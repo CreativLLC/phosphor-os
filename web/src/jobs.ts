@@ -199,7 +199,7 @@ function cardEl(j: JobCard): HTMLElement {
     el('span', 'jb-meta', j.nextAt ? `Next ${until(j.nextAt)} · ${when(j.nextAt)}` : j.paused ? 'No next run while paused' : 'No next run'),
     el('span', 'jb-meta', `${modelName(j.model)}${cost !== undefined ? ` · last run ${money(cost)}` : ''}`),
   );
-  const line = j.last && (j.last.line || j.last.error);
+  const line = j.last && j.last.state !== 'nothing' && (j.last.line || j.last.error); // its tag says NOTHING NEW already
   if (line) head.append(el('span', 'jb-line', line));
   card.append(head);
 
