@@ -286,6 +286,31 @@ html[data-theme='cyber'] {
     background: linear-gradient(90deg, rgb(5 9 17 / 0.62), rgb(5 9 17 / 0.45) 50%, rgb(5 9 17 / 0.62));
   }
 
+  /* CHAT, DOCS, LAB, KEYS and saved sites (desktop app only): the picked one is cyan, as in every row of choices. */
+  #programs {
+    border-right-color: rgb(53 228 255 / 0.3);
+  }
+  #top .prog.on {
+    background: var(--cy-cyan);
+    box-shadow: none;
+    color: var(--cy-ink);
+  }
+  #top .prog-chat.attention {
+    background: var(--cy-orange);
+    box-shadow: none;
+    color: var(--cy-ink);
+  }
+  .prog-chat.attention .prog-mark {
+    background: none;
+    color: inherit;
+    padding: 0;
+  }
+
+  :is(.web-bar, .web-tabs) {
+    border-bottom-color: rgb(53 228 255 / 0.22);
+    background: rgb(5 9 17 / 0.9);
+  }
+
   /* Chat tabs: slanted plates; the open one has a tube of light under it. */
   .tab {
     --cy-line: rgb(53 228 255 / 0.3);

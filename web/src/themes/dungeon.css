@@ -353,6 +353,31 @@ html[data-theme='dungeon'] {
     }
   }
 
+  /* CHAT, DOCS, LAB, KEYS and saved sites (desktop app only): iron plates in line with MENU, clear of the gold trim. */
+  #programs {
+    margin-bottom: calc(5px + var(--du-beam)); /* with its own 6px below: the 11px of MENU */
+    border-right-color: var(--du-line);
+  }
+  #top .prog {
+    min-height: 36px;
+  }
+  #top .prog.on {
+    border-color: var(--du-gold);
+    background: linear-gradient(180deg, #b52b1e, #7d1710);
+    box-shadow: none;
+    color: #fff1d6;
+    text-shadow: 0 1px 1px #000;
+  }
+  #top .prog-chat.attention {
+    border-color: var(--du-ember);
+    box-shadow: inset 0 3px 0 var(--du-ember);
+  }
+  .prog-chat.attention .prog-mark {
+    border-radius: 2px;
+    background: var(--du-ember);
+    color: var(--du-ink);
+  }
+
   #tabs {
     scrollbar-width: none; /* its bar would lie on the border */
     align-items: flex-end;

@@ -593,8 +593,32 @@ html[data-theme^='modern-'] {
   #programs {
     gap: 6px;
   }
-  .prog {
+  #top .prog {
     border-radius: var(--r1);
+    text-transform: none;
+  }
+  /* The same dot as on a tab: at work, waits for you. */
+  .prog-chat:is(.busy, .attention) .prog-mark {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 7px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--m-work);
+    vertical-align: 1px;
+    animation: m-breathe 1.6s ease-in-out infinite alternate;
+    &::before {
+      content: none;
+    }
+  }
+  .prog-chat.attention .prog-mark {
+    background: var(--hot);
+    box-shadow: 0 0 0 3px var(--hot-wash);
+    animation: none;
+  }
+  #top .prog-chat.attention:not(.on) {
+    box-shadow: none;
   }
   #top > #btn-update,
   #top > #btn-canvas {

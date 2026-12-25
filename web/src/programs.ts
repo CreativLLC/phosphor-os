@@ -6,7 +6,7 @@ import type { App, PhosphorShell, Site } from './shellapi.ts';
 import { shellApi } from './shellapi.ts';
 import { siteBox } from './sitebox.ts';
 import { store, working } from './store.ts';
-import { button, el, toast } from './ui.ts';
+import { button, caps, el, toast } from './ui.ts';
 
 // Program bar (desktop app only): CHAT, the owner's apps, then saved sites. CHAT is the normal app.
 // Apps are real programs on the PC (WEB = Firefox, DISCORD = the Discord app): a button brings that program to
@@ -34,17 +34,17 @@ export function mountPrograms(navEl: HTMLElement, pane: HTMLElement): void {
   document.body.classList.add('has-shell');
   nav.hidden = false;
 
-  chatBtn = button('CHAT', () => void open('chat'), 'prog prog-chat');
+  chatBtn = caps(button('', () => void open('chat'), 'prog prog-chat'), 'CHAT');
   chatBtn.prepend(el('span', 'prog-mark'));
   chatBtn.title = 'Chat with Claude (Ctrl+1)';
   // DOCS (docs.ts) sits next to CHAT; it has no Ctrl+number, so the others keep theirs.
-  docsBtn = button('DOCS', () => (isDocsOpen() ? closeDocs() : openDocs()), 'prog prog-docs');
+  docsBtn = caps(button('', () => (isDocsOpen() ? closeDocs() : openDocs()), 'prog prog-docs'), 'DOCS');
   docsBtn.title = 'Documents: notes, letters, lists';
   onDocsToggle(renderBar);
-  labBtn = button('LAB', () => (isLabOpen() ? closeLab() : openLab()), 'prog prog-lab');
+  labBtn = caps(button('', () => (isLabOpen() ? closeLab() : openLab()), 'prog prog-lab'), 'LAB');
   labBtn.title = 'LAB: one prompt to many AI models, compare and rate';
   onLabToggle(renderBar);
-  keysBtn = button('KEYS', () => (isKeywordsOpen() ? closeKeywords() : openKeywords()), 'prog prog-keys');
+  keysBtn = caps(button('', () => (isKeywordsOpen() ? closeKeywords() : openKeywords()), 'prog prog-keys'), 'KEYS');
   keysBtn.title = 'KEYWORDS: check YouTube search terms, demand and competition';
   onKeywordsToggle(renderBar);
   // CHAT and sites leave DOCS (capture: before their own click). Apps don't: the page stays as it is behind them.

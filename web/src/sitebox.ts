@@ -1,4 +1,4 @@
-import { button, el } from './ui.ts';
+import { button, el, elc } from './ui.ts';
 
 // Themed box to add, change or remove a program-bar site (name and address are the owner's to edit).
 // Resolves with the fields, 'remove', or null for CANCEL / Esc.
@@ -62,7 +62,7 @@ function field(label: string, value: string, example: string) {
   input.value = value;
   input.placeholder = example;
   input.autocomplete = 'off';
-  row.append(el('span', '', label), input);
+  row.append(elc('span', '', label), input);
   return { row, input };
 }
 

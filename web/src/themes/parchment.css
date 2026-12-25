@@ -357,6 +357,30 @@ html[data-theme='parchment'] {
     }
   }
 
+  /* CHAT, DOCS, LAB, KEYS and saved sites (desktop app only): in line with MENU, clear of the vine. The picked one is ink. */
+  #programs {
+    margin-bottom: calc(1px + var(--pa-band)); /* with its own 6px below: the 7px of MENU */
+    border-right-color: var(--pa-hair);
+  }
+  #top .prog {
+    min-height: 36px;
+  }
+  #top .prog.on {
+    border-color: var(--pa-ink);
+    background: var(--pa-ink);
+    box-shadow: none;
+    color: var(--pa-sheet);
+  }
+  #top .prog-chat.attention {
+    border-color: var(--pa-gilt);
+    box-shadow: inset 0 3px 0 var(--pa-gilt);
+  }
+  .prog-chat.attention .prog-mark {
+    border-radius: 2px;
+    background: var(--pa-gilt);
+    color: #20130a;
+  }
+
   /* Tabs: leaves of the book. The open one is the page you see: it joins the paper below. */
   #tabs {
     scrollbar-width: none; /* its bar would lie on the border */

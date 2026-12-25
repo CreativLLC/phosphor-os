@@ -302,6 +302,32 @@ html[data-theme='quest'] {
   #top > button {
     margin-bottom: calc(var(--u) * 11);
   }
+  /* CHAT, DOCS, LAB, KEYS and saved sites (desktop app only): commands in line with MENU, above the shelf's edge. */
+  #programs {
+    gap: calc(var(--u) * 2);
+    margin: 0 0 calc(var(--u) * 11);
+    padding: 0 calc(var(--u) * 6) 0 0;
+    border-right: var(--u) solid rgb(246 248 255 / 0.3);
+  }
+  #top .prog {
+    height: 36px;
+    min-height: 0;
+  }
+  #top .prog.on {
+    border-image-source: var(--qs-edge-hot);
+    background: #4a4ec4 padding-box;
+    box-shadow: none;
+    color: var(--qs-yellow);
+  }
+  #top .prog-chat.attention {
+    box-shadow: none;
+    color: var(--qs-yellow);
+  }
+  .prog-chat.attention .prog-mark {
+    padding: 0;
+    background: none;
+    color: inherit;
+  }
   #tabs {
     align-items: flex-end;
     gap: calc(var(--u) * 2);

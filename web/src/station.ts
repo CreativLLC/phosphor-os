@@ -16,7 +16,7 @@ import { addLauncherCommands } from './launcher.ts';
 import { shellApi } from './shellapi.ts';
 import { demoStation, demoUnraid } from './stationdemo.ts';
 import { store } from './store.ts';
-import { button, caps, confirmBox, el, elsay, timeAgo, toast } from './ui.ts';
+import { button, caps, confirmBox, el, elc, elsay, timeAgo, toast } from './ui.ts';
 import { mountUnraid, type UnraidPanel } from './unraid.ts';
 
 // STATION: the owner's self-hosted services (Nextcloud, Plex, the *arr apps, the server itself...) in one
@@ -545,7 +545,7 @@ function serviceBox(heading: string, v: Fields, canRemove: boolean): Promise<Fie
       kind.append(o);
     }
     kind.value = v.kind;
-    kindRow.append(el('span', '', 'KIND'), kind);
+    kindRow.append(elc('span', '', 'KIND'), kind);
     const selfSigned = toggle('SELF-SIGNED', v.selfSigned, 'For the health check only: accept a certificate this PC does not trust (your own server).');
     const skin = toggle('SKIN', v.skin, shellApi ? 'Show this app in the Retro look inside this app.' : 'Desktop app only: shows this app in the Retro look.');
     const err = el('p', 'site-err');
@@ -605,7 +605,7 @@ function field(label: string, value: string, example: string) {
   input.value = value;
   input.placeholder = example;
   input.autocomplete = 'off';
-  row.append(el('span', '', label), input);
+  row.append(elc('span', '', label), input);
   return { row, input };
 }
 
@@ -627,7 +627,7 @@ function toggle(label: string, on: boolean, help: string) {
   };
   set(on);
   seg.append(off, yes);
-  row.append(el('span', '', label), seg, el('small', 'st-help', help));
+  row.append(elc('span', '', label), seg, el('small', 'st-help', help));
   return { row, on: () => value };
 }
 

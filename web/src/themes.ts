@@ -12,6 +12,8 @@
 //      scene's shading ramps (--sprite-skin-1 ...) go in sprites/palette.css.
 //   2. One entry in THEMES below.
 // One more color for MODERN: see the top of themes/modern.colors.css.
+// The desktop app shows parts that a browser does not: the program bar (#programs: CHAT, DOCS, LAB, KEYS, saved sites) and
+// the site view (.web-bar). Look at them in every theme, with a made-up window.phosphorShell (shellapi.ts).
 // A flat theme (crt: false) should also switch off the CRT look in its CSS (see the top of themes/lcars.css),
 // because the saved CRT level still applies for a moment before settings.ts runs.
 
