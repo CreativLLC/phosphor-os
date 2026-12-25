@@ -7,11 +7,12 @@
      --m-ground     the desk (light) or the room (dark); --m-page the sheet the chat is on
      --c1 --c2 --c3 the light: the ring, the glow under the message box, the line. The page draws with --l1 --l2 --l3,
                     which are these, or the warm ones when it is your turn
+   Light, dark, and two kinds with a block of their own: the soft ones and the middle ones.
    Contrast: text and dim text 4.5 or more on every ground they stand on. */
 
 /* ---------- light: ink on paper ---------- */
 
-:root:is([data-theme='modern-white'], [data-theme='modern-sand'], [data-theme='modern-sage'], [data-theme='modern-mist'], [data-theme='modern-blush'], [data-theme='modern-lilac']) {
+:root:is([data-theme='modern-white'], [data-theme='modern-sand'], [data-theme='modern-sage'], [data-theme='modern-mist'], [data-theme='modern-blush'], [data-theme='modern-lilac'], [data-theme='modern-clay'], [data-theme='modern-tide']) {
   --m-side: var(--m-ground);
   --m-panel: none;
   --m-panel-shadow: none;
@@ -77,7 +78,7 @@
 
 /* ---------- dark: a room with one light in it ---------- */
 
-:root:is([data-theme='modern-black'], [data-theme='modern-night'], [data-theme='modern-red'], [data-theme='modern-slate'], [data-theme='modern-pine'], [data-theme='modern-plum']) {
+:root:is([data-theme='modern-black'], [data-theme='modern-night'], [data-theme='modern-red'], [data-theme='modern-slate'], [data-theme='modern-pine'], [data-theme='modern-plum'], [data-theme='modern-dusk']) {
   --m-page: var(--m-ground);
   --m-panel: linear-gradient(180deg, color-mix(in srgb, var(--m-side), var(--m-ink) 1%), color-mix(in srgb, var(--m-side), var(--m-ground) 25%));
   --m-panel-shadow: inset 0 0 0 1px rgb(var(--k) / 0.055), inset 0 1px 0 rgb(var(--k) / 0.06);
@@ -365,6 +366,100 @@
   --accent-rgb: 203 166 216;
 }
 
+/* ---------- the middle colors: neither light nor dark. The room for contrast is small here, so the text goes almost all the
+   way to black (or white), a sign stands on a pale chip, and what lies on top (menus, the message box) is a step lighter ---------- */
+
+:root:is([data-theme='modern-clay'], [data-theme='modern-tide']) {
+  --m-pop: color-mix(in srgb, var(--m-page), #fff 26%);
+  --m-field: color-mix(in srgb, var(--m-page), #fff 24%);
+  --m-box: color-mix(in srgb, var(--m-page), #fff 26%);
+  --m-ask: color-mix(in srgb, var(--m-page), #fff 20%);
+  --m-lift: color-mix(in srgb, var(--m-page), #fff 34%);
+  --m-ink-on: color-mix(in srgb, var(--m-page), #fff 60%);
+  --m-press: rgb(var(--k) / 0.075);
+  --m-press-2: rgb(var(--k) / 0.14);
+  --m-track: rgb(var(--k) / 0.08);
+  --m-hair: rgb(var(--k) / 0.12);
+  --m-hair-2: rgb(var(--k) / 0.17);
+  --m-hair-3: rgb(var(--k) / 0.34);
+  --m-hills: rgb(var(--k) / 0.26);
+  --m-glow: 0.6;
+  --m-bad: #6b100a;
+  --m-bad-wash: rgb(255 214 206 / 0.6);
+  --m-good: #1c5a35;
+  --m-good-ink: #0d3b20;
+  --m-good-wash: rgb(214 245 222 / 0.5);
+  --hot: #8c2c00;
+  --hot-ink: #5c2300;
+  --hot-wash: rgb(255 220 184 / 0.72);
+}
+:root[data-theme='modern-dusk'] {
+  --m-glow: 0.6;
+  --m-press: rgb(var(--k) / 0.1);
+  --m-press-2: rgb(var(--k) / 0.17);
+  --m-hair: rgb(var(--k) / 0.12);
+  --m-hair-2: rgb(var(--k) / 0.17);
+  --m-lift-shadow: inset 0 1px 0 rgb(var(--k) / 0.14), 0 1px 4px rgb(20 20 40 / 0.35);
+  --m-pop-shadow: 0 0 0 1px rgb(var(--k) / 0.14), 0 24px 60px rgb(20 20 40 / 0.5);
+  --m-veil: rgb(28 28 46 / 0.6);
+  --m-bad: #ffc9c1;
+  --m-bad-wash: rgb(120 20 20 / 0.32);
+  --m-good: #a4e0bb;
+  --m-good-ink: #c4f0d2;
+  --hot: #ffbe85;
+  --hot-ink: #ffdcb8;
+  --hot-wash: rgb(120 58 10 / 0.42);
+}
+
+/* Fired clay: warm taupe, espresso ink, a cream light. */
+:root[data-theme='modern-clay'] {
+  --k: 30 19 12;
+  --m-ground: #b09c8d;
+  --m-page: #c4b2a4;
+  --m-ink-2: #2b1d14;
+  --m-text: #2f2118;
+  --m-dim: #392a20;
+  --m-select: #e8c9ae;
+  --c1: #fff4e6;
+  --c2: #f6c79c;
+  --c3: #fadfd6;
+}
+
+/* Low tide: grey-teal, deep sea ink, a foam light. */
+:root[data-theme='modern-tide'] {
+  --k: 8 28 32;
+  --m-ground: #8aa3a4;
+  --m-page: #a3b8b8;
+  --m-ink-2: #11292d;
+  --m-text: #12292d;
+  --m-dim: #172e32;
+  --m-select: #cfe6df;
+  --c1: #f1fcf7;
+  --c2: #a6ebe2;
+  --c3: #d6e9ff;
+}
+
+/* Dusk: violet-blue after the sun is gone, a lavender and rose light. */
+:root[data-theme='modern-dusk'] {
+  --k: 238 236 255;
+  --m-ground: #474962;
+  --m-side: #4f506d;
+  --m-card: #525372;
+  --m-pop: #505170;
+  --m-ink: #ffffff;
+  --m-ink-2: #f3f2fb;
+  --m-text: #eeedf8;
+  --m-dim: #dfdeee;
+  --c1: #a9a6f2;
+  --c2: #f2c4d8;
+  --c3: #94bdf0;
+  --m-work: #cfe0ff;
+  --m-select: #64679c;
+  --m-focus: #d3d0ff;
+  --m-link: #e3e1ff;
+  --accent-rgb: 211 208 255;
+}
+
 /* ---------- your turn: the light goes warm, in every color ---------- */
 
 :root[data-theme^='modern-']:has(#progress[data-state='attn']) {
@@ -393,4 +488,15 @@
   --l1: #e39460;
   --l2: #f0c78f;
   --l3: #db8f95;
+}
+:root:is([data-theme='modern-clay'], [data-theme='modern-tide']):has(#progress[data-state='attn']) {
+  --l1: #e2570f;
+  --l2: #ffd39a;
+  --l3: #d9484f;
+  --m-glow: 0.6;
+}
+:root[data-theme='modern-dusk']:has(#progress[data-state='attn']) {
+  --l1: #ff9f5c;
+  --l2: #ffdc9e;
+  --l3: #ff8f96;
 }

@@ -1399,6 +1399,10 @@ html[data-theme^='modern-'] {
   .tool-group {
     margin-bottom: 14px;
   }
+  /* Quiet by size and color, not by fading: faded text is hard to read. */
+  :is(.tool-group, .item.note) {
+    opacity: 1;
+  }
   .tg-sum {
     width: fit-content;
     max-width: 100%;
