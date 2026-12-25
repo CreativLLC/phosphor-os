@@ -1,7 +1,8 @@
 /* MODERN: its colors. SETTINGS > COLOR picks one; each is a theme id of its own (modern-white, modern-black, ...) and all of
    them share one layout (modern.css, modern.frame.css, modern.screens.css). A color never changes a shape, a size or a font.
    First what every light color and every dark color has in common, made from a few values. Then the colors.
-   A new color: one block below, one line in THEMES (themes.ts), one line in shell/skins.mjs. It sets
+   A new color: its id in the light or the dark list, one block below, one line in THEMES (themes.ts), one line in
+   shell/skins.mjs. It sets
      --k            the ink as numbers: every grey, line and shadow is made from it
      --m-ground     the desk (light) or the room (dark); --m-page the sheet the chat is on
      --c1 --c2 --c3 the light: the ring, the glow under the message box, the line. The page draws with --l1 --l2 --l3,
@@ -10,7 +11,7 @@
 
 /* ---------- light: ink on paper ---------- */
 
-:root:is([data-theme='modern-white'], [data-theme='modern-sand'], [data-theme='modern-sage']) {
+:root:is([data-theme='modern-white'], [data-theme='modern-sand'], [data-theme='modern-sage'], [data-theme='modern-mist'], [data-theme='modern-blush'], [data-theme='modern-lilac']) {
   --m-side: var(--m-ground);
   --m-panel: none;
   --m-panel-shadow: none;
@@ -76,7 +77,7 @@
 
 /* ---------- dark: a room with one light in it ---------- */
 
-:root:is([data-theme='modern-black'], [data-theme='modern-night'], [data-theme='modern-red']) {
+:root:is([data-theme='modern-black'], [data-theme='modern-night'], [data-theme='modern-red'], [data-theme='modern-slate'], [data-theme='modern-pine'], [data-theme='modern-plum']) {
   --m-page: var(--m-ground);
   --m-panel: linear-gradient(180deg, color-mix(in srgb, var(--m-side), var(--m-ink) 1%), color-mix(in srgb, var(--m-side), var(--m-ground) 25%));
   --m-panel-shadow: inset 0 0 0 1px rgb(var(--k) / 0.055), inset 0 1px 0 rgb(var(--k) / 0.06);
@@ -241,6 +242,129 @@
   --hot-wash: rgb(255 181 46 / 0.17);
 }
 
+/* ---------- the soft colors: no pure white, no black, a pale light, and quieter signs ---------- */
+
+:root:is([data-theme='modern-mist'], [data-theme='modern-blush'], [data-theme='modern-lilac']) {
+  --m-glow: 0.42;
+  --m-bad: #9c342b;
+  --m-good-ink: #296141;
+  --hot: #c65f30;
+  --hot-ink: #93400f;
+  --hot-wash: rgb(214 112 60 / 0.16);
+}
+:root:is([data-theme='modern-slate'], [data-theme='modern-pine'], [data-theme='modern-plum']) {
+  --m-glow: 0.5;
+  --m-bad: #f39a90;
+  --m-bad-wash: rgb(240 130 118 / 0.15);
+  --m-good: #7fbf98;
+  --m-good-ink: #9ad3b0;
+  --hot: #eba66f;
+  --hot-ink: #f2bf94;
+  --hot-wash: rgb(235 166 111 / 0.16);
+}
+
+/* Morning mist: pale blue-grey, slate ink. */
+:root[data-theme='modern-mist'] {
+  --k: 46 60 78;
+  --m-ground: #dde3ea;
+  --m-page: #f7f9fb;
+  --m-ink-2: #3b4a5d;
+  --m-text: #465467;
+  --m-dim: #505d6f;
+  --c1: #6f97bd;
+  --c2: #b3cde0;
+  --c3: #93a6cf;
+}
+
+/* Dusty rose, soft wine ink. */
+:root[data-theme='modern-blush'] {
+  --k: 86 50 56;
+  --m-ground: #f0e4e0;
+  --m-page: #fdf8f6;
+  --m-ink-2: #603e43;
+  --m-text: #6b4a4e;
+  --m-dim: #745759;
+  --c1: #cf8f93;
+  --c2: #edc6bb;
+  --c3: #bd92b0;
+}
+
+/* Pale lavender, violet ink. */
+:root[data-theme='modern-lilac'] {
+  --k: 64 54 96;
+  --m-ground: #e4e0ee;
+  --m-page: #faf9fd;
+  --m-ink-2: #4d4369;
+  --m-text: #574e71;
+  --m-dim: #605776;
+  --c1: #9a8bcb;
+  --c2: #cdc2ea;
+  --c3: #dbacc9;
+}
+
+/* Soft slate, a pale blue light. */
+:root[data-theme='modern-slate'] {
+  --k: 214 224 238;
+  --m-ground: #1c2027;
+  --m-side: #232831;
+  --m-card: #282e38;
+  --m-pop: #2d3440;
+  --m-ink: #e4e9f0;
+  --m-ink-2: #cfd7e1;
+  --m-text: #b9c2cf;
+  --m-dim: #9fabba;
+  --c1: #7fa5cb;
+  --c2: #b0cddd;
+  --c3: #9a9fcd;
+  --m-work: #a4cbe6;
+  --m-select: #435a77;
+  --m-focus: #9dbbdc;
+  --m-link: #c5d8ec;
+  --accent-rgb: 157 187 220;
+}
+
+/* Soft pine, a pale green light. */
+:root[data-theme='modern-pine'] {
+  --k: 214 234 222;
+  --m-ground: #1a2320;
+  --m-side: #202b27;
+  --m-card: #25322d;
+  --m-pop: #2a3833;
+  --m-ink: #e3ede6;
+  --m-ink-2: #cddbd2;
+  --m-text: #b5c6bc;
+  --m-dim: #9db1a5;
+  --c1: #72b193;
+  --c2: #b2d6b5;
+  --c3: #78adb0;
+  --m-work: #a5d9bd;
+  --m-select: #3b6250;
+  --m-focus: #93c7ab;
+  --m-link: #bfe0cd;
+  --accent-rgb: 147 199 171;
+}
+
+/* Soft plum, a pale pink light. */
+:root[data-theme='modern-plum'] {
+  --k: 238 222 240;
+  --m-ground: #231d27;
+  --m-side: #2b2430;
+  --m-card: #322a38;
+  --m-pop: #38303f;
+  --m-ink: #eee6ef;
+  --m-ink-2: #ddd0df;
+  --m-text: #c9bccc;
+  --m-dim: #b4a5b8;
+  --c1: #b78fc6;
+  --c2: #e0b2c6;
+  --c3: #9797d6;
+  --m-work: #dcbbe6;
+  --m-select: #5f4669;
+  --m-focus: #cba6d8;
+  --m-link: #e2cbe9;
+  --accent-rgb: 203 166 216;
+}
+
 /* ---------- your turn: the light goes warm, in every color ---------- */
 
 :root[data-theme^='modern-']:has(#progress[data-state='attn']) {
@@ -258,4 +382,15 @@
   --l2: #ffa53f;
   --l3: #f4577a;
   --m-glow: 0.42;
+}
+:root:is([data-theme='modern-mist'], [data-theme='modern-blush'], [data-theme='modern-lilac']):has(#progress[data-state='attn']) {
+  --l1: #dd8152;
+  --l2: #f2be8f;
+  --l3: #dd8f92;
+  --m-glow: 0.48;
+}
+:root:is([data-theme='modern-slate'], [data-theme='modern-pine'], [data-theme='modern-plum']):has(#progress[data-state='attn']) {
+  --l1: #e39460;
+  --l2: #f0c78f;
+  --l3: #db8f95;
 }

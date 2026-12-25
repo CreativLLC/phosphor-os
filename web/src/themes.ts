@@ -49,9 +49,15 @@ export const THEMES = [
   modern('white', 'WHITE', 'white paper and black ink (light)', '#f1f1ef', ['#ffffff', '#111110', '#9b9b94', '#45453f']),
   modern('sand', 'SAND', 'warm paper, coffee ink, a sea-green glow (light)', '#ede4d4', ['#fcf8f0', '#0e7c78', '#57b8a5', '#d8a24a']),
   modern('sage', 'SAGE', 'pale sage, forest ink, a leaf-green glow (light)', '#dfe8dd', ['#f8fbf6', '#2a7d4f', '#86c79a', '#3f93a8']),
+  modern('mist', 'MIST', 'soft blue-grey paper, slate ink (light)', '#dde3ea', ['#f7f9fb', '#6f97bd', '#b3cde0', '#93a6cf']),
+  modern('blush', 'BLUSH', 'soft dusty rose, wine ink (light)', '#f0e4e0', ['#fdf8f6', '#cf8f93', '#edc6bb', '#bd92b0']),
+  modern('lilac', 'LILAC', 'soft lavender, violet ink (light)', '#e4e0ee', ['#faf9fd', '#9a8bcb', '#cdc2ea', '#dbacc9']),
   modern('black', 'BLACK', 'black with a cool light of three colors (dark)', '#08080a', ['#08080a', '#6d5cff', '#27b8ff', '#ff5fa8']),
   modern('night', 'NIGHT', 'deep blue with an ice-blue light (dark)', '#080d1a', ['#080d1a', '#2f74ff', '#4be3ff', '#7d6bff']),
   modern('red', 'RED', 'black with one red light. It looks back at you (dark)', '#0a0606', ['#0a0606', '#ff2418', '#ff6a48', '#b80a10']),
+  modern('slate', 'SLATE', 'soft grey-blue with a pale blue light (dark)', '#1c2027', ['#1c2027', '#7fa5cb', '#b0cddd', '#9a9fcd']),
+  modern('pine', 'PINE', 'soft dark green with a pale green light (dark)', '#1a2320', ['#1a2320', '#72b193', '#b2d6b5', '#78adb0']),
+  modern('plum', 'PLUM', 'soft dark violet with a pale pink light (dark)', '#231d27', ['#231d27', '#b78fc6', '#e0b2c6', '#9797d6']),
 ] as const satisfies readonly Theme[];
 
 export type ThemeId = (typeof THEMES)[number]['id'];
