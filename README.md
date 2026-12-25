@@ -75,7 +75,7 @@ Amber (or green, or LCARS) phosphor on black. Powered by [Claude Code](https://c
 - PROMPTER: a punch list for recording videos; points tick off as you talk (the PC's speech engine and a decision model), on a second monitor or the phone, plus an AFTER check of what a recording covered and missed
 - TODAY: today's events (read-only Google Calendar link) and your Omarchy reminders, with a month view
 - Eight looks in SETTINGS > THEME, each with its own type, start screen and sounds: AMBER, GREEN, LCARS, CYBER (neon city, smoked glass), 16-BIT (a role-playing game's blue windows and pixel type), PARCHMENT (an old printed book with vine borders, light), DUNGEON (a black fantasy rule book: iron, bronze and gothic titles) and MODERN (quiet, with one ring of light that shows what the AI does; fifteen colors: white, sand, sage, mist, blush, lilac, clay, tide, dusk, black, night, red, slate, pine, plum)
-- Own art: CYBER, 16-BIT, PARCHMENT and DUNGEON show a picture behind the windows; add your own ([docs/ART.md](docs/ART.md))
+- Real art in every theme: a picture by a real artist behind the windows, a new one every 5 minutes, and in DUNGEON a framed one too (Waterhouse, Dürer, Rackham and more). A very small line names the artist and links to the source. Pick one, turn it off, or add your own ([docs/ART.md](docs/ART.md))
 - Local models (optional, bring your own): Qwen and Gemma through llama.cpp, from the same model picker
 - Router (with a local model): Claude hands big reads and routine jobs to the local model, which reads the files so Claude does not, and a project lead can run threads on it or on a cheaper Claude; the ROUTER card shows the tokens kept off Claude
 - Gemini chat (optional, Google AI Pro or Ultra): pick a Gemini model in a new chat and talk to Gemini in that chat's folder
@@ -274,7 +274,7 @@ MIT, see [LICENSE](LICENSE).
 
 - [Omarchy](https://omarchy.org): the Arch and Hyprland desktop this is built on
 - [Claude Code](https://code.claude.com) and the Claude Agent SDK, by Anthropic: the agent
-- Pictures behind 16-BIT: CraftPix.net, "Pixel Art Fantasy Game Battlegrounds" (OGA-BY 3.0). Pictures behind CYBER: Luis Zuno (ansimuz), "Warped City" 1 and 2 (CC0)
+- The pictures in the themes: pixel art by CraftPix.net (OGA-BY 3.0), Luis Zuno (ansimuz; CC0, one CC-BY 3.0) and FabinhoSC (CC0) from [OpenGameArt](https://opengameart.org); paintings, prints and maps in the public domain from [Wikimedia Commons](https://commons.wikimedia.org), with NASA's space paintings by Rick Guidice and Don Davis. Each one with its artist, year and page: [docs/ART.md](docs/ART.md)
 - PARCHMENT and DUNGEON are built from old prints, all in the public domain: Walter Crane's pictures for Spenser's Faerie Queene (1894), William Morris's borders for the Kelmscott Chaucer (1896), the metalwork in Franz Sales Meyer's Handbook of Ornament (1892), maps by Abraham Ortelius (1590) and Olaus Magnus (1539), Gustave Doré's engravings and John Martin's paintings; page scans by the Internet Archive ([docs/ART.md](docs/ART.md))
 - ChiKareGo 2 by Giles Booth (CC BY), Pixel Operator by Jayvee Enaguas (CC0), Chakra Petch, Share Tech Mono, DotGothic16, IM Fell English SC, Alegreya, Pirata One, Vollkorn, Courier Prime, Geist and Geist Mono (SIL Open Font License)
 - VT323 and Antonio (SIL Open Font License), Electron, Tailscale, llama.cpp, sherpa-onnx and the NVIDIA Parakeet model

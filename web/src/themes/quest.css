@@ -253,7 +253,7 @@ html[data-theme='quest'] {
   /* ---------------------------------------------------------------- the world behind the windows */
 
   body {
-    background: #0a0b28 var(--art, url(./art/ruins.png)) center / cover no-repeat fixed;
+    background: #0a0b28 var(--art, url(./art/pixel/ruins.png)) center / cover no-repeat fixed;
     transition: background-image 1.5s;
     text-shadow: var(--qs-shadow-1);
   }
@@ -459,6 +459,17 @@ html[data-theme='quest'] {
   }
   #right .panel {
     padding: 0;
+  }
+  /* Who made the picture: a dark plate, so it can be read on every picture. */
+  #art-foot {
+    padding: 8px 0 2px;
+  }
+  .art-credit {
+    width: fit-content;
+    padding: 3px 7px;
+    background: rgb(6 6 34 / 0.82);
+    color: #d4d8f8;
+    text-shadow: none;
   }
   /* Over the picture a scroll bar has no track of its own. */
   :is(#log, #left, #left *, #right .panel)::-webkit-scrollbar-track {
@@ -1399,6 +1410,7 @@ html[data-theme='quest'] {
 /* Big letters in a narrow chat: a second row of commands, never past the frame. */
 :root[data-theme='quest'][data-size='l'] #composer .composer-tools {
   flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 /* Phones: smaller letters, and as many buttons in a row as before. */

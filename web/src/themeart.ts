@@ -1,40 +1,18 @@
+import { credit, mountArtFoot } from './artfoot.ts';
+import { BACK, type Art } from './artlist.ts';
 import { store } from './store.ts';
 
-// The picture behind the windows: built-in ones plus the owner's own (server/art.ts, docs/ART.md).
-// Sets --art and data-art="pixel|smooth" on <html>; the theme's CSS shows it.
+// The picture behind the windows: built-in ones (artlist.ts) plus the owner's own (server/art.ts, docs/ART.md).
+// Sets --art and data-art="pixel|smooth" on <html>; the theme's CSS shows it. The foot of the left panel names the artist
+// (artfoot.ts).
 
-type Built = { id: string; label: string; by: string; url: string };
-
-// Built-in pictures per theme. `by` is the artist ('' = none to name).
-const BUILT: Record<string, Built[]> = {
-  // CraftPix.net, "Pixel Art Fantasy Game Battlegrounds" (OGA-BY 3.0, opengameart.org), made 4 times smaller (its real pixels).
-  quest: [
-    { id: 'ruins', label: 'Ruins', by: 'CraftPix', url: new URL('./themes/art/ruins.png', import.meta.url).href },
-    { id: 'hall', label: 'Hall', by: 'CraftPix', url: new URL('./themes/art/hall.png', import.meta.url).href },
-    { id: 'old-tree', label: 'Old tree', by: 'CraftPix', url: new URL('./themes/art/old-tree.png', import.meta.url).href },
-  ],
-  // Luis Zuno (ansimuz), "Warped City" and "Warped City 2" (CC0, opengameart.org); the first put together from its layers.
-  cyber: [
-    { id: 'city', label: 'City', by: 'ansimuz', url: new URL('./themes/art/city.png', import.meta.url).href },
-    { id: 'rooftops', label: 'Rooftops', by: 'ansimuz', url: new URL('./themes/art/rooftops.png', import.meta.url).href },
-  ],
-  // Public domain, scans from commons.wikimedia.org. Shown faint, in the paper's own color.
-  parchment: [
-    { id: 'islandia', label: 'Islandia, 1590', by: 'Abraham Ortelius', url: new URL('./themes/art/islandia.webp', import.meta.url).href },
-    { id: 'carta-marina', label: 'Carta marina, 1539', by: 'Olaus Magnus', url: new URL('./themes/art/carta-marina.webp', import.meta.url).href },
-    { id: 'knights', label: 'Knights, 1877', by: 'Gustave Dor\u00e9', url: new URL('./themes/art/knights.webp', import.meta.url).href },
-  ],
-  // Public domain, photos of the paintings from commons.wikimedia.org.
-  dungeon: [
-    { id: 'pandemonium', label: 'Pandemonium, 1841', by: 'John Martin', url: new URL('./themes/art/pandemonium.webp', import.meta.url).href },
-    { id: 'wrath', label: 'The Great Day of His Wrath, 1853', by: 'John Martin', url: new URL('./themes/art/wrath.webp', import.meta.url).href },
-    { id: 'sadak', label: 'Sadak, 1812', by: 'John Martin', url: new URL('./themes/art/sadak.webp', import.meta.url).href },
-  ],
-};
-
-const KEY = 'phosphor.art'; // { [theme]: 'auto' | 'own:<file>' | 'built:<id>' }, kept per device
-const LAST = 'phosphor.art-last'; // [theme, choice, pixel or smooth, --art]
+const KEY = 'phosphor.art'; // { [set]: 'auto' | 'none' | 'own:<file>' | 'built:<id>' }, kept per device
+const LAST = 'phosphor.art-last'; // [set, choice, pixel or smooth, --art]
 export const TURN = 5 * 60_000; // how long one picture stays on 'auto'
+
+// The set of pictures of a theme, and the name of its folder in data/art: all MODERN colors share one.
+export const setOf = (theme: string): string => (theme.startsWith('modern-') ? 'modern' : theme);
+const builtOf = (theme: string): Art[] => BACK[setOf(theme)] ?? [];
 
 let own: Record<string, string[]> = {};
 let shown = { theme: '', value: '' };
@@ -42,8 +20,9 @@ let wanted = ''; // newest picture asked for: a slower, older one must not win
 let timer: ReturnType<typeof setTimeout> | undefined;
 const listeners: (() => void)[] = [];
 
-// Which picture to show ('own:<file>', 'built:<id>' or '' for none). A saved choice that is gone counts as 'auto'.
+// Which picture to show ('own:<file>', 'built:<id>', 'none', or '' when there is none). A saved choice that is gone counts as 'auto'.
 export function pickArt(saved: string | undefined, files: string[], built: { id: string }[], now: number): string {
+  if (saved === 'none') return saved;
   const mine = files.map((f) => `own:${f}`);
   const theirs = built.map((b) => `built:${b.id}`);
   if (saved && (mine.includes(saved) || theirs.includes(saved))) return saved;
@@ -62,16 +41,16 @@ function saved(): Record<string, string> {
 // For SETTINGS: the pictures of a theme in list order, and the choice that counts.
 export function artChoices(theme: string): { list: { value: string; label: string }[]; choice: string } {
   const list = [
-    ...(own[theme] ?? []).map((f) => ({ value: `own:${f}`, label: f.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ') })),
-    ...(BUILT[theme] ?? []).map((b) => ({ value: `built:${b.id}`, label: b.by ? `${b.label}, by ${b.by}` : b.label })),
+    ...(own[setOf(theme)] ?? []).map((f) => ({ value: `own:${f}`, label: f.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ') })),
+    ...builtOf(theme).map((b) => ({ value: `built:${b.id}`, label: b.by ? `${b.label}, by ${b.by}` : b.label })),
   ];
-  const choice = saved()[theme] ?? 'auto';
-  return { list, choice: list.some((c) => c.value === choice) ? choice : 'auto' };
+  const choice = saved()[setOf(theme)] ?? 'auto';
+  return { list, choice: choice === 'none' || list.some((c) => c.value === choice) ? choice : 'auto' };
 }
 
 export function setArtChoice(theme: string, value: string): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...saved(), [theme]: value }));
+    localStorage.setItem(KEY, JSON.stringify({ ...saved(), [setOf(theme)]: value }));
   } catch {
     /* storage blocked: the choice cannot be kept */
   }
@@ -81,7 +60,7 @@ export function setArtChoice(theme: string, value: string): void {
 
 export function nextArt(theme: string): void {
   const { list } = artChoices(theme);
-  const now = pickArt(saved()[theme], own[theme] ?? [], BUILT[theme] ?? [], Date.now());
+  const now = pickArt(saved()[setOf(theme)], own[setOf(theme)] ?? [], builtOf(theme), Date.now());
   const next = list[(list.findIndex((c) => c.value === now) + 1) % list.length];
   if (next) setArtChoice(theme, next.value);
 }
@@ -97,21 +76,36 @@ function clear(): void {
   shown = { theme: '', value: '' };
 }
 
+function remember(): void {
+  const d = document.documentElement;
+  try {
+    localStorage.setItem(LAST, JSON.stringify([shown.theme, shown.value, d.dataset.art, d.style.getPropertyValue('--art')]));
+  } catch {
+    /* storage blocked: the next start shows the built-in one for a moment */
+  }
+}
+
 function show(): void {
-  const theme = document.documentElement.dataset.theme ?? '';
-  const choice = saved()[theme];
-  const value = pickArt(choice, own[theme] ?? [], BUILT[theme] ?? [], Date.now());
+  const theme = setOf(document.documentElement.dataset.theme ?? '');
+  const value = pickArt(saved()[theme], own[theme] ?? [], builtOf(theme), Date.now());
   clearTimeout(timer);
   if (artChoices(theme).choice === 'auto' && value) timer = setTimeout(show, TURN - (Date.now() % TURN) + 100);
   wanted = `${theme}/${value}`;
   if (shown.theme === theme && shown.value === value) return;
   if (shown.theme !== theme || !value) clear(); // never another theme's picture
+  credit('back', value.startsWith('built:') ? builtOf(theme).find((b) => `built:${b.id}` === value) : undefined);
   if (!value) return;
+  if (value === 'none') {
+    document.documentElement.style.setProperty('--art', 'none'); // not the picture that the theme's CSS starts with
+    shown = { theme, value };
+    remember();
+    return;
+  }
 
   const name = value.slice(value.indexOf(':') + 1);
   const url = value.startsWith('own:')
     ? new URL(`/art/${theme}/${encodeURIComponent(name)}`, location.href).href
-    : BUILT[theme].find((b) => b.id === name)!.url;
+    : builtOf(theme).find((b) => b.id === name)!.url;
   const asked = wanted;
   const img = new Image();
   img.onload = () => {
@@ -120,11 +114,7 @@ function show(): void {
     d.style.setProperty('--art', `url("${url.replace(/["\\]/g, '\\$&')}")`);
     d.dataset.art = img.naturalWidth <= 1000 ? 'pixel' : 'smooth';
     shown = { theme, value };
-    try {
-      localStorage.setItem(LAST, JSON.stringify([theme, value, d.dataset.art, d.style.getPropertyValue('--art')]));
-    } catch {
-      /* storage blocked: the next start shows the built-in one for a moment */
-    }
+    remember();
   };
   img.onerror = () => {
     if (asked === wanted) clear();
@@ -152,9 +142,9 @@ function showLast(): void {
   try {
     const [theme, , fit, art] = JSON.parse(localStorage.getItem(LAST) || '[]') as string[];
     const d = document.documentElement;
-    if (!art || theme !== d.dataset.theme) return;
+    if (!art || theme !== setOf(d.dataset.theme ?? '')) return;
     d.style.setProperty('--art', art);
-    d.dataset.art = fit;
+    if (fit) d.dataset.art = fit;
     shown = { theme, value: '' }; // still loaded again below: a built-in picture's address can be gone after an update
   } catch {
     /* blocked or bad: the list decides */
@@ -162,6 +152,7 @@ function showLast(): void {
 }
 
 export function startThemeArt(): void {
+  mountArtFoot();
   showLast();
   window.addEventListener('themechange', show);
   void refreshArt();

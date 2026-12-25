@@ -222,7 +222,7 @@ html[data-theme='cyber'] {
   body {
     background:
       linear-gradient(180deg, rgb(4 7 13 / 0.2) 0, rgb(4 7 13 / 0) 30%, rgb(4 7 13 / 0.2) 100%),
-      #05080f var(--art, url(./art/city.png)) center / cover no-repeat fixed;
+      #05080f var(--art, url(./art/pixel/city.png)) center / cover no-repeat fixed;
     transition: background-image 1.5s;
     text-shadow: none;
   }

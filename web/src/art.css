@@ -1,0 +1,83 @@
+/* The pictures of real artists (themeart.ts, artlist.ts): the soft ones behind AMBER and GREEN, and the foot of the left panel.
+   The other themes show theirs in their own CSS, with var(--art). */
+
+/* Drawn by the tube: one color, and only a little light, so the text stays easy to read. */
+html[data-phosphor] body {
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 42%, color-mix(in srgb, var(--bg-hot) 87%, transparent), color-mix(in srgb, var(--bg) 90%, transparent) 75%),
+    linear-gradient(var(--ph) 0 0),
+    var(--art, none) center / cover no-repeat,
+    var(--bg);
+  background-blend-mode: normal, multiply, normal, normal;
+}
+
+/* These were faded; over a picture they need their full color. */
+html:is([data-phosphor], [data-theme='lcars']) :is(.tool-group, .item.note) {
+  opacity: 1;
+}
+
+/* The foot of the left panel (artfoot.ts): who made the pictures. The framed picture is in themes/dungeon.css. */
+
+/* At the bottom of the panel, also when the panel is not full. */
+#art-foot {
+  position: sticky;
+  top: 100vh;
+  padding: 14px 10px 8px;
+}
+
+.art-credit {
+  display: block;
+  padding: 1px 0;
+  color: var(--ph-dim);
+  font-size: max(10px, calc(var(--fs-sm) * 0.66));
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-align: left;
+  text-decoration: none;
+}
+
+.art-credit:hover,
+.art-credit:focus-visible {
+  color: var(--ph-bright);
+  text-decoration: underline;
+}
+
+.art-print {
+  display: block;
+  position: relative;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.art-print img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: art-in 1.2s ease-out;
+}
+
+@keyframes art-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .art-print img {
+    animation: none;
+  }
+}
+
+/* A finger needs a taller line. */
+@media (pointer: coarse) {
+  .art-credit {
+    padding: 6px 0;
+  }
+}

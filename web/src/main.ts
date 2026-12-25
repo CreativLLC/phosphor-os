@@ -16,6 +16,7 @@ import './browser.css';
 import './system.css';
 import './sdkupdate.css';
 import './projects.css';
+import './art.css';
 import { initAlerts } from './alerts.ts';
 import { mountAgents } from './agents.ts';
 import { mountAttach } from './attach.ts';

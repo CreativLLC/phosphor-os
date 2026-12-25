@@ -3,7 +3,7 @@ import { alertsSection } from './alerts.ts';
 import { cleanupSection } from './cleanup.ts';
 import { funSection } from './funsection.ts';
 import { securitySection } from './security.ts';
-import { artChoices, nextArt, onArt, refreshArt, setArtChoice } from './themeart.ts';
+import { artChoices, nextArt, onArt, refreshArt, setArtChoice, setOf } from './themeart.ts';
 import { THEMES, familyOf, savedTheme, themeOf, type Theme, type ThemeId } from './themes.ts';
 import { button, el, elc } from './ui.ts';
 import { voiceSection } from './voicesettings.ts';
@@ -220,15 +220,17 @@ export function mountSettings(root: HTMLElement): void {
     next.title = 'Show the next picture';
     const line = el('div', 'set-picture');
     line.append(pick, next);
+    const note = el('div', 'set-note');
     const sync = () => {
       const { list, choice } = artChoices(current.theme);
       r.hidden = !list.length;
-      pick.replaceChildren(...[{ value: 'auto', label: 'New every 5 min' }, ...list].map((c) => new Option(c.label, c.value)));
+      pick.replaceChildren(...[{ value: 'auto', label: 'New every 5 min' }, { value: 'none', label: 'None' }, ...list].map((c) => new Option(c.label, c.value)));
       pick.value = choice;
+      note.textContent = `Your own pictures: put them in data/art/${setOf(current.theme)} on the PC.`;
     };
     rows.push(sync);
     onArt(sync);
-    r.append(el('div', 'set-label', 'PICTURE'), line, el('div', 'set-note', 'Your own pictures: put them in data/art/<theme> on the PC.'));
+    r.append(el('div', 'set-label', 'PICTURE'), line, note);
     return r;
   };
 

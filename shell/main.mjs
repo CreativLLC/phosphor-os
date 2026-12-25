@@ -225,7 +225,7 @@ async function connectServer() {
 
 const page = (title, text) =>
   'data:text/html;charset=utf-8,' +
-  encodeURIComponent(`<!doctype html><title>Phosphor-OS</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#0b0700;color:#ffb000;font:22px Consolas,monospace;text-align:center"><div><div style="letter-spacing:6px;color:#ffd68a">${title}</div><p style="color:#b07c08;font-size:16px;max-width:60ch">${text}</p></div>`);
+  encodeURIComponent(`<!doctype html><title>Phosphor-OS</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#0b0700;color:#ffb000;font:22px Consolas,monospace;text-align:center"><div><div style="letter-spacing:6px;color:#ffd68a">${title}</div><p style="color:#bb8509;font-size:16px;max-width:60ch">${text}</p></div>`);
 
 function createWindow(show) {
   win = new BrowserWindow({

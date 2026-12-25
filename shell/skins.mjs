@@ -39,8 +39,8 @@ const MONO = "'Cascadia Mono', 'JetBrains Mono', 'JetBrainsMono Nerd Font', Cons
 export const PALETTES = {
   amber: {
     bgRgb: '11, 7, 0', tri: { bg: '11 7 0', fg: '255 176 0', gray: '21 14 3', primary: '255 176 0', dim: '176 124 8', alert: '255 106 77', ok: '255 214 138' },
-    bg: '#0b0700', raise: '#150e03', deep: '#070400', hover: '#231707', text: '#ffb000', bright: '#ffd68a', dim: '#b07c08', rgb: '255, 176, 0',
-    head: '#ffd68a', primary: '#ffb000', onPrimary: '#0b0700', second: '#b07c08', onSecond: '#0b0700', alert: '#ff6a4d', ok: '#ffd68a',
+    bg: '#0b0700', raise: '#150e03', deep: '#070400', hover: '#231707', text: '#ffb000', bright: '#ffd68a', dim: '#bb8509', rgb: '255, 176, 0',
+    head: '#ffd68a', primary: '#ffb000', onPrimary: '#0b0700', second: '#bb8509', onSecond: '#0b0700', alert: '#ff6a4d', ok: '#ffd68a',
     font: MONO, display: "'RC VT323', " + MONO, radius: '0px', pill: '0px', frame: '#ffb000', frameW: '2px', frameTop: '2px', frameSide: '2px', frameR: '0px',
     glow: '0 0 6px rgba(255, 176, 0, 0.35)', logo: 'sepia(1) brightness(0.62) saturate(56.5) hue-rotate(-17deg)',
   },

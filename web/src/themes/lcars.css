@@ -85,7 +85,9 @@ html[data-theme='lcars']::after {
 /* ---------------------------------------------------------------- base controls (low specificity on purpose) */
 
 html[data-theme='lcars'] body {
-  background: #000;
+  background:
+    linear-gradient(rgb(0 0 0 / 0.78) 0 0),
+    #000 var(--art, none) center / cover no-repeat;
   text-shadow: none;
 }
 
@@ -453,15 +455,23 @@ html[data-theme='lcars'] {
   }
 
   #left {
+    padding-left: calc(var(--lc-arm) + 8px);
+  }
+
+  &:not(.hide-left) #left {
     display: flex;
     flex-direction: column;
-    padding-left: calc(var(--lc-arm) + 8px);
   }
 
   #agents {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+  }
+
+  #art-foot {
+    position: static;
+    padding: 8px 0 6px;
   }
 
   #right {
@@ -1043,7 +1053,7 @@ html[data-theme='lcars'] {
 
   #composer {
     border: 0;
-    background: #000;
+    background: none;
   }
 
   /* The '>' prompt mark is a terminal thing; the box gets an orange cap instead. */

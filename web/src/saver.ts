@@ -93,7 +93,7 @@ function readPal(): void {
   const tok = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
   const ph = tok('--ph', '#ffb000');
   const bright = tok('--ph-bright', '#ffd68a');
-  const dim = tok('--ph-dim', '#b07c08');
+  const dim = tok('--ph-dim', '#bb8509');
   const bg = tok('--bg', '#0b0700');
   // Same sprite colors as sprites/engine.ts (a theme may give the crew its own).
   const spr = [tok('--sprite-dim', dim), tok('--sprite', ph), tok('--sprite-bright', bright), bg, tok('--sprite-face', tok('--accent', '#3fe0ff'))].map(rgba);

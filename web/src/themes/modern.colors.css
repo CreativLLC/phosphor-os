@@ -80,6 +80,7 @@
 
 :root:is([data-theme='modern-black'], [data-theme='modern-night'], [data-theme='modern-red'], [data-theme='modern-slate'], [data-theme='modern-pine'], [data-theme='modern-plum'], [data-theme='modern-dusk']) {
   --m-page: var(--m-ground);
+  --m-see: 80%; /* over the picture at the sides: more than in the light colors, or it is too bright */
   --m-panel: linear-gradient(180deg, color-mix(in srgb, var(--m-side), var(--m-ink) 1%), color-mix(in srgb, var(--m-side), var(--m-ground) 25%));
   --m-panel-shadow: inset 0 0 0 1px rgb(var(--k) / 0.055), inset 0 1px 0 rgb(var(--k) / 0.06);
   --m-field: rgb(var(--k) / 0.05);

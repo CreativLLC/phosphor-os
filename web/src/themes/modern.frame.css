@@ -4,6 +4,7 @@
      message box (where you talk to it). Calm while it rests or works, warm when it is your turn. Nothing else glows.
    - One line: the bar above the message box. It fills as the work goes on.
    - Your message is a small bubble on the right; the answer is plain text.
+   - A quiet picture shows faintly through the page of the chat.
    - Light colors: the chat is a sheet on a desk. Dark colors: the sides are glass, the chat has no frame.
    The light is made of gradients, never of blur filters: Firefox paints it once and only its opacity moves. */
 
@@ -55,10 +56,21 @@
     box-shadow: var(--m-panel-shadow);
   }
   #center {
+    /* A quiet picture (themeart.ts), as if seen through the sheet: clearer at the sides, very faint under the text. */
+    --m-veil: color-mix(in srgb, var(--m-page) 88%, transparent);
+    --m-veil-2: color-mix(in srgb, var(--m-page) var(--m-see, 64%), transparent);
+    --m-sheet:
+      linear-gradient(90deg, var(--m-veil-2), var(--m-veil) calc(50% - var(--m-col) / 2), var(--m-veil) calc(50% + var(--m-col) / 2), var(--m-veil-2)),
+      var(--art, none) center / cover no-repeat fixed,
+      var(--m-page);
     border-radius: var(--r3);
-    background: var(--m-page);
+    background: var(--m-sheet);
     box-shadow: var(--m-sheet-shadow);
     overflow: clip; /* the light stays on the sheet */
+  }
+
+  #center:has(> #log > .empty) {
+    --m-veil: color-mix(in srgb, var(--m-page) 70%, transparent);
   }
 
   /* The ring: the AI in this chat. It turns while it works. */

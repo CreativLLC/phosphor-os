@@ -242,7 +242,7 @@ html[data-theme='parchment'] {
       url(./art/paper.webp) 0 0 / 512px,
       radial-gradient(ellipse at 50% 45%, transparent 55%, rgb(150 104 48 / 0.24) 100%),
       linear-gradient(rgb(250 236 205 / 0.86), rgb(250 236 205 / 0.86)),
-      #dcae66 var(--art, url(./art/islandia.webp)) center / cover no-repeat fixed;
+      #dcae66 var(--art, url(./art/back/islandia.webp)) center / cover no-repeat fixed;
     background-blend-mode: multiply, multiply, normal, luminosity;
     text-shadow: none;
     font-variant-numeric: lining-nums;
@@ -355,6 +355,11 @@ html[data-theme='parchment'] {
       outline-offset: 2px;
       background: url(./art/parchment/lion.webp) 50% 100% / cover no-repeat;
     }
+  }
+  #art-foot {
+    position: static;
+    order: 1; /* under the lion */
+    padding: 0 0 6px 10px;
   }
 
   /* CHAT, DOCS, LAB, KEYS and saved sites (desktop app only): in line with MENU, clear of the vine. The picked one is ink. */
@@ -807,6 +812,10 @@ html[data-theme='parchment'] {
     justify-content: flex-start;
     gap: 9px;
     margin-bottom: 5px;
+  }
+  /* A wash under the name: it stands on the picture. */
+  .item:is(.claude, .user) > .who {
+    background: linear-gradient(90deg, rgb(250 238 210 / 0.7) 0 110px, transparent 230px);
   }
   .item.claude .who::before {
     content: '';

@@ -239,7 +239,7 @@ html[data-theme='dungeon'] {
   body {
     background:
       linear-gradient(180deg, rgb(8 5 3 / 0.5), rgb(8 5 3 / 0.3) 40%, rgb(8 5 3 / 0.45)),
-      #0b0705 var(--art, url(./art/pandemonium.webp)) center / cover no-repeat fixed;
+      #0b0705 var(--art, url(./art/back/pandemonium.webp)) center / cover no-repeat fixed;
     text-shadow: none;
     font-variant-numeric: lining-nums;
   }
@@ -526,21 +526,33 @@ html[data-theme='dungeon'] {
     padding: 14px 16px 16px;
   }
 
-  /* The foot of the left panel: a colored print, as much of it as there is room for. */
+  /* The foot of the left panel: a framed picture that changes (artfoot.ts), as much of it as there is room for. */
   &.hide-left #left {
     display: none;
   }
   &:not(.hide-left) #left {
     display: flex;
     flex-direction: column;
+  }
+  #art-foot {
+    display: flex;
+    position: static;
+    flex: 1 0 auto;
+    flex-direction: column;
+    padding: 14px 0 8px 10px;
+  }
+  .art-print {
+    flex: 1 0 190px;
+    max-height: 372px;
+    margin-bottom: 5px;
+    border-radius: 0;
+    box-shadow: none;
     &::after {
       content: '';
-      flex: 1 0 190px;
-      max-height: 372px;
-      margin: 14px 0 12px 10px;
+      position: absolute;
+      inset: 0;
       border: 7px solid transparent;
       border-image: url(./art/dungeon/frame-gold.webp) 80 / 32px;
-      background: url(./art/dungeon/knight-dragon.webp) 50% 34% / cover no-repeat border-box;
     }
   }
 
@@ -846,6 +858,10 @@ html[data-theme='dungeon'] {
   .item.claude .who {
     gap: 9px;
     margin-bottom: 5px;
+  }
+  /* A shadow under the name: it stands on the picture, and some pictures are light. */
+  .item:is(.claude, .user) > .who {
+    background: linear-gradient(90deg, rgb(8 5 3 / 0.86) 0 110px, transparent 230px);
   }
   .item.claude .who::before,
   .item.user .who::before {
@@ -1532,6 +1548,20 @@ html[data-theme='dungeon'] {
     #composer.busy .composer-tools > button {
       letter-spacing: -0.1px;
       font-size: min(calc(var(--fs) * 0.8), 3cqw);
+    }
+  }
+}
+
+/* A wide chat (panels hidden): one row; the pickers give way, not SEND. */
+@container (min-width: 1001px) {
+  html[data-theme='dungeon'] #composer .composer-tools {
+    flex-wrap: nowrap;
+    > select {
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+    > button {
+      flex: none;
     }
   }
 }

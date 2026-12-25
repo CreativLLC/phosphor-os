@@ -1313,7 +1313,9 @@ html[data-theme^='modern-'] {
     position: absolute;
     inset: -30px 12px 0;
     height: 30px;
-    background: linear-gradient(transparent, var(--m-page));
+    background: var(--m-sheet, var(--m-page));
+    -webkit-mask: linear-gradient(transparent, #000);
+    mask: linear-gradient(transparent, #000);
     pointer-events: none;
   }
   #log > *,
