@@ -4,8 +4,8 @@ import { cleanupSection } from './cleanup.ts';
 import { funSection } from './funsection.ts';
 import { securitySection } from './security.ts';
 import { artChoices, nextArt, onArt, refreshArt, setArtChoice } from './themeart.ts';
-import { THEMES, isThemeId, themeOf, type Theme, type ThemeId } from './themes.ts';
-import { button, el } from './ui.ts';
+import { THEMES, familyOf, savedTheme, themeOf, type Theme, type ThemeId } from './themes.ts';
+import { button, el, elc } from './ui.ts';
 import { voiceSection } from './voicesettings.ts';
 
 // Display and sound settings, kept in this browser (localStorage).
@@ -15,6 +15,7 @@ import { voiceSection } from './voicesettings.ts';
 
 export type Settings = {
   theme: ThemeId; // themes.ts. Saved as 'phosphor' (amber | green) before there were other themes.
+  colors: Record<string, ThemeId>; // the color last picked in a theme with a COLOR row, by its family name (MODERN)
   crt: 'off' | 'low' | 'high';
   sound: boolean;
   size: 's' | 'm' | 'l';
@@ -38,7 +39,12 @@ export function onSettings(fn: (s: Settings, changed: keyof Settings) => void): 
 
 export function setSetting<K extends keyof Settings>(key: K, value: Settings[K]): void {
   if (current[key] === value) return;
+  const before = current.theme;
   current = { ...current, [key]: value };
+  for (const id of key === 'theme' ? [before, current.theme] : []) {
+    const { family } = themeOf(id);
+    if (family) current.colors = { ...current.colors, [family]: id };
+  }
   try {
     localStorage.setItem(KEY, JSON.stringify(current));
   } catch {
@@ -57,7 +63,8 @@ function load(): Settings {
     /* blocked or bad JSON: defaults */
   }
   return {
-    theme: isThemeId(saved.theme) ? saved.theme : saved.phosphor === 'green' ? 'green' : 'amber',
+    theme: savedTheme(saved.theme) ?? (saved.phosphor === 'green' ? 'green' : 'amber'),
+    colors: Object.fromEntries(Object.entries(saved.colors ?? {}).flatMap(([k, v]) => (savedTheme(v) ? [[k, savedTheme(v)!]] : []))),
     crt: saved.crt === 'off' || saved.crt === 'low' ? saved.crt : 'high',
     sound: saved.sound !== false,
     size: saved.size === 's' || saved.size === 'l' ? saved.size : 'm',
@@ -132,10 +139,74 @@ export function mountSettings(root: HTMLElement): void {
       });
       r.classList.toggle('set-unused', !used);
       note.hidden = used;
-      note.textContent = used ? '' : `Not used by ${t.label}. Kept for the other themes.`;
+      note.textContent = used ? '' : `Not used by ${t.family ?? t.label}. Kept for the other themes.`;
     };
     rows.push(sync);
     r.append(el('div', 'set-label', label), seg, note);
+    return r;
+  };
+
+  // THEME: one button per look. A look that comes in several colors has one button (it comes back in the color last
+  // picked) and shows its colors in the COLOR row under it.
+  const looks = [...new Set(THEMES.map((t) => (t as Theme).family ?? t.id))];
+  const themeRow = () => {
+    const r = el('div', 'set-row');
+    const seg = el('div', 'seg seg-many');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'THEME');
+    const btns = looks.map((look) => {
+      const colors = familyOf(look);
+      const one = THEMES.find((t) => t.id === look);
+      const b = button(one?.label ?? look, () => setSetting('theme', one?.id ?? current.colors[look] ?? colors[0].id));
+      b.title = one?.title ?? `Modern and quiet: one ring of light that shows what the AI does, in ${colors.length} colors`;
+      b.dataset.v = look;
+      return b;
+    });
+    seg.append(...btns);
+    rows.push(() => {
+      const t = themeOf(current.theme);
+      for (const b of btns) {
+        const on = b.dataset.v === (t.family ?? t.id);
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
+      }
+    });
+    r.append(el('div', 'set-label', 'THEME'), seg);
+    return r;
+  };
+
+  const colorRow = () => {
+    const r = el('div', 'set-row set-colors');
+    const seg = el('div', 'seg seg-many');
+    seg.setAttribute('role', 'group');
+    seg.setAttribute('aria-label', 'COLOR');
+    let shown = '';
+    rows.push(() => {
+      const { family = '' } = themeOf(current.theme);
+      r.hidden = !family;
+      if (family !== shown) {
+        shown = family;
+        seg.replaceChildren(
+          ...familyOf(family).map(({ id, theme }) => {
+            const b = button('', () => setSetting('theme', id));
+            const dot = el('i', 'set-dot');
+            const [ground, ...light] = theme.swatch ?? ['transparent'];
+            dot.style.setProperty('--dot', ground);
+            dot.style.setProperty('--dot-light', [...light, light[0]].join(', '));
+            b.append(dot, elc('span', '', theme.color ?? theme.label));
+            b.title = theme.title;
+            b.dataset.v = id;
+            return b;
+          }),
+        );
+      }
+      for (const b of seg.querySelectorAll('button')) {
+        const on = b.dataset.v === current.theme;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
+      }
+    });
+    r.append(el('div', 'set-label', 'COLOR'), seg);
     return r;
   };
 
@@ -163,11 +234,8 @@ export function mountSettings(root: HTMLElement): void {
 
   pop.append(
     el('div', 'set-head', 'SETTINGS'),
-    row(
-      'THEME',
-      'theme',
-      THEMES.map((t) => ({ label: t.label, value: t.id, title: t.title })),
-    ),
+    themeRow(),
+    colorRow(),
     pictureRow(),
     row(
       'CRT EFFECTS',

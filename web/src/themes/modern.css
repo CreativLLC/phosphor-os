@@ -1,18 +1,24 @@
-/* MODERN: the part that PLAIN (plain.css, white) and HALO (halo.css, dark) share. Not a theme of its own: the two theme
-   files set the --m-* tokens and add what is special to each.
+/* MODERN: the main screen. One look in several colors (SETTINGS > COLOR). Four files:
+     modern.colors.css    the colors, and nothing else
+     modern.css           this one: tokens, words, controls, panels, chat, message box, menus
+     modern.frame.css     the ideas of the look: the ring and the light, the one line, the message bubble
+     modern.screens.css   every other screen
    The rules of this look, so keep them:
    1. If it has a shape, you can press it. Plain words are only to read. The picked one of a group is lifted.
    2. Labels are quiet, content is dark (or bright). Never the other way round.
    3. One color, and it means one thing: it is your turn. Red is only for real trouble.
    4. Labels in sentence case (the page writes them in capitals). Names and your own words are never changed.
    5. What you do not need now shows only its name, and opens when you point at that side.
-   Selectors: this file is html:is(...) (0,1,1); plain.css and halo.css use :root[...] (0,2,0), so they win in any
-   order. Bare elements go through :where(), so every class rule still wins. Nothing here blurs the screen behind it, and
-   only opacity and transform move: cheap in Firefox. */
+   6. A color changes colors only: no color has a shape, a size or a font of its own.
+   Selectors: this file and modern.screens.css use html[...] (0,1,1); the colors and the frame use :root[...] (0,2,0), so
+   they win in any order. Bare elements go through :where(), so every class rule still wins. Nothing here blurs the screen
+   behind it, and only opacity and transform move: cheap in Firefox. */
 
+@import '../fonts/geist/geist.css';
 @import '../fonts/geist-mono/geist-mono.css';
 
-:root:is([data-theme='plain'], [data-theme='halo']) {
+:root[data-theme^='modern-'] {
+  --font: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'Geist Mono', ui-monospace, 'JetBrains Mono', Consolas, monospace;
   --fs: 15px;
   --fs-sm: 13px;
@@ -47,7 +53,7 @@
   --screen-r: 0px;
 }
 
-:root:is([data-theme='plain'], [data-theme='halo'])[data-size='s'] {
+:root[data-theme^='modern-'][data-size='s'] {
   --fs: 14px;
   --fs-sm: 12.5px;
   --fs-lg: 16px;
@@ -55,7 +61,7 @@
   --fs-label: 12px;
 }
 
-:root:is([data-theme='plain'], [data-theme='halo'])[data-size='l'] {
+:root[data-theme^='modern-'][data-size='l'] {
   --fs: 17px;
   --fs-sm: 15px;
   --fs-lg: 19px;
@@ -65,14 +71,14 @@
 }
 
 @media (pointer: coarse) {
-  :root:is([data-theme='plain'], [data-theme='halo']) {
+  :root[data-theme^='modern-'] {
     --tap: 40px;
   }
 }
 
 /* ---------------------------------------------------------------- bare controls (low specificity on purpose) */
 
-:where(html:is([data-theme='plain'], [data-theme='halo'])) {
+:where(html[data-theme^='modern-']) {
   body ::selection {
     background: var(--m-select);
     color: var(--m-ink);
@@ -178,7 +184,7 @@
   }
 }
 
-html:is([data-theme='plain'], [data-theme='halo']) {
+html[data-theme^='modern-'] {
   &::before,
   &::after {
     display: none;
@@ -193,9 +199,9 @@ html:is([data-theme='plain'], [data-theme='halo']) {
     text-rendering: optimizeLegibility;
     text-shadow: none;
   }
-  &:is([data-theme='plain'], [data-theme='halo']) *,
-  &:is([data-theme='plain'], [data-theme='halo']) *::before,
-  &:is([data-theme='plain'], [data-theme='halo']) *::after {
+  &[data-theme^='modern-'] *,
+  &[data-theme^='modern-'] *::before,
+  &[data-theme^='modern-'] *::after {
     letter-spacing: normal;
     text-shadow: none;
   }
@@ -2563,7 +2569,7 @@ html:is([data-theme='plain'], [data-theme='halo']) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:is([data-theme='plain'], [data-theme='halo']) :is(.top-tools, dialog, .drawer, .toast, .tab .tab-dot, .ideas-body, .ms-sec *) {
+  html[data-theme^='modern-'] :is(.top-tools, dialog, .drawer, .toast, .tab .tab-dot, .ideas-body, .ms-sec *) {
     animation: none !important;
   }
 }

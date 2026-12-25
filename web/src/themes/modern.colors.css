@@ -1,0 +1,261 @@
+/* MODERN: its colors. SETTINGS > COLOR picks one; each is a theme id of its own (modern-white, modern-black, ...) and all of
+   them share one layout (modern.css, modern.frame.css, modern.screens.css). A color never changes a shape, a size or a font.
+   First what every light color and every dark color has in common, made from a few values. Then the colors.
+   A new color: one block below, one line in THEMES (themes.ts), one line in shell/skins.mjs. It sets
+     --k            the ink as numbers: every grey, line and shadow is made from it
+     --m-ground     the desk (light) or the room (dark); --m-page the sheet the chat is on
+     --c1 --c2 --c3 the light: the ring, the glow under the message box, the line. The page draws with --l1 --l2 --l3,
+                    which are these, or the warm ones when it is your turn
+   Contrast: text and dim text 4.5 or more on every ground they stand on. */
+
+/* ---------- light: ink on paper ---------- */
+
+:root:is([data-theme='modern-white'], [data-theme='modern-sand'], [data-theme='modern-sage']) {
+  --m-side: var(--m-ground);
+  --m-panel: none;
+  --m-panel-shadow: none;
+  --m-card: var(--m-page);
+  --m-pop: var(--m-page);
+  --m-field: var(--m-page);
+  --m-ink: rgb(var(--k));
+  --m-ink-on: var(--m-page);
+  --m-press: rgb(var(--k) / 0.06);
+  --m-press-2: rgb(var(--k) / 0.11);
+  --m-track: rgb(var(--k) / 0.07);
+  --m-lift: var(--m-page);
+  --m-lift-shadow: 0 0 0 0.5px rgb(var(--k) / 0.12), 0 1px 2px rgb(var(--k) / 0.14);
+  --m-hair: rgb(var(--k) / 0.08);
+  --m-hair-2: rgb(var(--k) / 0.13);
+  --m-hair-3: rgb(var(--k) / 0.24);
+  --m-hills: rgb(var(--k) / 0.2);
+  --m-edge: rgb(var(--k) / 0.18);
+  --m-code: color-mix(in srgb, var(--m-page), var(--m-ink) 4%);
+  --m-code-btn: var(--m-page);
+  --m-bubble: color-mix(in srgb, var(--m-page), var(--m-ink) 7%);
+  --m-ask: var(--m-page);
+  --m-ask-shadow: 0 0 0 1px rgb(var(--k) / 0.12), 0 6px 20px -8px rgb(var(--k) / 0.14);
+  --m-ask-well: var(--m-code);
+  --m-card-shadow: 0 0 0 1px var(--m-hair-2);
+  --m-pop-shadow: 0 0 0 1px rgb(var(--k) / 0.09), 0 2px 6px rgb(var(--k) / 0.06), 0 18px 48px -10px rgb(var(--k) / 0.24);
+  --m-float: 0 0 0 1px rgb(var(--k) / 0.1), 0 3px 10px -2px rgb(var(--k) / 0.2);
+  --m-sheet-shadow: 0 0 0 1px rgb(var(--k) / 0.07), 0 1px 3px rgb(var(--k) / 0.05);
+  --m-canvas-shadow: var(--m-sheet-shadow);
+  --m-box: var(--m-page);
+  --m-box-shadow: 0 0 0 1px rgb(var(--k) / 0.16), 0 4px 16px -6px rgb(var(--k) / 0.12);
+  --m-box-focus: 0 0 0 1.5px var(--m-ink), 0 6px 20px -8px rgb(var(--k) / 0.2);
+  --m-glow: 0.34; /* how strong the light is */
+  --m-veil: rgb(var(--k) / 0.34);
+  --m-tab-x: color-mix(in srgb, var(--m-ground), var(--m-ink) 6%);
+  --m-tab-x-2: color-mix(in srgb, var(--m-ground), var(--m-ink) 14%);
+  --m-scroll: rgb(var(--k) / 0.24);
+  --m-select: color-mix(in srgb, var(--m-page), var(--c1) 22%);
+  --m-focus: var(--m-ink);
+  --m-ring: rgb(var(--k) / 0.09);
+  --m-link: var(--m-ink);
+  --m-link-line: rgb(var(--k) / 0.35);
+  --m-step: var(--m-ink);
+  --m-work: var(--m-ink);
+  --m-run: var(--m-page);
+  --m-good: #2f8a4c;
+  --m-good-ink: #1f6b38;
+  --m-good-wash: rgb(47 138 76 / 0.12);
+  --m-bad: #ab1f16;
+  --m-bad-wash: rgb(192 38 28 / 0.1);
+  --hot: #e64a0b;
+  --hot-ink: #a83503;
+  --hot-wash: rgb(240 80 15 / 0.13);
+
+  --ph-rgb: var(--k);
+  --accent-rgb: var(--k);
+  --bg: var(--m-page);
+  --bg-raise: var(--m-page);
+  --bg-deep: var(--m-code);
+  --bg-hot: var(--m-tab-x);
+  color-scheme: light;
+}
+
+/* ---------- dark: a room with one light in it ---------- */
+
+:root:is([data-theme='modern-black'], [data-theme='modern-night'], [data-theme='modern-red']) {
+  --m-page: var(--m-ground);
+  --m-panel: linear-gradient(180deg, color-mix(in srgb, var(--m-side), var(--m-ink) 1%), color-mix(in srgb, var(--m-side), var(--m-ground) 25%));
+  --m-panel-shadow: inset 0 0 0 1px rgb(var(--k) / 0.055), inset 0 1px 0 rgb(var(--k) / 0.06);
+  --m-field: rgb(var(--k) / 0.05);
+  --m-ink-on: var(--m-ground);
+  --m-press: rgb(var(--k) / 0.075);
+  --m-press-2: rgb(var(--k) / 0.135);
+  --m-track: rgb(var(--k) / 0.06);
+  --m-lift: color-mix(in srgb, var(--m-side), rgb(var(--k)) 15%);
+  --m-lift-shadow: inset 0 1px 0 rgb(var(--k) / 0.09), 0 1px 3px rgb(0 0 0 / 0.5);
+  --m-hair: rgb(var(--k) / 0.075);
+  --m-hair-2: rgb(var(--k) / 0.12);
+  --m-hair-3: rgb(var(--k) / 0.26);
+  --m-hills: rgb(var(--k) / 0.22);
+  --m-edge: rgb(var(--k) / 0.16);
+  --m-code: var(--m-side);
+  --m-code-btn: color-mix(in srgb, var(--m-side), rgb(var(--k)) 8%);
+  --m-bubble: color-mix(in srgb, var(--m-side), rgb(var(--k)) 7%);
+  --m-ask: var(--m-card);
+  --m-ask-shadow: inset 0 0 0 1px rgb(var(--k) / 0.08), inset 0 1px 0 rgb(var(--k) / 0.07);
+  --m-ask-well: color-mix(in srgb, var(--m-ground), var(--m-side) 45%);
+  --m-card-shadow: inset 0 0 0 1px rgb(var(--k) / 0.07);
+  --m-pop-shadow: 0 0 0 1px rgb(var(--k) / 0.1), 0 24px 60px rgb(0 0 0 / 0.65);
+  --m-float: 0 0 0 1px rgb(var(--k) / 0.12), 0 4px 12px rgb(0 0 0 / 0.5);
+  --m-sheet-shadow: none;
+  --m-canvas-shadow: inset 0 0 0 1px rgb(var(--k) / 0.08);
+  --m-box: var(--m-card);
+  --m-box-shadow: inset 0 0 0 1px rgb(var(--k) / 0.1), inset 0 1px 0 rgb(var(--k) / 0.08);
+  --m-box-focus: inset 0 0 0 1px rgb(var(--k) / 0.22), inset 0 1px 0 rgb(var(--k) / 0.1);
+  --m-glow: 0.75;
+  --m-veil: rgb(0 0 0 / 0.62);
+  --m-tab-x: color-mix(in srgb, var(--m-side), rgb(var(--k)) 11%);
+  --m-tab-x-2: color-mix(in srgb, var(--m-side), rgb(var(--k)) 22%);
+  --m-scroll: rgb(var(--k) / 0.22);
+  --m-ring: color-mix(in srgb, var(--m-focus) 20%, transparent);
+  --m-link-line: color-mix(in srgb, var(--m-link) 40%, transparent);
+  --m-step: var(--m-ink);
+  --m-run: #ffffff;
+  --m-good: #46c07a;
+  --m-good-ink: #74dba0;
+  --m-good-wash: rgb(70 192 122 / 0.15);
+  --m-bad: #ff7a70;
+  --m-bad-wash: rgb(255 100 88 / 0.16);
+  --hot: #ff9d3d;
+  --hot-ink: #ffbf73;
+  --hot-wash: rgb(255 157 61 / 0.17);
+
+  --ph-rgb: var(--k);
+  --bg: color-mix(in srgb, var(--m-ground), var(--m-side) 45%);
+  --bg-raise: var(--m-card);
+  --bg-deep: var(--m-ground);
+  --bg-hot: color-mix(in srgb, var(--m-side), rgb(var(--k)) 6%);
+  color-scheme: dark;
+}
+
+/* ---------- the colors ---------- */
+
+/* White paper, black ink. The only one with no color of its own: its ring is ink. */
+:root[data-theme='modern-white'] {
+  --k: 17 17 16;
+  --m-ground: #f1f1ef;
+  --m-page: #ffffff;
+  --m-ink-2: #34342f;
+  --m-text: #3a3a36;
+  --m-dim: #62625b;
+  --m-select: #dcdcd6;
+  --c1: #111110;
+  --c2: #9b9b94;
+  --c3: #45453f;
+  --m-glow: 0.16;
+}
+
+/* Warm paper, dark coffee, a sea-green light. */
+:root[data-theme='modern-sand'] {
+  --k: 43 32 22;
+  --m-ground: #ede4d4;
+  --m-page: #fcf8f0;
+  --m-ink-2: #453627;
+  --m-text: #4a3c2e;
+  --m-dim: #6b5b48;
+  --c1: #0e7c78;
+  --c2: #57b8a5;
+  --c3: #d8a24a;
+}
+
+/* Pale sage, forest ink, a leaf-green light. */
+:root[data-theme='modern-sage'] {
+  --k: 18 36 26;
+  --m-ground: #dfe8dd;
+  --m-page: #f8fbf6;
+  --m-ink-2: #2b4135;
+  --m-text: #33483b;
+  --m-dim: #4b6052;
+  --c1: #2a7d4f;
+  --c2: #86c79a;
+  --c3: #3f93a8;
+}
+
+/* Black, with a cool light of three colors. */
+:root[data-theme='modern-black'] {
+  --k: 255 255 255;
+  --m-ground: #08080a;
+  --m-side: #111115;
+  --m-card: #15151a;
+  --m-pop: #18181d;
+  --m-ink: #f5f5f9;
+  --m-ink-2: #dcdce4;
+  --m-text: #c6c7d1;
+  --m-dim: #9091a0;
+  --c1: #6d5cff;
+  --c2: #27b8ff;
+  --c3: #ff5fa8;
+  --m-work: #62c8ff;
+  --m-select: #3d3a75;
+  --m-focus: #a99fff;
+  --m-link: #cdc7ff;
+  --accent-rgb: 169 159 255;
+}
+
+/* Deep blue night, an ice-blue light. */
+:root[data-theme='modern-night'] {
+  --k: 208 224 255;
+  --m-ground: #080d1a;
+  --m-side: #0f1729;
+  --m-card: #131c31;
+  --m-pop: #17213a;
+  --m-ink: #eef4ff;
+  --m-ink-2: #d5e0f5;
+  --m-text: #b9c7e2;
+  --m-dim: #8696b6;
+  --c1: #2f74ff;
+  --c2: #4be3ff;
+  --c3: #7d6bff;
+  --m-work: #5fd6ff;
+  --m-select: #23468f;
+  --m-focus: #7fb4ff;
+  --m-link: #b5d2ff;
+  --accent-rgb: 127 180 255;
+}
+
+/* Black, with one red light. It looks back at you. */
+:root[data-theme='modern-red'] {
+  --k: 255 232 226;
+  --m-ground: #0a0606;
+  --m-side: #140d0d;
+  --m-card: #191010;
+  --m-pop: #1d1414;
+  --m-ink: #fbf2ef;
+  --m-ink-2: #e6d6d2;
+  --m-text: #d2c1bd;
+  --m-dim: #a08c88;
+  --c1: #ff2418;
+  --c2: #ff6a48;
+  --c3: #b80a10;
+  --m-work: #ffe0d8; /* not red: a red dot would look like trouble */
+  --m-select: #7a1b16;
+  --m-focus: #ff8a7c;
+  --m-link: #ffc4ba;
+  --accent-rgb: 255 138 124;
+  --hot: #ffb52e;
+  --hot-ink: #ffcb6b;
+  --hot-wash: rgb(255 181 46 / 0.17);
+}
+
+/* ---------- your turn: the light goes warm, in every color ---------- */
+
+:root[data-theme^='modern-']:has(#progress[data-state='attn']) {
+  --l1: #ff6a2b;
+  --l2: #ffb640;
+  --l3: #ff4f73;
+}
+:root[data-theme='modern-red']:has(#progress[data-state='attn']) {
+  --l1: #ff9d1f;
+  --l2: #ffd84f;
+  --l3: #ff7a2b;
+}
+:root:is([data-theme='modern-white'], [data-theme='modern-sand'], [data-theme='modern-sage']):has(#progress[data-state='attn']) {
+  --l1: #f0500f;
+  --l2: #ffa53f;
+  --l3: #f4577a;
+  --m-glow: 0.42;
+}

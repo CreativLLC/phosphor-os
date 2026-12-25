@@ -1,6 +1,6 @@
 import './boot.css';
 import { startLcarsBoot } from './boot-lcars.ts';
-import { startBookBoot, startCityBoot, startGateBoot, startLineBoot, startQuestBoot, startRingBoot } from './boot-scenes.ts';
+import { startBookBoot, startCityBoot, startGateBoot, startQuestBoot, startRingBoot } from './boot-scenes.ts';
 import { currentTheme } from './themes.ts';
 import { bootCheckLines, bootChecks, onBootCheck, reportBootChecks } from './bootchecks.ts';
 
@@ -36,7 +36,7 @@ export function startBoot(): void {
   } catch {
     /* storage blocked: it may show again next load, which is fine */
   }
-  const own = { lcars: startLcarsBoot, quest: startQuestBoot, city: startCityBoot, book: startBookBoot, gate: startGateBoot, line: startLineBoot, ring: startRingBoot, terminal: undefined }[currentTheme().boot];
+  const own = { lcars: startLcarsBoot, quest: startQuestBoot, city: startCityBoot, book: startBookBoot, gate: startGateBoot, ring: startRingBoot, terminal: undefined }[currentTheme().boot];
   if (own) {
     // Same real checks behind every boot screen: anything WARN or FAIL shows as one toast.
     bootChecks();

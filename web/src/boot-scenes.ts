@@ -79,16 +79,7 @@ export function startGateBoot(html: HTMLElement): void {
   playBoot(html, bootBox('db', part('db-art'), hall, gate('left'), gate('right'), part('db-beam'), part('db-column left'), part('db-column right')), 2500);
 }
 
-// PLAIN: a dot draws one line across an empty page; the name stands up on it and the checks hang under it.
-export function startLineBoot(html: HTMLElement): void {
-  const stage = part('lb-stage');
-  const run = part('lb-run');
-  run.append(part('lb-dot'));
-  stage.append(part('lb-name', 'Phosphor-OS', 60), part('lb-line'), run, calmChecks('lb-checks', 380, 70));
-  playBoot(html, bootBox('lb', stage), 1750);
-}
-
-// HALO: a dark room. The ring of light closes, then it lights the room.
+// MODERN: the ring of light closes, then it lights the page.
 export function startRingBoot(html: HTMLElement): void {
   const room = part('hb-room');
   const ring = part('hb-ring');
@@ -97,7 +88,7 @@ export function startRingBoot(html: HTMLElement): void {
   playBoot(html, bootBox('hb', room), 1950);
 }
 
-// The same rows, in the normal case of these two looks.
+// The same rows, in the normal case of this look.
 function calmChecks(cls: string, from: number, step: number): HTMLDivElement {
   return checks(cls, from, step, (l) => (l.state === 'wait' ? '' : soft(l.detail || l.state.toUpperCase())));
 }

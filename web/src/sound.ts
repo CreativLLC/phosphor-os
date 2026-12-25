@@ -7,8 +7,8 @@ import { currentTheme, type Theme } from './themes.ts';
 // - two-tone alert when a tab starts waiting for you (permission or question)
 // - short chime when Claude finishes in a tab
 // Phosphor themes get square-wave blips; LCARS short sine chirps that slide in pitch; 16-BIT menu ticks and little
-// tunes with an echo; CYBER low synth swells; PARCHMENT a quill and a lute; DUNGEON iron, a horn and a bell; PLAIN a
-// finger on a wooden table; HALO glass (themes.ts 'sounds').
+// tunes with an echo; CYBER low synth swells; PARCHMENT a quill and a lute; DUNGEON iron, a horn and a bell; MODERN
+// glass (themes.ts 'sounds').
 // Also puts "(!) " in front of the page title while any tab is waiting.
 // Browsers only allow sound after the user has tapped or pressed a key, so nothing plays before that.
 
@@ -148,12 +148,6 @@ function glass(freq: number, at: number, dur: number, vol: number): void {
   tone(freq * 2.756, at, dur * 0.3, 'sine', vol * 0.2, freq * 2.756);
 }
 
-// A knock on wood: the pitch drops at once, and there is no ring.
-function knock(freq: number, at: number, vol: number): void {
-  tone(freq * 1.5, at, 0.07, 'sine', vol, freq);
-  tone(freq * 4, at, 0.018, 'sine', vol * 0.25, freq * 3);
-}
-
 const SETS: Record<Theme['sounds'], SoundSet> = {
   blip: {
     key(): void {
@@ -238,20 +232,6 @@ const SETS: Record<Theme['sounds'], SoundSet> = {
     },
     done(): void {
       strike(220, 0, 2, 0.055);
-    },
-  },
-  tap: {
-    key(): void {
-      knock(210, 0, 0.09);
-    },
-    alert(): void {
-      knock(330, 0, 0.13);
-      knock(330, 0.13, 0.13);
-      knock(440, 0.3, 0.13);
-    },
-    done(): void {
-      knock(262, 0, 0.12);
-      tone(392, 0.11, 0.22, 'sine', 0.08, 392);
     },
   },
   glass: {

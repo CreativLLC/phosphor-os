@@ -27,6 +27,7 @@
         // Theme id (src/themes.ts); saved as 'phosphor' (amber | green) before there were other themes.
         var t = s.theme || s.phosphor;
         t = typeof t === 'string' && /^[a-z][a-z0-9-]{0,23}$/.test(t) ? t : 'amber';
+        t = { plain: 'modern-white', halo: 'modern-black' }[t] || t; // renamed 2026-12-24
         d.dataset.theme = t;
         if (t !== 'amber' && t !== 'green') delete d.dataset.phosphor;
         if (t === 'green') {

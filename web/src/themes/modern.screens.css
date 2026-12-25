@@ -1,8 +1,8 @@
-/* MODERN, part two: every screen beside the chat, for PLAIN and HALO. The rules of the look are at the top of modern.css;
-   this file loads after it (themes.ts loads the folder by name), so at equal weight it wins.
+/* MODERN, every screen beside the chat. The rules of the look are at the top of modern.css; this file loads after it
+   (themes.ts loads the folder by name), so at equal weight it wins.
    The frame of every page is the same: a quiet title row on the ground, and the work on a sheet under it. */
 
-html:is([data-theme='plain'], [data-theme='halo']) {
+html[data-theme^='modern-'] {
   /* Labels made with caps() (ui.ts) hold normal case already. */
   .caps,
   .caps::first-letter {
@@ -2434,7 +2434,7 @@ html:is([data-theme='plain'], [data-theme='halo']) {
 /* ================================================================== phone, and a tablet held upright ================= */
 
 @media (max-width: 820px), (pointer: coarse) and (max-width: 1150px) {
-  html:is([data-theme='plain'], [data-theme='halo']) {
+  html[data-theme^='modern-'] {
     /* The two sides are sheets over the chat, and the chat steps back. */
     &:is([data-theme]) :is(#left, #right) {
       top: 6px;

@@ -418,7 +418,6 @@ function render(item: Item): HTMLElement {
       const who = whoLine(item.auto ? '> AUTO-CONTINUE' : from || '> YOU');
       if (from) box.classList.add('project-msg');
       if (item.auto) box.classList.add('auto');
-      box.dataset.len = item.text.length > 260 || item.text.split('\n').length > 6 ? 'l' : item.text.length > 90 ? 'm' : 's'; // PLAIN sets a short message as a headline
       const label = item.text.split('\n')[0].slice(0, 40) || item.attachments?.[0]?.name || 'attachment';
       if (!item.paint && !store.tabs.get(tab)?.info.agent) {
         const undo = button('UNDO FROM HERE', () => askUndo(tab, item.id, label), 'undo-btn');
