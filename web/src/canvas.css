@@ -64,9 +64,7 @@
 
   html:root body.canvas-on #center {
     grid-column: 2;
-    width: auto;
-    max-width: none;
-    justify-self: stretch;
+    margin-inline: var(--center-gap, 0px);
   }
 
   body.canvas-on .cv-split {

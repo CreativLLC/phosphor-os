@@ -306,7 +306,7 @@ html[data-theme='parchment'] {
       border: 0;
     }
     #center {
-      margin-inline: 24px;
+      --center-gap: 24px;
     }
     #log::before,
     #log::after {

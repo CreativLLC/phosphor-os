@@ -282,6 +282,13 @@ html[data-theme='cyber'] {
   #right {
     box-shadow: inset 1px 0 rgb(53 228 255 / 0.22);
   }
+  /* A very wide window shows the bare city beside the chat: a little darker, or it shouts. */
+  @media (min-width: 2100px) {
+    #app {
+      background: rgb(5 9 17 / 0.4);
+    }
+  }
+
   #center {
     background: linear-gradient(90deg, rgb(5 9 17 / 0.62), rgb(5 9 17 / 0.45) 50%, rgb(5 9 17 / 0.62));
   }

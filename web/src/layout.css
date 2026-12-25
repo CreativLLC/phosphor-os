@@ -347,11 +347,23 @@ dialog {
   display: none;
 }
 
-/* Big screens (fullscreen desktop): side panels take the extra room, chat stays readable. */
+/* Big screens: up to about 1920 px the chat keeps 1000 px and the side panels take the extra room, then they stop.
+   The chat grows on to 1200 px (longer lines are hard to read) and stays in the middle; the rest shows the picture. */
 @media (min-width: 1500px) {
-  #app {
-    grid-template-columns: minmax(300px, 1fr) minmax(0, 1000px) minmax(360px, 1.2fr);
+  :root {
+    --side-l: clamp(300px, (100vw - 1000px) * 0.4545, 420px);
+    --side-r: clamp(360px, (100vw - 1000px) * 0.5455, 460px);
   }
+
+  #app {
+    grid-template-columns: var(--side-l) minmax(0, 1fr) var(--side-r);
+  }
+}
+
+/* The chat, its message box and the bar above it: one column in the middle, never wider than this.
+   --center-gap: room a theme keeps at its sides for its own frame. */
+#center {
+  margin-inline: max(var(--center-gap, 0px), (100% - var(--focus-width, 1200px)) / 2);
 }
 
 /* Medium (unfolded foldable, small laptop) */
@@ -629,9 +641,9 @@ dialog {
   }
 }
 
-/* Medium widths (unfolded foldable, small windows): keep every button on one row. The pickers shrink
+/* All but the narrowest: keep every button on one row. The pickers shrink
    instead of pushing SEND onto a row of its own. */
-@container (min-width: 561px) and (max-width: 1100px) {
+@container (min-width: 561px) {
   .composer-tools {
     flex-wrap: nowrap;
   }

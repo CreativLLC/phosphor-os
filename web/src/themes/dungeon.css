@@ -313,7 +313,7 @@ html[data-theme='dungeon'] {
      the parts (1892); the metal is painted under his lines. The shaft repeats, so a column fits every window height. */
   @media not ((max-width: 820px) or ((pointer: coarse) and (max-width: 1150px))) {
     #center {
-      margin-inline: 34px;
+      --center-gap: 34px;
     }
     #log::before,
     #log::after {
@@ -1548,20 +1548,6 @@ html[data-theme='dungeon'] {
     #composer.busy .composer-tools > button {
       letter-spacing: -0.1px;
       font-size: min(calc(var(--fs) * 0.8), 3cqw);
-    }
-  }
-}
-
-/* A wide chat (panels hidden): one row; the pickers give way, not SEND. */
-@container (min-width: 1001px) {
-  html[data-theme='dungeon'] #composer .composer-tools {
-    flex-wrap: nowrap;
-    > select {
-      flex: 0 1 auto;
-      min-width: 0;
-    }
-    > button {
-      flex: none;
     }
   }
 }

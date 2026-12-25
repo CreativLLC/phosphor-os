@@ -1408,9 +1408,11 @@ html[data-theme='quest'] {
 }
 
 /* Big letters in a narrow chat: a second row of commands, never past the frame. */
-:root[data-theme='quest'][data-size='l'] #composer .composer-tools {
-  flex-wrap: wrap;
-  justify-content: flex-end;
+@container (max-width: 1000px) {
+  :root[data-theme='quest'][data-size='l'] #composer .composer-tools {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
 }
 
 /* Phones: smaller letters, and as many buttons in a row as before. */

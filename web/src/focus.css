@@ -61,24 +61,16 @@
   html.hide-left.hide-right #app {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  /* The chat, its message box and the bar above it share one centered column. */
-  html.hide-left #center,
-  html.hide-right #center {
-    width: 100%;
-    max-width: var(--focus-width, 1200px);
-    justify-self: center;
-  }
 }
 
 /* Big screens: the same room for a visible panel as in the three-column layout. */
 @media (min-width: 1500px) and (not ((max-width: 820px) or ((pointer: coarse) and (max-width: 1150px)))) {
   html.hide-left #app {
-    grid-template-columns: minmax(0, 1fr) minmax(360px, 440px);
+    grid-template-columns: minmax(0, 1fr) var(--side-r);
   }
 
   html.hide-right #app {
-    grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
+    grid-template-columns: var(--side-l) minmax(0, 1fr);
   }
 
   html.hide-left.hide-right #app {
