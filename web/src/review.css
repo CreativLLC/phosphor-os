@@ -1,0 +1,154 @@
+/* RULES TO CHECK (review.ts): a button in the left column and a <dialog>. Theme tokens only (see theme.css). */
+
+.rv-wait {
+  margin-top: 14px;
+}
+
+.rv-wait[hidden] {
+  display: none;
+}
+
+.rv-wait .rv-open {
+  width: 100%;
+}
+
+dialog.rv {
+  width: min(640px, calc(100vw - 24px));
+  max-height: min(860px, calc(100dvh - 24px));
+}
+
+dialog.rv[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.rv:focus {
+  outline: none;
+}
+
+dialog.rv > .rv-intro {
+  margin: 4px 0 10px;
+  padding: 0 14px; /* lined up with the title and the buttons */
+}
+
+.rv-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 14px;
+}
+
+.rv-none {
+  margin: 0 0 8px;
+  color: var(--ph-dim);
+}
+
+.rv-card {
+  flex: none;
+  min-width: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line, var(--ph-dim));
+  background: var(--bg-raise);
+  overflow-wrap: anywhere;
+}
+
+dialog.rv .rv-card p {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rv-rule {
+  color: var(--ph-bright);
+}
+
+.rv-edit {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 5em;
+  resize: vertical;
+  font: inherit;
+}
+
+dialog.rv .rv-card p.rv-old {
+  margin-top: 8px;
+  color: var(--ph-bright);
+}
+
+.rv-h {
+  margin-top: 8px;
+  color: var(--ph-dim);
+  font-size: var(--fs-sm);
+}
+
+.rv-said {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+
+.rv-said li {
+  margin-top: 4px;
+}
+
+.rv-when {
+  color: var(--ph-dim);
+}
+
+.rv-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.rv-row button {
+  min-width: 9ch;
+}
+
+dialog.rv > .buttons {
+  margin-top: 10px;
+}
+
+/* An answered card: one line and UNDO. */
+.rv-card:is(.rv-yes, .rv-no) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 8px;
+}
+
+.rv-done {
+  flex: 1;
+  min-width: 0;
+  color: var(--ph-dim);
+}
+
+.rv-tag {
+  color: var(--ph-bright);
+}
+
+@media (max-width: 560px) {
+  dialog.rv {
+    width: calc(100vw - 12px);
+    max-height: calc(100dvh - 12px);
+  }
+
+  .rv-list,
+  dialog.rv > .rv-intro {
+    padding-inline: 8px;
+  }
+
+  .rv-row button {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 6px;
+    white-space: nowrap;
+  }
+}

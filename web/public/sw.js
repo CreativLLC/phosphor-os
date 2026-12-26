@@ -26,14 +26,15 @@ self.addEventListener('fetch', (e) => {
 // (it was in the background); the push for the same moment then replaces it without a second buzz.
 // k 'comments' (COMMENTS, server/comments.ts): new YouTube comments; one notification, a tap opens COMMENTS.
 // k 'jobs' (JOBS, server/jobs.ts): one notification per job, a tap opens JOBS.
-const BUZZ = { needs: [300, 120, 300, 120, 300], done: [180, 90, 180], test: [180, 90, 180], comments: [120, 80, 120], jobs: [120, 80, 120] };
+// k 'review' (RULES TO CHECK, server/review.ts): how many rules wait, a tap opens the list.
+const BUZZ = { needs: [300, 120, 300, 120, 300], done: [180, 90, 180], test: [180, 90, 180], comments: [120, 80, 120], jobs: [120, 80, 120], review: [120, 80, 120] };
 const SAME_MS = 10000; // page and push alerts for one event land within a few seconds; real repeats are 20 s apart
 
 function showAlert(d) {
-  const kind = d.k === 'needs' || d.k === 'done' || d.k === 'comments' || d.k === 'notes' || d.k === 'jobs' ? d.k : 'test';
+  const kind = d.k === 'needs' || d.k === 'done' || d.k === 'comments' || d.k === 'notes' || d.k === 'jobs' || d.k === 'review' ? d.k : 'test';
   const tab = typeof d.tab === 'string' ? d.tab.slice(0, 64) : '';
   const title = typeof d.title === 'string' && d.title ? d.title.slice(0, 60) : 'PHOSPHOR-OS';
-  const tag = kind === 'jobs' ? 'phosphor-jobs-' + title : kind === 'comments' || kind === 'notes' ? 'phosphor-' + kind : tab ? 'phosphor-' + tab : 'phosphor-test';
+  const tag = kind === 'jobs' ? 'phosphor-jobs-' + title : kind === 'comments' || kind === 'notes' || kind === 'review' ? 'phosphor-' + kind : tab ? 'phosphor-' + tab : 'phosphor-test';
   const body = typeof d.body === 'string' ? d.body.slice(0, kind === 'jobs' ? 200 : 80) : '';
   return self.registration
     .getNotifications({ tag })
@@ -60,7 +61,7 @@ self.addEventListener('push', (e) => {
   e.waitUntil(showAlert(d));
 });
 
-// Tap on an alert: bring an open app window to the front and switch it to that tab (or COMMENTS or JOBS), or open the app on it.
+// Tap on an alert: bring an open app window to the front and switch it to that tab (or COMMENTS, JOBS or RULES TO CHECK), or open the app on it.
 function openApp(tab, screen) {
   return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
     const w = wins.find((c) => c.focused) || wins.find((c) => c.visibilityState === 'visible') || wins[0];
@@ -78,7 +79,7 @@ function openApp(tab, screen) {
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const d = e.notification.data || {};
-  e.waitUntil(openApp(d.tab || '', d.k === 'comments' || d.k === 'jobs' ? d.k : ''));
+  e.waitUntil(openApp(d.tab || '', d.k === 'comments' || d.k === 'jobs' || d.k === 'review' ? d.k : ''));
 });
 
 // The browser renewed this device's push address: tell the server (same login cookie), keeping name and settings.

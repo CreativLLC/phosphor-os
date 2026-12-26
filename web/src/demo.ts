@@ -1,6 +1,7 @@
 import { IMAGE_MODEL, type Agent, type CalendarEvent, type CalendarRangeResponse, type ClientEvent, type ImageItem, type Item, type Mission, type ProjectSummary, type RouterResponse, type ServerEvent, type TabState, type TodayResponse } from '../../shared/protocol.ts';
 import { TTL_1H } from '../../shared/cache.ts';
 import { parseIdeas, type IdeasResponse } from '../../shared/ideas.ts';
+import type { ReviewResponse } from '../../shared/review.ts';
 import { demoCanvas, demoCanvasEvent } from './canvasdemo.ts';
 import { apply, useDemo } from './net.ts';
 import { setModels } from './pickers.ts';
@@ -334,7 +335,6 @@ const demoEdit = (start: string) => {
   return `https://calendar.google.com/calendar/r/day/${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
 };
 
-// Sample TODAY panel: times are relative to the clock, so there is always something left today.
 export function demoIdeas(): IdeasResponse {
   const file = '/home/user/workspace/parked.md';
   const md = [
@@ -348,6 +348,24 @@ export function demoIdeas(): IdeasResponse {
   return { file, found: true, ideas: parseIdeas(md) };
 }
 
+export function demoReview(): ReviewResponse {
+  const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const base = { state: 'open' as const, made: ago(0).slice(0, 10), answered: '', where: '', why: '' };
+  return {
+    on: true,
+    last: ago(0),
+    cards: [
+      { ...base, id: 1, title: 'Open the page first', old: '', rule: 'Before you say a web page is done: open it and look at it, also at the size of a phone.', said: [
+        { at: ago(2), chat: '', title: 'Garden planner', quote: 'the menu is off the screen on my phone, did you even look at it' },
+        { at: ago(5), chat: '', title: 'Recipe box', quote: 'again the button covers the text' },
+      ] },
+      { ...base, id: 2, title: 'Full paths', old: 'full-paths', rule: 'Always write the full path of a file, so that a click opens it.', said: [{ at: ago(3), chat: '', title: 'Backup script', quote: 'which folder?? give me the FULL path please' }] },
+      { ...base, id: 3, title: 'Ask before you delete', old: '', rule: 'Show the list first and wait for a yes before you delete files.', said: [{ at: ago(4), chat: '', title: 'Photo clean-up', quote: 'next time show me the list before you delete stuff' }] },
+    ],
+  };
+}
+
+// Sample TODAY panel: times are relative to the clock, so there is always something left today.
 export function demoToday(): TodayResponse {
   const d = new Date();
   const at = (days: number, h: number, m = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, h, m).toISOString();

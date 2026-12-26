@@ -343,8 +343,8 @@ export function watchForPush(ev: ServerEvent): void {
 }
 
 // Not about a chat (COMMENTS: new YouTube comments, server/comments.ts): a push to every device that wants it (prefs
-// `comments`, on unless turned off; k 'notes', the second brain's own health, and 'jobs', server/jobs.ts: always), outside quiet hours, plus a desktop note on this PC (the desktop app has no push).
-export function alertOwner(title: string, body: string, k: 'comments' | 'notes' | 'jobs' = 'comments'): void {
+// `comments`, on unless turned off; k 'notes', the second brain's own health, 'jobs', server/jobs.ts, and 'review', server/review.ts: always), outside quiet hours, plus a desktop note on this PC (the desktop app has no push).
+export function alertOwner(title: string, body: string, k: 'comments' | 'notes' | 'jobs' | 'review' = 'comments'): void {
   const payload: PushPayload = { k, tab: '', title: title.slice(0, 60), body: body.slice(0, k === 'comments' ? 80 : 200), at: Date.now() };
   const to = loadSubs().filter((s) => (k !== 'comments' || s.prefs.comments !== false) && !inQuiet(s.prefs.quiet));
   void Promise.allSettled(to.map((s) => deliver(s, payload)));

@@ -29,6 +29,7 @@ import { handleUpdate, startUpdates, updateState } from './sdkupdate.ts';
 import { handleSystem } from './system.ts';
 import { handlePrompter } from './prompter.ts';
 import { alertOwner, handlePush, notePresence, watchForPush } from './push.ts';
+import { handleReview, startReview } from './review.ts';
 import { Tabs } from './tabs.ts';
 import { deleteFile, receiveFile, serveFile as serveProjectFile } from './projectfiles.ts';
 import { startUnraid } from './unraid.ts';
@@ -303,6 +304,7 @@ const server = createServer(async (req, res) => {
     if (url.pathname === '/api/bootcheck') return sendJson(res, await bootChecks(tabs));
     if (url.pathname === '/api/today') return sendJson(res, await today());
     if (url.pathname === '/api/ideas' || url.pathname.startsWith('/api/ideas/')) return await handleIdeas(req, res, url);
+    if (url.pathname === '/api/review' || url.pathname.startsWith('/api/review/')) return await handleReview(req, res, url);
     if (url.pathname === '/api/jobs' || url.pathname.startsWith('/api/jobs/')) return handleJobs(req, res, url);
     if (url.pathname.startsWith('/api/lab/')) return await handleLab(req, res, url);
     if (url.pathname.startsWith('/api/keywords/')) return await handleKeywords(req, res, url);
@@ -347,6 +349,7 @@ startLab();
 startStation();
 startComments();
 startBrainHealth((title, body) => alertOwner(title, body, 'notes'));
+startReview((title, body) => alertOwner(title, body, 'review'));
 startUnraid();
 localKey().catch((e) => console.warn('docs: could not make the key for opening files from the PC:', e));
 server.listen(config.port, config.host, () => {

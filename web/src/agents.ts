@@ -4,6 +4,7 @@ import { Scene } from './scene.ts';
 import { store, watchActive, working } from './store.ts';
 import { mountIdeas } from './ideas.ts';
 import { newProjectChat, showProjects } from './projects.ts';
+import { mountReview } from './review.ts';
 import { mountToday } from './today.ts';
 import { button, caps, el, elsay, fmtDuration } from './ui.ts';
 import { crewKind, nameHash } from './sprites/crew.ts';
@@ -215,6 +216,7 @@ export function mountAgents(root: HTMLElement): void {
   const todayBox = el('section', 'today');
   const ideasHead = heading('IDEAS');
   const ideasBox = el('section', 'ideas');
+  const reviewBox = el('section');
   // THREADS: the open chat's project, the lead first, then its threads with how each is doing. A click opens it.
   const threadsHead = heading('THREADS');
   const threadList = el('div', 'thread-list');
@@ -256,10 +258,11 @@ export function mountAgents(root: HTMLElement): void {
   store.on((c) => {
     if (c.kind === 'tabs' || c.kind === 'active' || c.kind === 'reset' || (c.kind === 'patch' && (c.key === 'meta' || c.key === 'agents')) || (c.kind === 'item' && c.op === 'add')) renderThreads();
   });
-  root.replaceChildren(opHead.el, op.el, threadsBox, crewHead.el, list, empty, todayBox, ideasBox);
+  root.replaceChildren(opHead.el, op.el, threadsBox, crewHead.el, list, empty, reviewBox, todayBox, ideasBox);
   renderThreads();
   mountToday(todayBox, todayHead);
   mountIdeas(ideasBox, ideasHead);
+  mountReview(reviewBox);
 
   const cards = new Map<string, AgentCard>();
   let current: TabState | undefined;

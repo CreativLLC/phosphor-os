@@ -26,8 +26,8 @@ if (privateDir) process.env.PHOSPHOR_PRIVATE_NOTES = privateDir;
 export const LOCAL_FLAG = 'PHOSPHOR_LOCAL_CHAT';
 delete process.env[LOCAL_FLAG];
 
-type Run = (args: string[], stdin: string, localUrl?: string) => Promise<string>;
-const runTool: Run = (args, stdin, localUrl) =>
+export type Run = (args: string[], stdin: string, localUrl?: string) => Promise<string>;
+export const runTool: Run = (args, stdin, localUrl) =>
   new Promise((done, fail) => {
     const env = { ...process.env, ...(localUrl ? { [LOCAL_FLAG]: '1', ANTHROPIC_BASE_URL: localUrl } : {}) };
     const child = execFile('python3', ['-I', tool, ...args], { env, timeout: args[0] === 'health' ? 60_000 : 4000, maxBuffer: 4 * 1024 * 1024 }, (e, out, err) => (e ? fail(new Error(err.trim() || e.message)) : done(out)));
