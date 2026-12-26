@@ -215,6 +215,8 @@ Measured on one PC (20 GB RDNA 3 card, 12-core desktop CPU, DDR4): writing 68 to
 
 The profile is saved only when the engine ends by itself, so the unit has `KillMode=mixed` (only the server gets the stop signal). Thinking levels: low, high, max (`MISTRAL_LEVEL` in `server/localrelay.ts`); thinking off counts as low, the model always thinks a little. Pictures: `--mmproj` with the BF16 file (3.3 GB, folder `vision/` of the model's repo). The engine reads them on the card and gives the memory back: 0.4 GB and 2 s (560x364) to 1.0 GB and 17 s (1540x1540, the largest). On the CPU the small one takes 11-13 s and a 1400x924 one more than a minute, so do not use `--vision-cpu`.
 
+Load stalls (found 2026-12-26): the engine asks for huge pages (`MADV_HUGEPAGE`) for its 24 GB of experts. After days of uptime free memory is in small pieces, so every request waits while the kernel moves memory (85% memory pressure with 26 GB free). systemd-oomd watches `app.slice` as one group: it closed Mistral while it loaded, and other apps and the app server too. Two fixes: a small engine patch (`tune/thp-wait.patch`; `MAYA_NC_THP_WAIT=0` in the config's `env`: take huge pages only when they are free), and `Slice=models.slice` with `OOMScoreAdjust=800` in the unit, so a model load never counts against the other apps. Load: never finished before, 19 s after; writing speed unchanged (70 tok/s). Apply the patch again after an engine update.
+
 Speed tests: `python3 tune/bench.py NAME ...` in the engine folder (port 8094, with a VRAM watchdog); results in `tune/results.txt`.
 
 ## Speed in the SYS panel
