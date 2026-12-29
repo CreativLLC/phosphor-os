@@ -6,8 +6,9 @@
 // agent: who the chat is with when it is not Claude: 'gemini' (server/geminitab.ts), 'hermes' (server/hermestab.ts) or
 // 'gpt' (server/gpttab.ts). The page hides what only Claude has.
 export type ChatAgent = 'gemini' | 'hermes' | 'gpt';
-// private: a PRIVATE chat (server/privatechat.ts): local models only, in a closed box, the private notes open to it.
-export type Info = { cwd: string; model: string; permissionMode: string; effort: string; auto?: boolean; agent?: ChatAgent; private?: boolean };
+// private: a PRIVATE chat (server/privatechat.ts): local models only, in a closed box, the private notes open to it. web: its
+// INTERNET is on (server/webtools.ts).
+export type Info = { cwd: string; model: string; permissionMode: string; effort: string; auto?: boolean; agent?: ChatAgent; private?: boolean; web?: boolean };
 
 // A page of the user's notes that went along with a message (server/brain.ts).
 export type NoteHint = { title: string; path: string; about?: string };
@@ -223,9 +224,12 @@ export type ClientEvent =
   | { t: 'mode'; tab: string; mode: Mode }
   | { t: 'model'; tab: string; model: string }
   | { t: 'effort'; tab: string; effort: Effort }
-  | { t: 'new_tab'; cwd?: string; private?: boolean; req?: string } // private: a PRIVATE chat, in a folder of its own
+  // private: a PRIVATE chat, on this local model; no cwd: in a folder of its own. web: its INTERNET is on.
+  | { t: 'new_tab'; cwd?: string; private?: boolean; model?: string; web?: boolean; req?: string }
+  | { t: 'private_web'; tab: string; on: boolean }
   // MAKE PRIVATE: a chat with no message yet, or one that only ran on a local model. attachments: files not sent yet.
-  | { t: 'make_private'; tab: string; attachments?: string[] }
+  // model: for a chat that is on a cloud model now.
+  | { t: 'make_private'; tab: string; attachments?: string[]; web?: boolean; model?: string }
   | { t: 'new_project'; name: string; req?: string }
   | { t: 'new_project_chat'; project: string; title?: string; req?: string } // + CHAT: one more chat in a project
   | { t: 'open_project'; project: string; req?: string } // PROJECTS: reopen its closed chats (none: a new lead)
@@ -320,7 +324,7 @@ export type SigninRun = { phase: 'open' | 'done' | 'failed'; url?: string; error
 export type SigninResponse = { makers: Record<SigninMaker, { state: SigninState; run?: SigninRun; install?: { page: string; command: string } }> };
 
 // GET /api/folders
-export type FoldersResponse = { root: string; folders: { name: string; path: string }[] };
+export type FoldersResponse = { root: string; folders: { name: string; path: string; notPrivate?: boolean }[] }; // notPrivate: no PRIVATE chat may work there
 
 // GET /api/files/list?tab=<id>&path=<relative dir>
 export type FileEntry = { name: string; path: string; dir: boolean; size: number; mtime: number };

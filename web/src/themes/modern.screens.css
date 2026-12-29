@@ -1811,6 +1811,9 @@ html[data-theme^='modern-'] {
   .first-msg {
     padding: 4px 20px 8px;
   }
+  :is(.pw-setup, .pw-where) {
+    padding: 8px 20px 4px;
+  }
   dialog .folder-list {
     padding: 6px 20px;
   }

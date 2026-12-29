@@ -21,12 +21,12 @@ export function inside(address: string, nets = networkInterfaces()): boolean {
   return !isIP(address) || b.check(address, isIPv6(address) ? 'ipv6' : 'ipv4');
 }
 
-// The address to connect to. The proxy connects to this very address, so a name cannot change its answer in between.
-async function outside(host: string, port: number): Promise<string> {
+// The address to connect to, also for the web tools of local models (server/webtools.ts). The proxy connects to this very address, so a name cannot change its answer in between.
+export async function outside(host: string, port: number): Promise<string> {
   const name = host.replace(/^\[|\]$/g, '');
-  if (!PORTS.has(port)) throw new Error(`port ${port} is closed for jobs`);
+  if (!PORTS.has(port)) throw new Error(`port ${port} is closed: only web pages`);
   const all = isIP(name) ? [{ address: name }] : await lookup(name, { all: true, order: 'ipv4first' });
-  if (!all.length || all.some((a) => inside(a.address))) throw new Error('jobs can reach the public web only');
+  if (!all.length || all.some((a) => inside(a.address))) throw new Error('the public web only, not this PC or the home network');
   return all[0].address;
 }
 

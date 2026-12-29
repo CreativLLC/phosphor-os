@@ -7,6 +7,7 @@ import { localChoice, localModel } from './config.ts';
 import { boxEnv, boxSpawn } from './jobbox.ts';
 import { openNet } from './jobnet.ts';
 import { LOCAL_RELAY_PORT } from './localrelay.ts';
+import { webServer } from './webtools.ts';
 
 // JOBS: one run of a job (server/jobs.ts): Claude Code inside the box (server/jobbox.ts), on the owner's sign-in or a
 // local model. bypassPermissions is safe only because of the box: keep it and the box together.
@@ -16,7 +17,8 @@ export type RunIn = { job: Job; dir: string; prompt: string; append: string; sig
 export type RunOut = { ok: boolean; text: string; error?: string; costUsd?: number; unknownCost?: boolean; secrets?: string[] };
 export type Runner = (i: RunIn) => Promise<RunOut>;
 
-const TOOLS = ['Bash', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebFetch', 'WebSearch'];
+const TOOLS = ['Bash', 'Read', 'Write', 'Edit', 'Glob', 'Grep'];
+const WEB = ['WebFetch', 'WebSearch']; // Anthropic's; a local model gets server/webtools.ts
 const MAX_TURNS = 80;
 export const SIGN_IN_ENDED = 'Claude sign-in has ended: open a chat once';
 
@@ -94,8 +96,8 @@ export const claudeRun: Runner = async ({ job, dir, prompt, append, signal, onSe
         systemPrompt: { type: 'preset', preset: 'claude_code', append },
         permissionMode: 'bypassPermissions',
         allowDangerouslySkipPermissions: true,
-        tools: TOOLS,
-        mcpServers: {},
+        tools: free ? TOOLS : [...TOOLS, ...WEB],
+        mcpServers: free ? { web: webServer() } : {},
         strictMcpConfig: true,
         settingSources: ['user'],
         maxTurns: MAX_TURNS,

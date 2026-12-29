@@ -14,8 +14,8 @@ import { sameKey } from './canvas.ts';
 import { listFiles } from './projectfiles.ts';
 import { Forks } from './forks.ts';
 import { cleanDefaults, joinRef, ProjectBook } from './projects.ts';
-import { copyPlace, halfMoved, isLink, loadTab, moveIn, newPlace, openDoor, placeOf, placeOfSession, privateRefused, privateTitle, saveTab, savedPrivateChats, tidyPrivate, type Place } from './privatechat.ts';
-import { PRIVATE_NOTE, projectDir, projectMemory, Tab, type TabInit } from './tab.ts';
+import { copyPlace, halfMoved, isLink, loadTab, moveIn, newPlace, openDoor, placeOf, placeOfSession, privateRefused, privateTitle, saveTab, savedPrivateChats, tidyPrivate, workRefused, type Place } from './privatechat.ts';
+import { projectDir, projectMemory, Tab, type TabInit } from './tab.ts';
 import { APP_ENTRYPOINT, entrypointOf, matchAt, queryWords, snippet, textOf, transcriptPaths } from './transcripts.ts';
 
 const MODELS_MS = 6 * 3_600_000; // the model list is asked again after this long
@@ -94,7 +94,7 @@ export class Tabs {
     if (!key) return was;
     try {
       const p = placeOf(key);
-      return { ...was, title: was.private ? undefined : privateTitle(new Date(was.createdAt ?? Date.now())), ...loadTab<TabInit>(p), canvas: undefined, id: was.id, cwd: p.desk, private: key };
+      return { ...was, cwd: '', title: was.private ? undefined : privateTitle(new Date(was.createdAt ?? Date.now())), ...loadTab<TabInit>(p), canvas: undefined, id: was.id, private: key };
     } catch (e) {
       console.warn('PRIVATE: a tab with no place:', e);
       return was;
@@ -122,21 +122,23 @@ export class Tabs {
     void tab.prefillInfo();
   }
 
-  // + PRIVATE CHAT: in its closed box from the first message on (server/privatechat.ts).
-  createPrivate(req?: string): void {
-    const no = privateRefused();
+  // + PRIVATE CHAT: in its closed box from the first message on (server/privatechat.ts). cwd: a work folder, none = its
+  // own. web: INTERNET is on.
+  createPrivate(o: { cwd?: string; model?: string; web?: boolean }, req?: string): void {
+    const cwd = o.cwd ?? '';
+    const no = privateRefused() || (cwd && (this.allowedFolder(cwd) ? workRefused(cwd) : `${cwd} is not in the list of folders.`));
     if (no) return this.emit({ t: 'toast', text: no });
-    const tab = this.make(onLocal({ cwd: '', private: newPlace().key }));
+    const tab = this.make(onLocal({ cwd, private: newPlace().key, model: o.model, web: o.web }));
     this.save();
     this.emit({ t: 'tab', tab: tab.state, req });
-    tab.say(PRIVATE_NOTE);
+    tab.sayPrivate();
     void tab.prefillInfo();
   }
 
-  async makePrivate(tabId: string, waiting: string[]): Promise<void> {
+  async makePrivate(tabId: string, waiting: string[], o: { web: boolean; model?: string }): Promise<void> {
     const tab = this.tabs.get(tabId);
     if (!tab) return;
-    const why = await tab.makePrivate(waiting);
+    const why = await tab.makePrivate(waiting, o);
     this.save(); // at once: a restart must find it private
     if (why) return this.emit({ t: 'toast', text: why });
     this.emit({ t: 'tab', tab: tab.state });
@@ -259,7 +261,7 @@ export class Tabs {
     if (place ? halfMoved(place, sessionId) : Tab.marks.get(sessionId) === 'private') moveIn((place ??= newPlace()), sessionId); // also one that stopped half-way
     if (place) {
       Tab.marks.set(sessionId, 'private');
-      const tab = this.make(onLocal({ title: privateTitle(), ...loadTab<TabInit>(place), id: undefined, cwd: place.desk, private: place.key, sessionId }));
+      const tab = this.make(onLocal({ title: privateTitle(), cwd: '', ...loadTab<TabInit>(place), id: undefined, private: place.key, sessionId }));
       await tab.loadHistory().catch((e) => this.emit({ t: 'toast', text: `Could not read that chat: ${e instanceof Error ? e.message : e}` }));
       this.save();
       this.emit({ t: 'tab', tab: tab.state, req });
@@ -336,7 +338,7 @@ export class Tabs {
       return say(`Could not copy the chat: ${e instanceof Error ? e.message : e}`);
     }
     if (own) {
-      const tab = this.make(onLocal({ cwd: own.desk, title, sessionId: child, private: own.key, model: from.model, effort: from.effort, mode: from.mode }));
+      const tab = this.make(onLocal({ cwd: cwd === place!.desk ? '' : cwd, web: from.state.info.web, title, sessionId: child, private: own.key, model: from.model, effort: from.effort, mode: from.mode }));
       await tab.loadHistory().catch((e) => say(`Could not read the copy: ${e instanceof Error ? e.message : e}`));
       if (changed.length) tab.tellNext(`[Note from the Phosphor-OS app: this chat is a copy that starts at an earlier point. Files in the working folder and private notes may have changed after that point; read them again before you use them.]`);
       this.place(tab, from.id, req);
@@ -631,7 +633,8 @@ export class Tabs {
         if (d.isDirectory() && !d.name.startsWith('.')) folders.push({ name: `projects/${d.name}`, path: join(projects, d.name) });
       }
     }
-    return { root, folders };
+    // A PRIVATE chat may not work everywhere (workRefused): its window leaves those out.
+    return { root, folders: folders.map((f) => (workRefused(f.path) ? { ...f, notPrivate: true } : f)) };
   }
 
   private allowedFolder(cwd: string): boolean {
@@ -677,6 +680,7 @@ export class Tabs {
       hermes: t.hermesId,
       gpt: t.gptId,
       canvas: t.canvas,
+      web: t.state.info.web,
       };
       const p = t.privatePlace;
       if (!p) return init;

@@ -13,7 +13,8 @@ import { netEnv, type JobNet } from './jobnet.ts';
 // - So no keys, logins, .env files, browser profiles, private notes or other chats; no Docker or systemd socket (both
 //   would be a way out); no other processes; no sudo. It cannot push, publish or send mail: it has no login for that.
 // - The network is the public web only (server/jobnet.ts): not this PC's own services, not the home network.
-// - Named folders: .env files are blanked, and .git/hooks and .git/config stay read-only (they run outside the box later).
+// - Named folders: .env files are blanked, and .git/hooks and .git/config stay read-only (they run outside the box later),
+//   three levels down too.
 // - Memory is capped, so a job cannot take the server down.
 // One thing it does hold: the short-lived Claude sign-in of its own run (no refresh token), as the program needs it.
 // Claude Code keeps it out of the commands it runs (seen in a real run). Do not set CLAUDE_CODE_SUBPROCESS_ENV_SCRUB:
@@ -50,25 +51,40 @@ export function folderRefused(path: string, write: boolean, never: string[], rea
   return '';
 }
 
-// .env files in a named folder and up to three levels down.
-function secrets(dir: string, deep = 3): string[] {
+// In a named folder and up to three levels down: the .env files, and what git runs or obeys.
+function careful(dir: string, deep = 3): { env: string[]; git: string[] } {
+  const out = { env: [] as string[], git: [] as string[] };
   let all;
   try {
     all = readdirSync(dir, { withFileTypes: true });
   } catch {
-    return [];
+    return out;
   }
-  return all.flatMap((e) => {
+  for (const e of all) {
     const p = join(dir, e.name);
-    if (e.isDirectory()) return deep && !e.name.startsWith('.') && e.name !== 'node_modules' ? secrets(p, deep - 1) : [];
+    if (e.isDirectory() && e.name === '.git') out.git.push(...['hooks', 'config'].map((g) => join(p, g)).filter((g) => existsSync(g)));
+    else if (e.isDirectory() && deep && !e.name.startsWith('.') && e.name !== 'node_modules') {
+      const more = careful(p, deep - 1);
+      out.env.push(...more.env);
+      out.git.push(...more.git);
+    }
     // A link cannot be covered; where it points to is outside the box or covered itself.
-    return e.isFile() && /^\.env(\.|rc$|$)/.test(e.name) && !/\.(example|sample|template)$/.test(e.name) ? [p] : [];
-  });
+    else if (e.isFile() && /^\.env(\.|rc$|$)/.test(e.name) && !/\.(example|sample|template)$/.test(e.name)) out.env.push(p);
+  }
+  return out;
+}
+
+// bubblewrap's arguments for one named folder.
+export function folderArgs(dir: string, write: boolean): string[] {
+  const at = real(dir);
+  const { env, git } = careful(at);
+  return [write ? '--bind' : '--ro-bind', at, at, ...(write ? git : []).flatMap((g) => ['--ro-bind', g, g]), ...env.flatMap((f) => ['--ro-bind', '/dev/null', f])];
 }
 
 // dir: the job's own folder (its working folder). program: the Claude Code binary. chats: where its transcript goes
-// (chatsAt: the path it has inside). more: further folders, for PRIVATE chats (server/privatechat.ts).
-export function boxArgs(o: { dir: string; program: string; chats: string; chatsAt?: string; rules?: string; folders: BoxFolders; doors: JobNet['doors']; more?: string[]; home?: string }): string[] {
+// (chatsAt: the path it has inside). more: further folders, and cwd: a working folder that is one of those, for PRIVATE
+// chats (server/privatechat.ts).
+export function boxArgs(o: { dir: string; cwd?: string; program: string; chats: string; chatsAt?: string; rules?: string; folders: BoxFolders; doors: JobNet['doors']; more?: string[]; home?: string }): string[] {
   const home = o.home ?? real(homedir());
   const a: string[] = ['--die-with-parent', '--new-session', '--unshare-user', '--unshare-pid', '--unshare-ipc', '--unshare-uts', '--unshare-net', '--unshare-cgroup-try', '--cap-drop', 'ALL'];
   const ro = (p: string, to = p) => a.push('--ro-bind', p, to);
@@ -85,13 +101,9 @@ export function boxArgs(o: { dir: string; program: string; chats: string; chatsA
   if (!under(node, '/usr')) ro(node);
   if (o.rules && existsSync(o.rules)) ro(o.rules, join(home, '.claude', 'CLAUDE.md'));
   a.push('--bind', o.chats, o.chatsAt ?? o.chats, ...(o.more ?? []));
-  for (const d of o.folders.read) ro(real(d));
-  for (const d of o.folders.write) {
-    a.push('--bind', real(d), real(d));
-    for (const g of ['hooks', 'config']) if (existsSync(join(d, '.git', g))) ro(join(real(d), '.git', g));
-  }
-  for (const f of [...o.folders.read, ...o.folders.write].flatMap((d) => secrets(real(d)))) ro('/dev/null', f);
-  a.push('--bind', o.dir, o.dir, '--chdir', o.dir);
+  for (const d of o.folders.read) a.push(...folderArgs(d, false));
+  for (const d of o.folders.write) a.push(...folderArgs(d, true));
+  a.push('--bind', o.dir, o.dir, '--chdir', o.cwd ?? o.dir);
   return a;
 }
 

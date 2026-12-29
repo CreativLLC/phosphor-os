@@ -1,7 +1,7 @@
 import { AUTO_MODEL, type Effort, type ModelChoice, type ModelsResponse, type SigninMaker, type TabState } from '../../shared/protocol.ts';
 import { send } from './net.ts';
 import { store, watchActive } from './store.ts';
-import { waitingAttachments } from './attach.ts';
+import { makePrivate } from './privatewin.ts';
 import { signinBox } from './signin.ts';
 
 // Model and thinking-level pickers in the message box row. One choice per tab; the server saves it.
@@ -19,18 +19,11 @@ let rerender: () => void = () => {};
 let canPrivate = false;
 export const privateChats = (): boolean => canPrivate;
 const isLocal = (model: string) => /^local(:|$)/.test(model);
+export const localModels = (): ModelChoice[] => models.filter((m) => isLocal(m.value));
 const MAKE_PRIVATE = '#private';
 
 // A chat can become PRIVATE while no cloud model has read it: a new one, or one on a local model. The server checks again.
 export const canBecomePrivate = (t: TabState): boolean => canPrivate && !t.info.private && !t.meta.project && !t.meta.busy && (!t.items.some((i) => i.kind === 'user') || (!t.info.auto && isLocal(t.info.model)));
-
-export function makePrivate(tab: string): void {
-  const files = waitingAttachments(tab);
-  if (!files) return rerender(); // the picker goes back
-  if (!confirm('Make this chat PRIVATE? Only a model on this PC reads it, and it may open your private notes. It has no internet and no project folders. This cannot be undone.')) return rerender();
-  send({ t: 'make_private', tab, attachments: files });
-  rerender();
-}
 
 // The maker to connect before this chat can answer, if any. AUTO picks among Claude's models.
 const makerFor = (value: string): SigninMaker | undefined => (value === AUTO_MODEL ? models.find((m) => m.signin === 'claude') : (models.find((m) => m.value === value || m.resolved === value) ?? offers.find((m) => m.value === value)))?.signin;
@@ -127,7 +120,7 @@ export function mountPickers(modelSel: HTMLSelectElement, effortSel: HTMLSelectE
   rerender = () => render(store.current());
 
   modelSel.onchange = () => {
-    if (store.active && modelSel.value === MAKE_PRIVATE) return makePrivate(store.active);
+    if (store.active && modelSel.value === MAKE_PRIVATE) return void makePrivate(store.active, () => render(store.current()));
     if (!store.active || !modelSel.value) return;
     const maker = makerFor(modelSel.value);
     if (maker) return void connect(maker, { tab: store.active, model: modelSel.value });

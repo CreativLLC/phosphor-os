@@ -41,7 +41,7 @@ export function setDictating(on: boolean): void {
   for (const f of syncs) f();
 }
 
-// NEW PRIVATE CHAT is open (tabs.ts): its words are for a chat that is not there yet, and only a model on this PC may clean them.
+// NEW PRIVATE CHAT is open (privatewin.ts): its words are for a chat that is not there yet, and only a model on this PC may clean them.
 let privateDialog = false;
 export const setPrivateDialog = (on: boolean): void => void (privateDialog = on);
 

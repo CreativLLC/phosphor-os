@@ -3,11 +3,12 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { closeSync, cpSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { brainDir, privateDir, runTool } from './brain.ts';
-import { localModel } from './config.ts';
+import { DATA_DIR, localModel } from './config.ts';
 import { coverReady, passSignals, PRIVATE_DATA } from './cover.ts';
-import { boxArgs, boxEnv, BWRAP } from './jobbox.ts';
+import { boxArgs, boxEnv, BWRAP, folderArgs, folderRefused } from './jobbox.ts';
 import { openNet, type JobNet } from './jobnet.ts';
 import { LOCAL_RELAY_PORT } from './localrelay.ts';
 import { projectsDir, transcriptPaths } from './transcripts.ts';
@@ -15,10 +16,12 @@ import { UPLOADS_DIR, type StoredUpload } from './uploads.ts';
 
 // PRIVATE CHATS (docs/PRIVATE-NOTES.md): the only chats that may open the private notes. The owner makes one with a
 // button, and it stays private for good. It runs on a local model, in the closed box of the scheduled jobs
-// (server/jobbox.ts) without a network: its only door is the one to the local model. So nothing it reads can leave.
+// (server/jobbox.ts) without a network: its only door is the one to the local model. So no program in there can send
+// anything out. The web, when its INTERNET is on, is two tools that run out here (server/webtools.ts).
 //
-// All of one chat is in one folder, data/private/chats/<key>/, which no other chat sees (server/cover.ts):
-//   desk/     its working folder       claude/   its transcript (Claude Code's own files)
+// It works in its own folder, or in a work folder the owner picked (workRefused, privateBox). Other chats can read a work
+// folder; everything else of the chat is in data/private/chats/<key>/, which no other chat sees (server/cover.ts):
+//   desk/     its own working folder   claude/   its transcript (Claude Code's own files)
 //   uploads/  what the owner attached  history/  Claude Code's copies of changed files, for UNDO
 //   tab.json  its title and settings (data/tabs.json has only the key)
 // In ~/.claude/projects there are links to the transcript, so that the SDK finds it (HISTORY, FORK, titles).
@@ -69,7 +72,8 @@ export const privateTitle = (at = new Date()): string => `PRIVATE ${at.toLocaleS
 
 // ---------------------------------------------------------------- its files
 
-const slugDir = (p: Place): string => join(projectsDir(), realpathSync(p.desk).replace(/[^a-zA-Z0-9]/g, '-'));
+// Where Claude Code keeps the chats of a folder. The links are always at the desk's.
+const slugDir = (p: Place, cwd = p.desk): string => join(projectsDir(), realpathSync(cwd).replace(/[^a-zA-Z0-9]/g, '-'));
 export const isLink = (path: string): boolean => {
   try {
     return lstatSync(path).isSymbolicLink();
@@ -202,8 +206,9 @@ export function savedPrivateChats(): { sessionId: string; title: string; cwd: st
   return places().flatMap((p) => {
     const files = list(p.claude).filter((f) => f.endsWith('.jsonl')).map((f) => ({ f, at: statSync(join(p.claude, f)).mtimeMs })).sort((a, b) => b.at - a.at);
     if (!files.length) return [];
-    const title = loadTab<{ title: string }>(p).title || privateTitle(new Date(files[0].at));
-    return [{ sessionId: basename(files[0].f, '.jsonl'), title, cwd: p.desk, updatedAt: files[0].at, path: join(p.claude, files[0].f) }];
+    const tab = loadTab<{ title: string; cwd: string }>(p);
+    const title = tab.title || privateTitle(new Date(files[0].at));
+    return [{ sessionId: basename(files[0].f, '.jsonl'), title, cwd: tab.cwd || p.desk, updatedAt: files[0].at, path: join(p.claude, files[0].f) }];
   });
 }
 
@@ -226,11 +231,52 @@ export function closeDoor(): void {
   net = undefined;
 }
 
-// What a private chat may see besides its own folder.
-export const privateFolders = (): string[] => [UPLOADS_DIR, privateDir, brainDir].filter((d) => d && existsSync(d));
+const APP = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
+const under = (p: string, dir: string) => p === dir || p.startsWith(dir.endsWith(sep) ? dir : dir + sep);
+const real = (p: string): string => {
+  try {
+    return realpathSync(p);
+  } catch {
+    return p;
+  }
+};
 
-export function privateBox(p: Place, program: string, doors: JobNet['doors']): string[] {
-  const more = ['--bind', p.history, join(homedir(), '.claude', 'file-history'), '--ro-bind', p.uploads, UPLOADS_DIR];
+// Why a PRIVATE chat may not work in this folder, or ''. It could change what is in there, and it would see it all: so not
+// this app (its code runs outside the box) and not the home folder with its keys and logins.
+export function workRefused(dir: string, home = real(homedir())): string {
+  const at = real(dir);
+  if (!dir || !existsSync(at) || !statSync(at).isDirectory()) return `The folder ${dir} is not there.`;
+  if (under(home, at)) return `${dir} holds your whole home folder, with its keys and logins. Pick a folder inside it.`;
+  if (under(at, home) && at.slice(home.length + 1).split(sep).some((x) => x.startsWith('.'))) return `${dir} is a hidden settings folder.`;
+  if (under(at, real(APP)) || under(real(APP), at)) return `${dir} holds this app itself.`;
+  return '';
+}
+
+// A project folder can hold only the papers, while its code is elsewhere: then CODE.md in it names the code's folder.
+export function codeFolders(dir: string): string[] {
+  let text = '';
+  try {
+    text = readFileSync(join(dir, 'CODE.md'), 'utf8').slice(0, 20_000);
+  } catch {
+    return [];
+  }
+  const out: string[] = [];
+  for (const [m] of text.matchAll(/(?:~|\/)[\w.@+-]*(?:\/[\w.@+-]+)+/g)) {
+    const at = real(m.replace(/^~/, homedir()).replace(/\.$/, ''));
+    if (at === real(homedir()) || under(at, real(dir)) || folderRefused(at, true, [DATA_DIR, privateDir], [APP, brainDir]) || workRefused(at)) continue;
+    if (!out.some((d) => under(at, d))) out.push(at);
+  }
+  return out.slice(0, 3);
+}
+
+// What a private chat may see besides its working folder.
+export const privateFolders = (p: Place, cwd = p.desk): string[] => [...(cwd === p.desk ? [] : [p.desk, ...codeFolders(cwd)]), ...[UPLOADS_DIR, privateDir, brainDir].filter((d) => d && existsSync(d))];
+
+// cwd: its desk, or a work folder.
+export function privateBox(p: Place, program: string, doors: JobNet['doors'], cwd = p.desk): string[] {
+  // The work folder first: the notes may lie in it, and they keep their own rules.
+  const more = cwd === p.desk ? [] : [cwd, ...codeFolders(cwd)].flatMap((d) => folderArgs(d, true));
+  more.push('--bind', p.history, join(homedir(), '.claude', 'file-history'), '--ro-bind', p.uploads, UPLOADS_DIR);
   if (brainDir) {
     more.push('--ro-bind', realpathSync(brainDir), brainDir);
     for (const d of ['chats', '.git']) if (existsSync(join(brainDir, d))) more.push('--tmpfs', join(brainDir, d)); // old chats, old versions
@@ -240,20 +286,20 @@ export function privateBox(p: Place, program: string, doors: JobNet['doors']): s
     more.push('--bind', realpathSync(privateDir), privateDir);
     if (existsSync(join(privateDir, 'chats'))) more.push('--tmpfs', join(privateDir, 'chats')); // the words of other private chats
   }
-  return boxArgs({ dir: p.desk, program, chats: p.claude, chatsAt: slugDir(p), rules: join(homedir(), '.claude', 'CLAUDE.md'), folders: { read: [], write: [] }, doors, more });
+  return boxArgs({ dir: p.desk, cwd: real(cwd), program, chats: p.claude, chatsAt: slugDir(p, cwd), rules: join(homedir(), '.claude', 'CLAUDE.md'), folders: { read: [], write: [] }, doors, more });
 }
 
 // Claude Code's environment in the box. env: the address and name of the local model. No memory folder: a fact kept there
 // would be lost to other PRIVATE chats; what matters goes in the private notes.
 export const privateEnv = (env: Record<string, string>): Record<string, string> => boxEnv({ ...env, CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' }, homedir(), false);
 
-// For the Agent SDK's spawnClaudeCodeProcess. seen: gets the process (to wait for its end).
-export function privateSpawn(p: Place, seen?: (c: ChildProcess) => void): NonNullable<Options['spawnClaudeCodeProcess']> {
+// For the Agent SDK's spawnClaudeCodeProcess. cwd: as in privateBox. seen: gets the process (to wait for its end).
+export function privateSpawn(p: Place, cwd: string, seen?: (c: ChildProcess) => void): NonNullable<Options['spawnClaudeCodeProcess']> {
   return (s) => {
     if (!net) throw new Error('The door to the local model is not open yet.');
     linkTranscripts(make(p));
     const program = realpathSync(s.command);
-    const args = [...privateBox(p, program, net.doors), '--', realpathSync(process.execPath), '/run/door/door.mjs', ...net.doors.map((d) => `${d.port}=/run/door/${d.port}`), '--', program, ...s.args];
+    const args = [...privateBox(p, program, net.doors, cwd), '--', realpathSync(process.execPath), '/run/door/door.mjs', ...net.doors.map((d) => `${d.port}=/run/door/${d.port}`), '--', program, ...s.args];
     const c = passSignals(spawn(BWRAP, args, { cwd: p.desk, env: s.env as Record<string, string>, stdio: ['pipe', 'pipe', 'pipe'] }));
     const stop = () => void c.kill('SIGTERM');
     if (s.signal.aborted) stop();

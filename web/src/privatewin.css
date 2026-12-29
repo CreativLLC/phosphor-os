@@ -1,0 +1,35 @@
+/* NEW PRIVATE CHAT (privatewin.ts): the model and INTERNET side by side, then the folders. */
+.pw-setup {
+  display: flex;
+  gap: 14px;
+  padding: 10px 14px 0;
+}
+
+.pw-field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.pw-field .set-label {
+  display: block;
+}
+
+.pw-field select {
+  width: 100%;
+  min-height: var(--tap);
+  text-overflow: ellipsis;
+}
+
+.pw-where {
+  margin: 0;
+  padding: 10px 14px 2px;
+}
+
+/* Never squeezed to one line: a low window scrolls as a whole. */
+dialog .pw-folders {
+  min-height: 200px;
+}
+
+dialog:has(> .pw-folders) {
+  overflow-y: auto;
+}

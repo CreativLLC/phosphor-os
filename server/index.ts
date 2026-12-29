@@ -53,6 +53,7 @@ const TYPES: Record<string, string> = {
   '.woff': 'font/woff',
 };
 
+const text = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
 const wss = new WebSocketServer({ noServer: true });
 const tabs = new Tabs(broadcast);
 await tabs.restore();
@@ -74,8 +75,8 @@ wss.on('connection', (ws) => {
     } catch {
       return;
     }
-    if (ev.t === 'new_tab') return ev.private === true ? tabs.createPrivate(ev.req) : tabs.create(ev.cwd, ev.req);
-    if (ev.t === 'make_private') return void tabs.makePrivate(String(ev.tab), Array.isArray(ev.attachments) ? ev.attachments.slice(0, 50).map(String) : []);
+    if (ev.t === 'new_tab') return ev.private === true ? tabs.createPrivate({ cwd: text(ev.cwd), model: text(ev.model), web: ev.web === true }, ev.req) : tabs.create(ev.cwd, ev.req);
+    if (ev.t === 'make_private') return void tabs.makePrivate(String(ev.tab), Array.isArray(ev.attachments) ? ev.attachments.slice(0, 50).map(String) : [], { web: ev.web === true, model: text(ev.model) });
     if (ev.t === 'new_project') return typeof ev.name === 'string' && ev.name.trim() ? tabs.createProject(ev.name.trim().slice(0, 60), ev.req) : undefined;
     if (ev.t === 'new_project_chat') return typeof ev.project === 'string' ? tabs.createInProject(ev.project, typeof ev.title === 'string' ? ev.title : undefined, ev.req) : undefined;
     if (ev.t === 'open_project') return typeof ev.project === 'string' ? void tabs.openProject(ev.project, ev.req) : undefined;
@@ -97,6 +98,7 @@ wss.on('connection', (ws) => {
     else if (ev.t === 'perm') tab.answerPermission(ev.id, ev.allow === true);
     else if (ev.t === 'ask') tab.answerQuestions(ev.id, ev.answers);
     else if (ev.t === 'stop') void tab.stop();
+    else if (ev.t === 'private_web') tab.setWeb(ev.on === true);
     else if (ev.t === 'resume') ev.now === true ? tab.resumeNow() : tab.clearResume();
     else if (ev.t === 'mode' && MODES.includes(ev.mode)) void tab.setMode(ev.mode);
     else if (ev.t === 'model' && ev.model === AUTO_MODEL) tab.setAuto(true);

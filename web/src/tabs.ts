@@ -1,14 +1,14 @@
 import type { FoldersResponse, ProjectsResponse, TabState } from '../../shared/protocol.ts';
 import { firstMessage, type FirstMessage } from './firstmsg.ts';
 import { forkChat } from './fork.ts';
-import { setPrivateDialog } from './cleanup.ts';
 import { newReq, send } from './net.ts';
-import { canBecomePrivate, makePrivate, privateChats } from './pickers.ts';
+import { canBecomePrivate, localModels, privateChats } from './pickers.ts';
+import { makePrivate, newPrivate } from './privatewin.ts';
 import { newProjectChat } from './projects.ts';
 import { openPanel } from './projectpanel.ts';
 import { store, working } from './store.ts';
 import { shellApi } from './shellapi.ts';
-import { button, caps, editInline, el, elc, elsay, folderName, pickBox, sign, toast } from './ui.ts';
+import { button, caps, editInline, el, elc, elsay, folderName, pickBox, sign } from './ui.ts';
 
 // Projects whose threads are folded away in the tab bar (this browser only).
 const FOLD_KEY = 'phosphor-os.folded-projects';
@@ -236,11 +236,12 @@ async function tabMenu(t: TabState, rename: () => void): Promise<void> {
   }
   // The lead of this chat's project is closed: bring it back from here.
   const leadGone = here && ![...store.tabs.values()].some((x) => x.meta.project?.id === here.id && x.meta.project.main);
-  type Pick = { do: 'rename' } | { do: 'private' } | { do: 'fork' } | { do: 'lead' } | { do: 'panel' } | { do: 'move'; project: string | null };
+  type Pick = { do: 'rename' } | { do: 'private' } | { do: 'web' } | { do: 'fork' } | { do: 'lead' } | { do: 'panel' } | { do: 'move'; project: string | null };
   const pick = await pickBox<Pick>(t.meta.title.toUpperCase(), [
     { label: 'RENAME', value: { do: 'rename' } },
     ...(t.info.agent ? [] : [{ label: 'FORK (COPY THIS CHAT)', value: { do: 'fork' as const } }]),
     ...(canBecomePrivate(t) ? [{ label: 'MAKE PRIVATE (THIS PC ONLY)', value: { do: 'private' as const } }] : []),
+    ...(t.info.private ? [{ label: t.info.web ? 'TURN INTERNET OFF' : 'TURN INTERNET ON (SEARCH WORDS LEAVE THIS PC)', value: { do: 'web' as const } }] : []),
     ...(leadGone ? [{ label: 'OPEN THE LEAD CHAT', value: { do: 'lead' as const } }] : []),
     ...(here ? [{ label: 'PROJECT PANEL (INSTRUCTIONS, MEMORY, FILES)', value: { do: 'panel' as const } }] : []),
     ...(here ? [{ label: `REMOVE FROM PROJECT (${here.name.toUpperCase()})`, nice: `Remove from project (${here.name})`, value: { do: 'move' as const, project: null } }] : []),
@@ -249,7 +250,8 @@ async function tabMenu(t: TabState, rename: () => void): Promise<void> {
   ], t.meta.title);
   if (!pick) return;
   if (pick.do === 'rename') rename();
-  else if (pick.do === 'private') makePrivate(t.meta.id);
+  else if (pick.do === 'private') void makePrivate(t.meta.id);
+  else if (pick.do === 'web') send({ t: 'private_web', tab: t.meta.id, on: !t.info.web });
   else if (pick.do === 'fork') forkChat(t.meta.id);
   else if (pick.do === 'lead') send({ t: 'open_lead', project: here!.id, req: newReq() });
   else if (pick.do === 'panel') void openPanel(here!);
@@ -274,7 +276,7 @@ export async function openNewTab(dialog: HTMLDialogElement): Promise<void> {
   const inProject = here ? button(`IN THIS PROJECT: ${here.name}…`, () => newProjectChat(here, first), 'folder project-btn in-project') : '';
   if (inProject) inProject.title = 'A new chat in this project: same folder and shared memory, shown with its chats';
   dialog.replaceChildren(elc('h2', '', 'NEW CHAT: PICK A FOLDER'), first.block, inProject, list, el('div', 'buttons', ''));
-  const secret = caps(button('PRIVATE CHAT…', () => newPrivate(dialog, first), 'folder project-btn'), 'PRIVATE CHAT…');
+  const secret = caps(button('PRIVATE CHAT…', () => void newPrivate(dialog, first, localModels()), 'folder project-btn'), 'PRIVATE CHAT…');
   secret.title = 'Only a model on this PC reads it, and it may open your private notes (medical, health, legal, family)';
   dialog.lastElementChild!.append(project, ...(privateChats() ? [secret] : []), cancel);
   dialog.showModal();
@@ -301,26 +303,6 @@ export async function openNewTab(dialog: HTMLDialogElement): Promise<void> {
     const cwd = store.current()?.info.cwd ?? '';
     list.replaceChildren(button(folderName(cwd) || 'Default folder', () => void start(cwd), 'folder'));
   }
-}
-
-// A new PRIVATE chat (server/privatechat.ts). No folder to pick: it has one of its own.
-function newPrivate(dialog: HTMLDialogElement, from: FirstMessage): void {
-  setPrivateDialog(true);
-  dialog.addEventListener('close', () => setPrivateDialog(false), { once: true });
-  const first = firstMessage(dialog, 'PRIVATE chat', from);
-  const start = async () => {
-    const then = await first.take();
-    if (then === null) return;
-    // The words go only into a chat that is PRIVATE: an older server would open a normal one.
-    const safe = then && ((tab: string) => (store.tabs.get(tab)?.meta.private ? then(tab) : toast('This is not a PRIVATE chat: the server is older than this page. Your first message was not put in.')));
-    send({ t: 'new_tab', private: true, req: newReq(safe) });
-    dialog.close();
-  };
-  const buttons = el('div', 'buttons');
-  buttons.append(button('START', () => void start(), 'primary'), button('CANCEL', () => dialog.close()));
-  const help = elsay('p', 'project-help', 'Only a model on this PC reads this chat. It can open your private notes (medical, health, legal, family). It has no internet and no project folders, and no other chat can read it. A chat stays PRIVATE for good.');
-  dialog.replaceChildren(elc('h2', '', 'NEW PRIVATE CHAT'), help, first.block, buttons);
-  first.box.focus();
 }
 
 // A new project: its name, then its lead chat opens (in the workspace folder). The first message is optional too.

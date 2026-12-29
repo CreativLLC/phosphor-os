@@ -15,7 +15,7 @@ A run is in a box made by the kernel (bubblewrap, `server/jobbox.ts`):
 - It sees its own folder, the folders named for it (read, or change), the system's programs and the public web (ports 80 and 443). Nothing else of yours.
 - It cannot reach this PC's own services, the router or the home network (`server/jobnet.ts`).
 - It cannot send mail, push or publish: it has no login for that. No sudo, no Docker, no other processes.
-- Tools: Bash, files, web. No connectors, no project tools, no private notes.
+- Tools: Bash, files, web (on a local model `web_search` and `open_page` of this app, docs/LOCAL-MODEL.md). No connectors, no project tools, no private notes.
 - It holds the short-lived Claude sign-in of its own run (never the refresh token). With `ANTHROPIC_API_KEY` set, it holds that key instead. A run on the local model holds none.
 
 Still possible, so plan with it in mind:
