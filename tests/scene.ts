@@ -2,12 +2,13 @@
 // out; and the scene art (web/src/sprites/mascot.ts, troupe.ts, room.ts) builds with even rows and known colors.
 //   npx tsx tests/scene.ts
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import type { Agent, Item, TabState } from '../shared/protocol.ts';
 import { RAMPS } from '../web/src/sprites/engine.ts';
-import { mascotAnim, MASCOT_H, MASCOT_W } from '../web/src/sprites/mascot.ts';
-import { roomAnim, ROOM_H } from '../web/src/sprites/room.ts';
-import { TROUPE_H, TROUPE_LOOKS, TROUPE_W, troupeAnim } from '../web/src/sprites/troupe.ts';
+import { CAST_THEMES, castOf, roleOf } from '../web/src/sprites/cast.ts';
+import { MASCOT_H, MASCOT_W } from '../web/src/sprites/mascot.ts';
+import { ROOM_H } from '../web/src/sprites/room.ts';
+import { TROUPE_H, TROUPE_W } from '../web/src/sprites/troupe.ts';
 import {
   crewSlots,
   DONE_MS,
@@ -113,32 +114,45 @@ eq('slots by stage width', [crewSlots(40), crewSlots(90), crewSlots(131), crewSl
 // ---------- The art ----------
 
 const ACTS: Activity[] = ['idle', 'think', 'write', 'read', 'edit', 'work', 'shell', 'web', 'wait', 'done', 'error'];
-for (const a of ACTS) {
-  const an = mascotAnim(a);
-  eq(`mascot ${a}: frames ${MASCOT_W}x${MASCOT_H}`, an.frames.every((g) => g.w === MASCOT_W && g.h === MASCOT_H && g.px.some((p) => p > 0)), true);
-}
-const sizes = new Set<string>();
-for (const kind of ['scout', 'architect', 'engineer', 'librarian', 'crew'] as const)
-  for (let look = 0; look < (kind === 'crew' ? TROUPE_LOOKS : 1); look++)
+const looks = new Set<string>();
+for (const theme of ['amber', ...CAST_THEMES]) {
+  const cast = castOf(theme);
+  const bad = ACTS.filter((a) => !cast.mascot(a).frames.every((g) => g.w === MASCOT_W && g.h === MASCOT_H && g.px.some((p) => p > 0)));
+  eq(`${theme}: every act has ${MASCOT_W}x${MASCOT_H} frames`, bad, []);
+  const sizes = new Set<string>();
+  const figures = new Set<string>();
+  for (const [kind, look] of [['scout', 0], ['architect', 0], ['engineer', 0], ['librarian', 0], ['crew', 0], ['crew', 1], ['crew', 2]] as const) {
     for (const move of ['walk', 'work', 'completed', 'failed', 'stopped'] as const)
-      for (const out of [false, true]) for (const g of troupeAnim(kind, look, move, out).frames) sizes.add(`${g.w}x${g.h}`);
-eq('every crew frame is one size', [...sizes], [`${TROUPE_W}x${TROUPE_H}`]);
-eq('room fits any width', [80, 131, 200].map((w) => roomAnim(w).frames[0].w === w && roomAnim(w).frames[0].h === ROOM_H), [true, true, true]);
+      for (const out of [false, true]) for (const g of cast.troupe(kind, look, move, out).frames) sizes.add(`${g.w}x${g.h}`);
+    figures.add(String(cast.troupe(kind, look, 'walk').frames[0].px));
+  }
+  eq(`${theme}: crew frames are one size`, [...sizes], [`${TROUPE_W}x${TROUPE_H}`]);
+  eq(`${theme}: seven different helpers`, figures.size, 7);
+  eq(`${theme}: the room fits any width`, [80, 131, 200].map((w) => cast.room(w).frames.every((g) => g.w === w && g.h === ROOM_H)), [true, true, true]);
+  looks.add(String(cast.mascot('idle').frames[0].px));
+}
+eq('every cast has its own operator', looks.size, CAST_THEMES.length + 1);
+eq('a theme without a cast gets the field crew', castOf('green') === castOf('amber'), true);
+eq('Explore is the scout', roleOf({ id: 'x', name: 'Explore' }), ['scout', 0]);
+const many4 = new Set(Array.from({ length: 24 }, (_, i) => roleOf({ id: `agent-${i}`, name: 'general-purpose' }).join()));
+eq('general helpers take turns between four figures', many4.size, 4);
 
 // Every sprite row in the scene art is as wide as its part, and uses only known colors (engine.ts legend; troupe.ts
-// also has its outfit placeholders A, D, P).
-for (const f of ['mascot', 'troupe', 'room']) {
-  const known = new Set(['.', '+', '#', '@', 'o', 'x', 'c', ...RAMPS.map((r) => r[0]), ...(f === 'troupe' ? ['A', 'D', 'P'] : [])]);
-  const src = readFileSync(new URL(`../web/src/sprites/${f}.ts`, import.meta.url), 'utf8');
+// also has its outfit placeholders A, D, P; face.ts E, W, M).
+const DIR = new URL('../web/src/sprites/', import.meta.url);
+for (const f of ['mascot.ts', 'troupe.ts', 'room.ts', ...readdirSync(new URL('casts/', DIR)).map((n) => `casts/${n}`)]) {
+  const known = new Set(['.', '+', '#', '@', 'o', 'x', 'c', ...RAMPS.map((r) => r[0]), ...(f === 'troupe.ts' ? ['A', 'D', 'P'] : f === 'casts/face.ts' ? ['E', 'W', 'M'] : [])]);
+  const src = readFileSync(new URL(f, DIR), 'utf8');
   const bad: string[] = [];
-  for (const m of src.matchAll(/part`([^`]*)`/g)) {
-    const rows = m[1].split('\n').map((x) => x.trim()).filter(Boolean);
+  for (const m of src.matchAll(/(part|runs)`([^`]*)`/g)) {
+    const text = m[1] === 'runs' ? m[2].replace(/(.)\{(\d+)\}/g, (_, ch: string, n: string) => ch.repeat(Number(n))) : m[2];
+    const rows = text.split('\n').map((x) => x.trim()).filter(Boolean);
     const line = src.slice(0, m.index).split('\n').length;
     if (rows.some((x) => x.length !== rows[0].length)) bad.push(`line ${line}: uneven rows`);
     const odd = [...new Set(rows.join(''))].filter((ch) => !known.has(ch));
     if (odd.length) bad.push(`line ${line}: unknown ${odd.join('')}`);
   }
-  eq(`${f}.ts parts are even and use known colors`, bad, []);
+  eq(`${f} parts are even and use known colors`, bad, []);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

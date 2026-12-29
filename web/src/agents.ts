@@ -7,9 +7,8 @@ import { newProjectChat, showProjects } from './projects.ts';
 import { mountReview } from './review.ts';
 import { mountToday } from './today.ts';
 import { button, caps, el, elsay, fmtDuration } from './ui.ts';
-import { crewKind, nameHash } from './sprites/crew.ts';
 import { Sprite } from './sprites/engine.ts';
-import { TROUPE_LOOKS, troupeAnim } from './sprites/troupe.ts';
+import { castOf, roleOf } from './sprites/cast.ts';
 
 // Left sidebar (owner: art team): the operator card on top (a pixel scene, scene.ts, where the mascot acts out
 // what Claude does and running helpers work beside it), then one compact row per subagent. Running crew first
@@ -164,7 +163,7 @@ class AgentCard {
       this.el.classList.add('flash');
     }
     for (const s of Object.keys(TAG)) this.el.classList.toggle(`st-${s}`, s === a.status);
-    if (first || prev !== a.status) this.face.play(troupeAnim(crewKind(a.name), nameHash(a.name) % TROUPE_LOOKS, a.status === 'running' ? 'work' : a.status));
+    if (first || prev !== a.status) this.act();
     // Heading = the job Claude gave it ("Plan usage meter"); the agent type (mostly "general-purpose") goes below.
     setText(this.name, (a.description || a.name).toUpperCase());
     setText(this.type, a.name);
@@ -178,6 +177,12 @@ class AgentCard {
     setTitle(this.name, a.description);
     setTitle(this.line, line);
     this.tick();
+  }
+
+  // Its figure from the theme's cast; again when the theme changes.
+  act(): void {
+    const { status } = this.agent;
+    this.face.play(castOf().troupe(...roleOf(this.agent), status === 'running' ? 'work' : status));
   }
 
   tick(): void {
@@ -304,6 +309,7 @@ export function mountAgents(root: HTMLElement): void {
 
   watchActive(['agents', 'meta', 'activity', 'stats', 'info'], render); // info: a chat with Gemini names it
 
+  addEventListener('themechange', () => cards.forEach((c) => c.act())); // another theme, another cast
   // Live clocks for running crew and the operator's turn timer; finished cards fold when their time is up.
   setInterval(() => {
     if (document.hidden) return;

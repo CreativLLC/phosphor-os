@@ -5,6 +5,7 @@
 //   engineer   (general-purpose)    boxy robot, antenna light, wrench
 //   librarian  (claude-code-guide)  red hair in a bun, brown robe, open book
 //   crew       (anything else)      tech in an orange jumpsuit with a tablet; cap, headset or mohawk by name
+// These are the helpers of AMBER and GREEN; every other theme has its own (casts/), in the same frames.
 // Each has: walk (facing left; mirrored to walk out), work, cheer (done), slump (failed) and doze (stopped).
 
 import type { AgentStatus } from '../../../shared/protocol.ts';
@@ -131,8 +132,26 @@ const SHADOW = part`
 ..kkkkkkkk..
 .kkkkkkkkkk.`;
 
-type Look = { A: string; D: string; P: string; hair: Layer[]; robot?: boolean };
-const paint = (p: Part, l: Look): Part => p.map((r) => r.replaceAll('A', l.A).replaceAll('D', l.D).replaceAll('P', l.P));
+// What a helper of a theme's own cast holds while it works: two pictures in front of it, or a tool in a raised hand.
+export type Job = { hold?: readonly [Part, Part]; tool?: readonly [Part, Part]; at: readonly [number, number]; sway?: number };
+export type Look = {
+  A: string; // cloth, light
+  D: string; // cloth, shade
+  P: string; // trousers
+  hair: Layer[]; // hair, hat, ears, beard: over the head, from the sprite's corner
+  robot?: boolean;
+  head?: Part; // 10 x 8 instead of the plain head
+  skin?: Record<string, string>; // recolors the plain head and the hands (1, 2, 3)
+  eyes?: Record<string, string>; // recolors the face; {} = as it is
+  noFace?: boolean; // a closed helmet
+  body?: Part; // 12 x 9 instead of the plain body
+  front?: Part; // 12 x 6 while it holds something
+  legs?: readonly [Part, Part]; // 12 x 3, two steps
+  back?: Layer[]; // behind the body: a cape, a shell, a tail
+  job?: Job;
+};
+const swap = (p: Part, m?: Record<string, string>): Part => (m ? p.map((r) => [...r].map((ch) => m[ch] ?? ch).join('')) : p);
+const paint = (p: Part, l: Look): Part => swap(p.map((r) => r.replaceAll('A', l.A).replaceAll('D', l.D).replaceAll('P', l.P)), l.skin && { ...l.skin, k: 'k' });
 
 // Hair and hats, drawn over the head (x from the sprite's left edge).
 const RANGER = part`
@@ -286,16 +305,18 @@ type Pose = { face: Face; dy?: number; legs?: Part; body?: Part; arms?: Layer[];
 
 function draw(l: Look, p: Pose): Grid {
   const dy = p.dy ?? 0;
-  const face = FACE[p.face];
+  const face = swap(FACE[p.face], l.eyes);
+  const low = (a: Layer): Layer => a && [a[0], a[1], a[2] - dy];
   return frame(TROUPE_W, TROUPE_H, [
     [SHADOW, BX, 20],
     ...(p.back ?? []),
-    [paint(p.body ?? BODY, l), BX, BY - dy],
-    p.legs && [paint(p.legs, l), BX, BY + 6],
+    ...(l.back ?? []).map(low),
+    [paint(p.body === FRONT ? (l.front ?? FRONT) : (p.body ?? l.body ?? BODY), l), BX, BY - dy],
+    p.legs && [paint(l.legs?.[p.legs === STRIDE[0] ? 0 : 1] ?? p.legs, l), BX, BY + 6],
     ...(p.arms ?? []).map((a) => a && ([paint(a[0], l), a[1], a[2] - dy] as Layer)),
     ...(l.robot
       ? [[ROBOT_HEAD, HX, HY - dy] as Layer, [robotFace(p), HX + 2, HY + 3 - dy] as Layer]
-      : [[HEAD, HX, HY - dy] as Layer, [face, HX, HY + 3 - dy] as Layer]),
+      : [[l.head ?? swap(HEAD, l.skin), HX, HY - dy] as Layer, !l.noFace && ([face, HX, HY + 3 - dy] as Layer)]),
     ...l.hair.map((h) => h && ([h[0], h[1], h[2] - dy] as Layer)),
     ...(p.front ?? []).map((f) => f && ([f[0], f[1], f[2] - dy] as Layer)),
   ]);
@@ -320,6 +341,15 @@ const crewLook = (i: number): Look => ({ A: '6', D: '5', P: '7', hair: CREW_HAIR
 
 function working(kind: CrewKind, l: Look): Anim {
   const hold = (face: Face, front: Layer[], dy = 0): Grid => draw(l, { face, dy, body: FRONT, legs: STRIDE[1], front });
+  if (l.job) {
+    const { hold: things, tool, at: [x, y], sway = 0 } = l.job;
+    if (tool)
+      return anim(
+        [0, 1, 0, 1].map((i, n) => draw(l, { face: 'open', legs: STRIDE[1], arms: [[RAISE_R, 12, 8 + i]], front: [[tool[i], x - i * sway, y + i], n === 1 && [STAR[0], 2, 12]], robotEyes: i ? 'y' : 'G' })),
+        3,
+      );
+    return anim([0, 1, 0, 1].map((i, n) => hold(n === 3 ? 'blink' : i ? 'left' : 'down', [[things![i], x - i * sway, y]])), [4, 3, 4, 1]);
+  }
   switch (kind) {
     case 'scout':
       return anim(
@@ -361,27 +391,32 @@ function slump(l: Look, failed: boolean): Anim {
 }
 
 export type TroupeMove = 'walk' | 'work' | AgentStatus;
-
-const cache = new Map<string, Anim>();
+// A theme's helpers: one per kind, and three more for every other name.
+export type Troupe = { looks: Record<Exclude<CrewKind, 'crew'>, Look>; crew: readonly Look[] };
+export type TroupeAnim = (kind: CrewKind, look: number, move: TroupeMove, out?: boolean) => Anim;
+export const FIELD_CREW: Troupe = { looks: LOOKS, crew: CREW_HAIR.map((_, i) => crewLook(i)) };
 
 // walk = walking in (facing left); 'walk' with out = walking out (facing right).
-export function troupeAnim(kind: CrewKind, look: number, move: TroupeMove, out = false): Anim {
-  const key = `${kind}/${look}/${move}/${out}`;
-  let a = cache.get(key);
-  if (!a) {
-    const l = kind === 'crew' ? crewLook(look) : LOOKS[kind];
-    a =
-      move === 'walk'
-        ? walking(l)
-        : move === 'work' || move === 'running'
-          ? working(kind, l)
-          : move === 'completed'
-            ? cheer(l)
-            : slump(l, move === 'failed');
-    if (out) a = anim(a.frames.map(flip), a.ends.map((e, i) => e - (a!.ends[i - 1] ?? 0)), a.still);
-    cache.set(key, a);
-  }
-  return a;
+export function buildTroupe({ looks, crew }: Troupe): TroupeAnim {
+  const cache = new Map<string, Anim>();
+  return (kind, look, move, out = false) => {
+    const key = `${kind}/${look}/${move}/${out}`;
+    let a = cache.get(key);
+    if (!a) {
+      const l = kind === 'crew' ? crew[look % crew.length] : looks[kind];
+      a =
+        move === 'walk'
+          ? walking(l)
+          : move === 'work' || move === 'running'
+            ? working(kind, l)
+            : move === 'completed'
+              ? cheer(l)
+              : slump(l, move === 'failed');
+      if (out) a = anim(a.frames.map(flip), a.ends.map((e, i) => e - (a!.ends[i - 1] ?? 0)), a.still);
+      cache.set(key, a);
+    }
+    return a;
+  };
 }
 
 function flip(g: Grid): Grid {

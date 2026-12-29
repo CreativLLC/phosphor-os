@@ -13,10 +13,8 @@ import { el } from '../ui.ts';
 import type { Activity } from '../sceneplan.ts';
 import { crewAnim, CREW_LOOKS, type CrewKind } from './crew.ts';
 import { anim, Sprite, type Anim } from './engine.ts';
-import { mascotAnim } from './mascot.ts';
+import { castOf } from './cast.ts';
 import { operatorAnim, type OperatorState } from './operator.ts';
-import { roomAnim } from './room.ts';
-import { TROUPE_LOOKS, troupeAnim } from './troupe.ts';
 
 const root = document.getElementById('gallery')!;
 const params = new URLSearchParams(location.search);
@@ -70,22 +68,22 @@ if (!only || only === 'scene') {
   const acts: Activity[] = ['idle', 'think', 'write', 'read', 'edit', 'work', 'shell', 'web', 'wait', 'done', 'error'];
   const sec = el('section', 'g-sec');
   sec.append(el('h2', '', 'SCENE: MASCOT'));
-  for (const a of acts) sec.append(strip(a.toUpperCase(), mascotAnim(a), PX));
+  for (const a of acts) sec.append(strip(a.toUpperCase(), castOf().mascot(a), PX));
   sec.append(el('h2', '', 'SCENE: CREW (WALK, WORK, DONE, FAILED, STOPPED)'));
-  const kinds: [CrewKind, number][] = [['scout', 0], ['architect', 0], ['engineer', 0], ['librarian', 0], ...Array.from({ length: TROUPE_LOOKS }, (_, i) => ['crew', i] as [CrewKind, number])];
+  const kinds: [CrewKind, number][] = [['scout', 0], ['architect', 0], ['engineer', 0], ['librarian', 0], ...Array.from({ length: 3 }, (_, i) => ['crew', i] as [CrewKind, number])];
   for (const [kind, look] of kinds) {
     const row = el('div', 'g-row');
     row.append(el('div', 'g-label', kind === 'crew' ? `CREW ${look}` : kind.toUpperCase()));
     for (const m of ['walk', 'work', 'completed', 'failed', 'stopped'] as const) {
       const s = new Sprite('g-live');
       s.canvas.style.setProperty('--px', String(PX + 1));
-      s.play(troupeAnim(kind, look, m));
+      s.play(castOf().troupe(kind, look, m));
       row.append(s.canvas);
     }
     sec.append(row);
   }
   sec.append(el('h2', '', 'SCENE: ROOM'));
-  sec.append(strip('ROOM 131', roomAnim(131), PX));
+  sec.append(strip('ROOM 131', castOf().room(131), PX));
   root.append(sec);
 }
 

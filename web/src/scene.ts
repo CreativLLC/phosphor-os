@@ -1,14 +1,13 @@
 // The OPERATOR scene (left panel, agents.ts): a small pixel room where the mascot acts out what Claude is doing
 // and running helpers (crew) walk in, work beside it, and walk out when done. sceneplan.ts decides what shows;
 // this file draws it with sprite canvases (sprites/engine.ts, one shared clock): the room, the mascot, one per
-// helper. Walking is a stepped CSS transform, so nothing repaints per frame but the sprites' own frames.
+// helper, all from the theme's own cast (sprites/cast.ts). Walking is a stepped CSS transform, so nothing repaints per frame but the sprites' own frames.
 
 import type { TabState } from '../../shared/protocol.ts';
-import { crewKind, nameHash } from './sprites/crew.ts';
+import { castOf, roleOf } from './sprites/cast.ts';
 import { Sprite } from './sprites/engine.ts';
-import { mascotAnim } from './sprites/mascot.ts';
-import { roomAnim, ROOM_H } from './sprites/room.ts';
-import { TROUPE_LOOKS, troupeAnim, type TroupeMove } from './sprites/troupe.ts';
+import { ROOM_H } from './sprites/room.ts';
+import type { TroupeMove } from './sprites/troupe.ts';
 import { crewSlots, DONE_MS, endedInError, ENTER_MS, LEAVE_MS, nextCrewChange, planCrew, POSE_MS, sceneActivity, slotX, type Activity, type Walker } from './sceneplan.ts';
 import { el } from './ui.ts';
 
@@ -40,6 +39,12 @@ export class Scene {
     this.el.setAttribute('aria-hidden', 'true');
     this.el.append(this.room.canvas, this.mascot.canvas, this.more);
     new ResizeObserver(() => this.resize()).observe(this.el);
+    // Another theme: another cast, in the same places.
+    addEventListener('themechange', () => {
+      if (!this.w) return;
+      this.room.play(castOf().room(this.w));
+      this.update(this.tab, false);
+    });
   }
 
   private resize(): void {
@@ -52,7 +57,7 @@ export class Scene {
     this.px = px;
     this.el.style.setProperty('--px', String(px));
     this.el.style.height = `${ROOM_H * px}px`;
-    this.room.play(roomAnim(w));
+    this.room.play(castOf().room(w));
     this.update(this.tab, false);
   }
 
@@ -71,7 +76,7 @@ export class Scene {
       this.busy.set(id, tab.meta.busy);
     }
     this.activity = sceneActivity(tab, (id && this.ended.get(id)) || null, now);
-    this.mascot.play(mascotAnim(this.activity));
+    this.mascot.play(castOf().mascot(this.activity));
     this.el.dataset.act = this.activity;
 
     const plan = planCrew(switched ? [] : this.walkers, tab?.agents ?? [], now, this.w ? crewSlots(this.w) : 0, animate && !switched && !!this.w);
@@ -112,8 +117,7 @@ export class Scene {
   // Where an actor stands and what it does at `now`.
   private stage(a: Actor, now: number): void {
     const w = a.walker;
-    const kind = crewKind(w.agent.name);
-    const look = nameHash(w.agent.name) % TROUPE_LOOKS;
+    const [kind, look] = roleOf(w.agent);
     const home = slotX(w.slot);
     const off = this.w + 2;
     let move: TroupeMove = 'work';
@@ -134,7 +138,7 @@ export class Scene {
       }
     }
     const step = `${w.phase}/${move}/${out}`;
-    a.sprite.play(troupeAnim(kind, look, move, out));
+    a.sprite.play(castOf().troupe(kind, look, move, out));
     a.sprite.canvas.title = `${w.agent.description || w.agent.name}`;
     if (a.shown !== step) {
       a.shown = step;

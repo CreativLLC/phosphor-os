@@ -5,8 +5,8 @@ import { addLauncherCommands } from './launcher.ts';
 import { store } from './store.ts';
 import { button, el, elc, elsay, toast } from './ui.ts';
 
-// RULES TO CHECK (server/review.ts): once a week a short list of what the user had to correct, as rules. A button in the
-// left column says how many wait (hidden when none do); it opens a box with one card per rule: YES, NO, CHANGE. Nothing is
+// RULES TO CHECK (server/review.ts): once a week a short list of what the user had to correct, as rules. A quiet button
+// in the left column says how many wait (hidden when none do); it opens a box with one card per rule: YES, NO, CHANGE. Nothing is
 // a rule before a YES. An answered card stays until the box closes, with UNDO.
 
 const EVERY_MS = 10 * 60_000;
@@ -46,8 +46,8 @@ function render(): void {
   const n = openCards(data).length;
   root.hidden = !n;
   if (n) {
-    const b = button(`${n} ${n === 1 ? 'RULE' : 'RULES'} TO CHECK`, openReview, 'primary rv-open');
-    b.title = 'What you had to correct lately. Say yes or no to each rule.';
+    const b = button(`${n} ${n === 1 ? 'RULE' : 'RULES'} FOR CLAUDE: YES OR NO?`, openReview, 'rv-open');
+    b.title = 'What you had to correct lately, as rules for Claude. Claude uses a rule only after your yes.';
     root.replaceChildren(b);
   }
   if (box) draw();

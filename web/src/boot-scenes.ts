@@ -3,7 +3,7 @@ import { bootChecks, onBootCheck, type CheckLine } from './bootchecks.ts';
 import { bootBox, part, playBoot } from './bootbox.ts';
 import type { CrewKind } from './sprites/crew.ts';
 import { Sprite } from './sprites/engine.ts';
-import { troupeAnim } from './sprites/troupe.ts';
+import { castOf } from './sprites/cast.ts';
 import { caps, soft } from './ui.ts';
 
 // Boot screens of the picture themes (boot.ts hands over by the theme's `boot`). They stand on the theme's own
@@ -35,7 +35,7 @@ export function startQuestBoot(html: HTMLElement): void {
   const party: CrewKind[] = ['engineer', 'scout', 'librarian', 'architect'];
   const walkers = party.map((kind, i) => {
     const s = new Sprite('sprite qb-walker');
-    s.play(troupeAnim(kind, i, 'walk', true));
+    s.play(castOf().troupe(kind, i, 'walk', true));
     s.canvas.style.setProperty('--i', String(i));
     return s;
   });

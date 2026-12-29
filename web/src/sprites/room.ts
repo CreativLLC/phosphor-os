@@ -73,12 +73,18 @@ function rows(w: number): Part {
   return out;
 }
 
-const cache = new Map<number, Anim>();
+// A wall and a floor from a function that gives the color of a cell.
+export function paper(w: number, at: (x: number, y: number) => string): Part {
+  return Array.from({ length: ROOM_H }, (_, y) => Array.from({ length: w }, (_, x) => at(x, y)).join(''));
+}
+export type Room = (w: number) => Anim;
+export const cached = (draw: Room): Room => {
+  const seen = new Map<number, Anim>();
+  return (w) => seen.get(w) ?? (seen.set(w, draw(w)), seen.get(w)!);
+};
 
-// The room at width w (grid cells); stars twinkle and a wall lamp blinks.
-export function roomAnim(w: number): Anim {
-  let a = cache.get(w);
-  if (a) return a;
+// The control room of AMBER and GREEN at width w (grid cells); stars twinkle and a wall lamp blinks.
+export const controlRoom = cached((w) => {
   const base = rows(w);
   // The window sits right of the operator's desk, when the panel is wide enough.
   const wx = w >= 96 ? Math.min(w - 26, 58) : -1;
@@ -92,7 +98,5 @@ export function roomAnim(w: number): Anim {
   const frames = [0, 1].map((i) =>
     frame(w, ROOM_H, [[base, 0, 0], ...win(i), [LAMP[i], wx > 0 ? wx + 8 : w - 12, 1]]),
   );
-  a = anim(frames, [16, 16]);
-  cache.set(w, a);
-  return a;
-}
+  return anim(frames, [16, 16]);
+});

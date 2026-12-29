@@ -173,9 +173,12 @@ export function mountProgress(root: HTMLElement): void {
       bar.set(on, state === 'paused' ? 0 : cur);
       bar.root.setAttribute('aria-valuenow', String(p.pct));
       pct.textContent = `${p.pct}%`;
+      root.style.setProperty('--pct', String(p.pct)); // for looks that draw the bar as one line, with a mark at each step
+      root.style.setProperty('--steps', String(p.total));
     } else {
       bar.set(0);
       bar.root.removeAttribute('aria-valuenow');
+      root.style.setProperty('--pct', '0');
       pct.textContent = state === 'attn' ? '!!' : '';
     }
 

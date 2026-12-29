@@ -77,6 +77,9 @@ export function part(src: string | TemplateStringsArray): Part {
   return rows;
 }
 
+// The same with runs written short: 'k9{12}k' is a k, twelve 9s and a k.
+export const runs = (src: TemplateStringsArray): Part => part(src.join('').replace(/(.)\{(\d+)\}/g, (_, ch: string, n: string) => ch.repeat(Number(n))));
+
 export function mirror(p: Part): Part {
   return p.map((r) => [...r].reverse().join(''));
 }
