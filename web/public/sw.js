@@ -28,6 +28,10 @@ self.addEventListener('fetch', (e) => {
 // k 'jobs' (JOBS, server/jobs.ts): one notification per job, a tap opens JOBS.
 // k 'review' (RULES TO CHECK, server/review.ts): how many rules wait, a tap opens the list.
 const BUZZ = { needs: [300, 120, 300, 120, 300], done: [180, 90, 180], test: [180, 90, 180], comments: [120, 80, 120], jobs: [120, 80, 120], review: [120, 80, 120] };
+// Android's Firefox gives a site one sound and no buzz pattern of its own, so on Android only NEEDS YOU makes a sound:
+// a finished chat comes in without one. Each kind has its own picture.
+const QUIET_DONE = /Android/.test(self.navigator.userAgent);
+const ICONS = { needs: '/icons/alert-needs.png', done: '/icons/alert-done.png' };
 const SAME_MS = 10000; // page and push alerts for one event land within a few seconds; real repeats are 20 s apart
 
 function showAlert(d) {
@@ -41,8 +45,8 @@ function showAlert(d) {
     .catch(() => [])
     .then((list) => {
       const twin = list.some((n) => n.data && n.data.src === 'page' && n.data.k === kind && Date.now() - (n.data.at || 0) < SAME_MS);
-      const opts = { body, tag, icon: '/icons/icon-192.png', data: { tab, k: kind, at: Date.now(), src: 'push' } };
-      if (twin) opts.silent = true;
+      const opts = { body, tag, icon: ICONS[kind] || '/icons/icon-192.png', data: { tab, k: kind, at: Date.now(), src: 'push' } };
+      if (twin || (kind === 'done' && QUIET_DONE)) opts.silent = true;
       else {
         opts.renotify = true; // buzz again even if an older alert for this tab is still there
         opts.vibrate = BUZZ[kind];

@@ -40,7 +40,8 @@ export type Item =
   // body: longer text shown when the line is expanded (full command, diff).
   | { id: string; kind: 'tool'; name: string; detail: string; body?: string; error?: boolean }
   | { id: string; kind: 'note'; text: string }
-  | { id: string; kind: 'perm'; tool: string; title: string; detail: string; status: 'pending' | 'allowed' | 'denied' | 'cancelled' }
+  // why: the reason Claude Code gave for asking (a safety check asks even in BYPASS).
+  | { id: string; kind: 'perm'; tool: string; title: string; detail: string; why?: string; status: 'pending' | 'allowed' | 'denied' | 'cancelled' }
   | { id: string; kind: 'ask'; questions: AskQuestion[]; status: 'pending' | 'answered' | 'cancelled'; answers?: Record<string, string> }
   | ImageItem;
 
@@ -446,13 +447,17 @@ export type LocalSpeed = { live: LocalSpeedRun | null; last: LocalSpeedRun | nul
 // comments: new YouTube comments (COMMENTS); absent = on.
 export type PushPrefs = { done: boolean; needs: boolean; comments?: boolean; quiet: { from: string; to: string } | null };
 // service: whose push service carries it (Mozilla, Google, Microsoft, Apple). Endpoints are not sent to the page.
-export type PushDevice = { id: string; label: string; service: string; prefs: PushPrefs; createdAt: number; lastOkAt: number | null; lastError: string | null };
+// app: the Android app (phone/), not a browser.
+export type PushDevice = { id: string; label: string; service: string; app?: boolean; prefs: PushPrefs; createdAt: number; lastOkAt: number | null; lastError: string | null };
 export type PushStatusResponse = { publicKey: string; devices: PushDevice[] };
 // What the service worker gets, encrypted end to end (RFC 8291): no chat text, no file paths.
+// Only the Android app (phone/) also gets: `ask`, the OK card itself (never of a PRIVATE chat), for its ALLOW and DENY
+// buttons (cut: the text did not fit, so there is no ALLOW), and k 'clear': the chat no longer waits, take the alert away.
 // k 'comments': new YouTube comments (tab ''); the body is the newest one, cut short (public text anyway).
 // k 'notes': something about the second brain itself (server/brain.ts): counts and project names, never a note's text.
 // k 'review': new rules to say yes or no to (server/review.ts): only how many.
-export type PushPayload = { k: 'done' | 'needs' | 'test' | 'comments' | 'notes' | 'jobs' | 'review'; tab: string; title: string; body: string; at: number };
+export type PushAsk = { id: string; title: string; text: string; why?: string; cut?: boolean };
+export type PushPayload = { k: 'done' | 'needs' | 'clear' | 'test' | 'comments' | 'notes' | 'jobs' | 'review'; tab: string; title: string; body: string; at: number; ask?: PushAsk };
 // Boot screen checks (server/bootcheck.ts). GET /api/bootcheck -> BootCheckResponse, cached about 30 s.
 // Only checks that apply are listed (no Nextcloud line when the workspace is not in a Nextcloud folder;
 // no MCP line unless a chat's Claude process is already running). detail is short, plain text.

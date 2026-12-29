@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
-import type { PushDevice, PushPayload, PushPrefs, PushStatusResponse, ServerEvent } from '../shared/protocol.ts';
+import type { PushAsk, PushDevice, PushPayload, PushPrefs, PushStatusResponse, ServerEvent } from '../shared/protocol.ts';
 import { DATA_DIR } from './config.ts';
 import { HeldAlerts, someoneLooking } from './presence.ts';
 
@@ -52,6 +52,7 @@ type Sub = {
   keys: { p256dh: string; auth: string };
   label: string;
   prefs: PushPrefs;
+  app?: boolean; // the Android app (phone/): it gets the OK card and 'clear' too
   createdAt: number;
   lastOkAt: number | null;
   lastError: string | null;
@@ -170,7 +171,11 @@ function service(endpoint: string): string {
   return 'Test';
 }
 
+// The Android app names itself at the end of its user agent (phone/, MainActivity).
+const isApp = (ua = '') => /\bPhosphorPhone\/\d/.test(ua);
+
 function labelFromUa(ua = ''): string {
+  if (isApp(ua)) return 'Phone app';
   const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
   const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iPhone' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '';
   return os ? `${browser} on ${os}` : browser;
@@ -195,7 +200,7 @@ function saveSubs(): void {
   renameSync(tmp, SUBS_FILE);
 }
 
-const toDevice = (s: Sub): PushDevice => ({ id: s.id, label: s.label, service: service(s.endpoint), prefs: s.prefs, createdAt: s.createdAt, lastOkAt: s.lastOkAt, lastError: s.lastError });
+const toDevice = (s: Sub): PushDevice => ({ id: s.id, label: s.label, service: service(s.endpoint), ...(s.app ? { app: true } : {}), prefs: s.prefs, createdAt: s.createdAt, lastOkAt: s.lastOkAt, lastError: s.lastError });
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -288,7 +293,37 @@ function notify(tab: string, kind: 'done' | 'needs', title: string): void {
   lastSent.set(key, Date.now());
   const t = title.replace(/\s+/g, ' ').trim();
   const payload: PushPayload = { k: kind, tab, title: kind === 'done' ? 'CLAUDE: DONE' : 'CLAUDE NEEDS YOU', body: t.length > 40 ? `${t.slice(0, 39)}…` : t, at: Date.now() };
-  void Promise.allSettled(to.map((s) => deliver(s, payload)));
+  const ask = kind === 'needs' ? phoneAsk(askOf(tab)) : undefined;
+  void Promise.allSettled(to.map((s) => deliver(s, s.app && ask ? { ...payload, ask } : payload)));
+}
+
+// The OK card of a waiting chat (index.ts gives the source: Tab.openAsk).
+let askOf: (tab: string) => PushAsk | undefined = () => undefined;
+export function askSource(fn: typeof askOf): void {
+  askOf = fn;
+}
+
+// One push holds about 4 KB. A command that does not fit gets no ALLOW button: nobody should say yes to half a command.
+const ASK_MAX = 900;
+export function phoneAsk(a: PushAsk | undefined): PushAsk | undefined {
+  if (!a) return undefined;
+  const cut = a.text.length > ASK_MAX;
+  return { id: a.id, title: a.title.slice(0, 120), text: cut ? `${a.text.slice(0, ASK_MAX)}…` : a.text, ...(a.why ? { why: a.why.slice(0, 300) } : {}), ...(cut ? { cut } : {}) };
+}
+
+// The chat no longer waits (answered here or there): the app takes its alert away. Browsers must show something for
+// every push, so they do not get this one.
+function clearAlert(tab: string): void {
+  const to = loadSubs().filter((s) => s.app && s.prefs.needs);
+  if (to.length) void Promise.allSettled(to.map((s) => deliver(s, { k: 'clear', tab, title: '', body: '', at: Date.now() })));
+}
+
+// The phone answered one card and the chat already waits with the next: `attention` never went down, so say it again.
+export function askedAgain(tab: string): void {
+  const m = seen.get(tab);
+  if (!m?.attention) return;
+  lastSent.delete(`needs:${tab}`);
+  notify(tab, 'needs', m.title);
 }
 
 // You had the chat in front of you when it asked: look again every 15 s until you answer or leave (HeldAlerts).
@@ -326,6 +361,7 @@ export function watchForPush(ev: ServerEvent): void {
     const title = m.private ? 'PRIVATE chat' : m.title; // its name stays in the app: alerts go through the maker of the phone
     seen.set(m.id, { busy: m.busy, attention: m.attention, title });
     if (!m.attention) held.drop(m.id);
+    if (!m.attention && prev?.attention) clearAlert(m.id);
     if (m.attention && !prev?.attention) notify(m.id, 'needs', title);
     if (prev?.busy && !m.busy) {
       clearTimeout(doneTimers.get(m.id));
@@ -413,7 +449,7 @@ export async function handlePush(req: IncomingMessage, res: ServerResponse, url:
     }
     if (!s) {
       if (list.length >= MAX_DEVICES) return json(res, { error: `At most ${MAX_DEVICES} devices. Remove one first.` }, 400);
-      s = { id: randomBytes(9).toString('base64url'), endpoint: sub.endpoint, keys, label: labelFromUa(req.headers['user-agent']), prefs: { done: true, needs: true, quiet: null }, createdAt: Date.now(), lastOkAt: null, lastError: null };
+      s = { id: randomBytes(9).toString('base64url'), endpoint: sub.endpoint, keys, label: labelFromUa(req.headers['user-agent']), prefs: { done: true, needs: true, quiet: null }, ...(isApp(req.headers['user-agent']) ? { app: true } : {}), createdAt: Date.now(), lastOkAt: null, lastError: null };
       list.push(s);
     }
     s.endpoint = sub.endpoint;

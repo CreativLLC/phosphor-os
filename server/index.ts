@@ -29,7 +29,7 @@ import { handleUpdate, startUpdates, updateState } from './sdkupdate.ts';
 import { handleSystem } from './system.ts';
 import { handlePrompter } from './prompter.ts';
 import { privateRefused } from './privatechat.ts';
-import { alertOwner, handlePush, notePresence, watchForPush } from './push.ts';
+import { alertOwner, askedAgain, askSource, handlePush, notePresence, watchForPush } from './push.ts';
 import { handleReview, startReview } from './review.ts';
 import { Tabs } from './tabs.ts';
 import { deleteFile, receiveFile, serveFile as serveProjectFile } from './projectfiles.ts';
@@ -57,6 +57,7 @@ const text = (v: unknown): string | undefined => (typeof v === 'string' && v ? v
 const wss = new WebSocketServer({ noServer: true });
 const tabs = new Tabs(broadcast);
 await tabs.restore();
+askSource((id) => tabs.get(id)?.openAsk());
 startUpdates(tabs, broadcast);
 
 function broadcast(ev: ServerEvent): void {
@@ -314,6 +315,31 @@ const server = createServer(async (req, res) => {
     if (url.pathname === '/api/voice/cleanup') return await handleCleanup(req, res, undefined, (id) => id === 'private' || !!tabs.get(id)?.onLocalModel); // 'private': the dialog of a new PRIVATE chat
     if (url.pathname === '/api/voice/keyboard' || url.pathname === '/api/voice/keyboard/new') return await handleKeyboardToken(req, res, url);
     if (url.pathname === '/api/transcribe' || url.pathname === '/api/voice' || url.pathname.startsWith('/api/voice/')) return await handleVoice(req, res, url);
+    // ALLOW or DENY on the phone's alert (phone/). JSON only: a form on another page cannot send it.
+    if (url.pathname === '/api/push/answer') {
+      if (req.method !== 'POST' || !String(req.headers['content-type'] ?? '').includes('application/json')) return sendJson(res, { error: 'POST JSON only.' }, 405);
+      let b: { tab?: unknown; id?: unknown; allow?: unknown } = {};
+      try {
+        b = JSON.parse(await readBody(req));
+      } catch {
+        /* bad JSON */
+      }
+      if (typeof b.tab !== 'string' || typeof b.id !== 'string' || typeof b.allow !== 'boolean') return sendJson(res, { error: 'Send { tab, id, allow }.' }, 400);
+      if (!tabs.get(b.tab)?.answerFromPhone(b.id, b.allow)) return sendJson(res, { error: 'That question is closed.' }, 409);
+      askedAgain(b.tab);
+      return sendJson(res, { ok: true });
+    }
+    // The Android app (phone/build.sh makes it): which version is there, and the file.
+    if (url.pathname === '/api/phone' || url.pathname === '/api/phone/phosphor-os.apk') {
+      const dir = join(DATA_DIR, 'phone');
+      const apk = join(dir, 'phosphor-os.apk');
+      const there = existsSync(apk);
+      if (url.pathname === '/api/phone') return sendJson(res, { version: there && existsSync(join(dir, 'version.txt')) ? readFileSync(join(dir, 'version.txt'), 'utf8').trim() : '' });
+      if (!there) return sendJson(res, { error: 'The app is not built yet (phone/build.sh).' }, 404);
+      res.writeHead(200, { 'Content-Type': 'application/vnd.android.package-archive', 'Content-Length': statSync(apk).size, 'Content-Disposition': 'attachment; filename="phosphor-os.apk"', 'Cache-Control': 'no-store' });
+      res.end(readFileSync(apk));
+      return;
+    }
     if (url.pathname === '/api/push' || url.pathname.startsWith('/api/push/')) return await handlePush(req, res, url);
     if (url.pathname === '/api/usage') return sendJson(res, await usage(tabs, url.searchParams.has('details'), url.searchParams.has('fresh')));
     if (url.pathname === '/api/router') return sendJson(res, ledger.status(routerOn())); // ROUTER totals (server/delegate.ts)

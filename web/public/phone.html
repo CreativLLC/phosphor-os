@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#0b0700" />
+    <title>Phosphor-OS: phone app</title>
+    <style>
+      html, body { margin: 0; min-height: 100%; background: #0b0700; color: #ffb000; font: 18px/1.5 ui-monospace, Consolas, monospace; }
+      main { max-width: 560px; margin: 0 auto; padding: 28px 20px 48px; }
+      h1 { font-size: 20px; letter-spacing: 3px; background: #ffb000; color: #0b0700; padding: 4px 12px; display: inline-block; margin: 0 0 18px; }
+      a.get { display: block; text-align: center; text-decoration: none; color: #0b0700; background: #ffb000; padding: 18px; font-size: 22px; font-weight: bold; letter-spacing: 3px; margin: 8px 0 24px; }
+      a.get:active { background: #ffd070; }
+      ol { padding-left: 1.4em; } li { margin: 0 0 14px; } b { color: #ffe0a0; }
+      p { color: #d09000; } [hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>PHONE APP</h1>
+      <a class="get" id="get" href="/api/phone/phosphor-os.apk" download>DOWNLOAD</a>
+      <p id="none" hidden>The app is not built on this PC yet. On the PC, run phone/build.sh. Then open this page again.</p>
+      <ol id="how">
+        <li>Tap <b>DOWNLOAD</b>. Then open the file (tap <b>Open</b>, or the note at the top of the screen).</li>
+        <li>Android asks if this browser may install apps. Tap <b>Settings</b>, turn on <b>Allow from this source</b>, go back.</li>
+        <li>Tap <b>Install</b>. If Play Protect warns, tap <b>More details</b>, then <b>Install anyway</b>. It warns because the app is your own and not from the store.</li>
+        <li>Open <b>Phosphor-OS</b> and log in with your password. Tap <b>Allow</b> for alerts.</li>
+        <li>So you do not get each alert twice: in this browser, open MENU, SETTINGS, ALERTS, and tap <b>OFF</b>.</li>
+      </ol>
+    </main>
+    <script>
+      fetch('/api/phone').then((r) => r.json()).then((d) => {
+        if (d.version) return;
+        for (const id of ['get', 'how']) document.getElementById(id).hidden = true;
+        document.getElementById('none').hidden = false;
+      }).catch(() => {});
+    </script>
+  </body>
+</html>

@@ -1329,6 +1329,23 @@ export class Tab {
     for (const id of [...this.waiters.keys()]) this.answerPermission(id, false);
   }
 
+  // The OK card that waits, for the phone's ALLOW and DENY buttons (server/push.ts). Not a question or a plan (those need
+  // the app), and never one of a PRIVATE chat: its text stays on this PC.
+  openAsk(): { id: string; title: string; text: string; why?: string } | undefined {
+    if (this.place || this.waiters.size !== 1) return undefined; // two at once: open the app
+    const [id] = this.waiters.keys();
+    const it = this.state.items.find((i) => i.id === id);
+    if (it?.kind !== 'perm' || it.tool === 'ExitPlanMode') return undefined;
+    return { id, title: it.title, text: it.detail, ...(it.why ? { why: it.why } : {}) };
+  }
+
+  // From the phone's alert. False: that card no longer waits.
+  answerFromPhone(id: string, allow: boolean): boolean {
+    if (this.openAsk()?.id !== id) return false;
+    this.answerPermission(id, allow);
+    return true;
+  }
+
   answerPermission(id: string, allow: boolean): void {
     const w = this.waiters.get(id);
     if (!w) return;
@@ -1876,7 +1893,8 @@ export class Tab {
         this.add({ id, kind: 'ask', questions: (input.questions ?? []) as AskQuestion[], status: 'pending' });
         this.setActivity('Waiting for your answer');
       } else {
-        this.add({ id, kind: 'perm', tool: toolName, title, detail: toolBody(toolName, input) ?? describeTool(toolName, input, 2000), status: 'pending' });
+        const why = whyAsked(opts.decisionReason, (opts as { decisionReasonType?: string }).decisionReasonType, this.state.info.permissionMode === 'bypassPermissions');
+        this.add({ id, kind: 'perm', tool: toolName, title, detail: toolBody(toolName, input) ?? describeTool(toolName, input, 2000), ...(why ? { why } : {}), status: 'pending' });
         this.setActivity(`Waiting for your OK: ${title}`);
       }
       this.updateAttention();
@@ -2062,6 +2080,15 @@ function friendlyTool(name: string): string {
 function shortTitle(text: string): string {
   const line = text.trim().split('\n')[0].replace(/\s+/g, ' ');
   return line.length > 32 ? line.slice(0, 31) + '…' : line;
+}
+
+// Why a card is there, for the card. Claude Code's own safety checks ask in every mode, BYPASS too: a delete (rm) whose
+// target is only known when the command runs (seen 2026-12-29 with Claude Code 2.1.335).
+export function whyAsked(reason: string | undefined, type: string | undefined, bypass: boolean): string {
+  const said = (reason ?? '').replace(/\s+/g, ' ').trim().slice(0, 600);
+  if (!said || type === 'mode') return ''; // "this mode asks": no news
+  const plain = /\brm\b|removal/i.test(said) ? 'This command deletes files, and Claude Code cannot tell exactly which ones.' : '';
+  return [plain, bypass ? 'This safety check asks in BYPASS too.' : '', `Claude Code says: ${said}`].filter(Boolean).join(' ');
 }
 
 export function describeTool(name: string, input: unknown, max = 160): string {

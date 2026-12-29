@@ -310,6 +310,27 @@ pre.code .del {
   content: 'CLOSED';
 }
 
+/* What came of it, at the top too: ALLOWED, DENIED or NOT ANSWERED. */
+.item.perm[data-end='ALLOWED'] .who::after {
+  content: 'ALLOWED';
+}
+
+.item.perm[data-end='DENIED'] .who::after {
+  content: 'DENIED';
+}
+
+.item.perm[data-end='NOT ANSWERED'] .who::after {
+  content: 'NOT ANSWERED';
+}
+
+/* Why Claude Code asked (server/tab.ts, whyAsked). */
+.item.perm .why {
+  margin-top: 8px;
+  color: var(--ph-bright);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
 .item.ask:has(> .status) .who::after {
   content: 'ANSWERED';
 }

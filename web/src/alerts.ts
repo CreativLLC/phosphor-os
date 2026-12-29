@@ -1,6 +1,7 @@
 import './alerts.css';
 import type { PushDevice, PushPrefs, PushStatusResponse } from '../../shared/protocol.ts';
 import { send } from './net.ts';
+import { inPhoneApp, tellPhone, watchPhone, type PhoneState } from './phoneapp.ts';
 import { store } from './store.ts';
 import { button, el, elc, foldLabel, say, timeAgo, toast } from './ui.ts';
 
@@ -10,6 +11,8 @@ import { button, el, elc, foldLabel, say, timeAgo, toast } from './ui.ts';
 // - Any open page in the background (hidden, or another window has focus) shows the alert itself, so the desktop
 //   app (no push in Electron) gets it too. It uses the push's tag, so one alert per event, not two.
 // - The page tells the server which tab it shows and whether you look at it: no push for a tab in front of you.
+// - The Android app (phone/, phoneapp.ts) shows the alerts itself, each kind with its own sound; here it only gets its
+//   settings. Same server list, same choices.
 // SETTINGS > ALERTS is alertsSection(); main.ts calls initAlerts().
 
 type Kind = 'done' | 'needs' | 'test';
@@ -22,6 +25,8 @@ const DONE_DELAY_MS = 1500;
 const GAP_MS: Record<Kind, number> = { done: 20_000, needs: 5_000, test: 0 };
 const SAME_MS = 10_000; // same as sw.js
 const BUZZ: Record<Kind, number[]> = { needs: [300, 120, 300, 120, 300], done: [180, 90, 180], test: [180, 90, 180] };
+const ICONS: Record<Kind, string> = { needs: '/icons/alert-needs.png', done: '/icons/alert-done.png', test: '/icons/icon-192.png' }; // same as sw.js
+const quietDone = /Android/.test(navigator.userAgent); // sw.js says why
 const TITLES: Record<Kind, string> = { done: 'CLAUDE: DONE', needs: 'CLAUDE NEEDS YOU', test: 'CLAUDE: TEST' };
 
 let local = loadLocal();
@@ -89,8 +94,27 @@ export function initAlerts(): void {
   });
   watchPresence();
   watchTabs();
+  if (inPhoneApp) watchPhone(phoneState, openFromPhone);
   if (local.on) void renew();
   offer();
+}
+
+// ---------------------------------------------------------------- the Android app
+
+let phone: PhoneState | null = null;
+let newest = ''; // the app version this PC has built (phone/build.sh)
+
+function phoneState(s: PhoneState): void {
+  phone = s;
+  pushProblem = s.problem;
+  setLocal({ on: s.allowed && !!s.device, id: s.device || null, endpoint: null });
+  redraw?.();
+  if (local.id) void loadDevices();
+}
+
+function openFromPhone(tab: string, screen: string): void {
+  if (tab) openTab(tab);
+  else if (/^(comments|jobs|review)$/.test(screen)) window.dispatchEvent(new Event(`phosphor-open-${screen}`));
 }
 
 // ---------------------------------------------------------------- presence (server skips the push)
@@ -108,6 +132,7 @@ function watchPresence(): void {
     const stale = now.looking && Date.now() - sent.at >= LOOK_EVERY_MS - 1000;
     if (force || stale || now.tab !== sent.tab || now.looking !== sent.looking || now.away !== sent.away) {
       send({ t: 'presence', ...now });
+      if (now.looking) tellPhone({ t: 'seen', tab: now.tab }); // the app takes this chat's DONE away
       sent = { ...now, at: Date.now() };
     }
     // Repeat while you look, so a phone that sleeps without a word stops counting as looking.
@@ -187,10 +212,11 @@ async function show(kind: Kind, tab: string, body: string): Promise<void> {
     const shown = await reg.getNotifications({ tag }).catch(() => [] as Notification[]);
     const twin = shown.some((n) => (n.data as typeof data | null)?.src === 'push' && n.data.k === kind && Date.now() - (n.data.at ?? 0) < SAME_MS);
     if (twin) return;
-    await reg.showNotification(TITLES[kind], { body, tag, icon: '/icons/icon-192.png', data, renotify: true, vibrate: BUZZ[kind] } as NotificationOptions);
+    const loud = kind === 'done' && quietDone ? { silent: true } : { renotify: true, vibrate: BUZZ[kind] };
+    await reg.showNotification(TITLES[kind], { body, tag, icon: ICONS[kind], data, ...loud } as NotificationOptions);
     return;
   }
-  const n = new Notification(TITLES[kind], { body, tag, icon: '/icons/icon-192.png', data });
+  const n = new Notification(TITLES[kind], { body, tag, icon: ICONS[kind], data });
   n.onclick = () => {
     window.focus();
     n.close();
@@ -261,6 +287,11 @@ async function dropBrowserSub(): Promise<void> {
 }
 
 async function turnOn(): Promise<void> {
+  if (inPhoneApp) {
+    pushProblem = '';
+    note('Turning on…');
+    return tellPhone({ t: 'alerts-on' }); // the app answers with its state
+  }
   if (!canNotify()) return redraw?.();
   // Ask inside the tap: browsers (Firefox above all) only show the question for a direct tap.
   // Some home-screen apps never show it (the mic question has the same problem, voice.ts): then say what to do.
@@ -338,6 +369,7 @@ async function turnOff(): Promise<void> {
   pushProblem = '';
   redraw?.();
   if (id) await api('/api/push/unsubscribe', { id }).catch(() => {});
+  if (inPhoneApp) tellPhone({ t: 'alerts-off' });
   await dropBrowserSub();
   void loadDevices();
 }
@@ -376,6 +408,7 @@ async function loadDevices(): Promise<void> {
     // Removed on another device (or the push service said this address is gone): this device is off for push.
     if (local.id && !devices.some((d) => d.id === local.id)) {
       setLocal({ on: false, id: null, endpoint: null });
+      if (inPhoneApp) tellPhone({ t: 'alerts-off' });
       await dropBrowserSub();
       redraw?.();
     }
@@ -395,6 +428,12 @@ function blockedHelp(): string {
 }
 
 function statusText(): string {
+  if (inPhoneApp) {
+    if (!phone) return 'Asking the app…';
+    if (!phone.allowed) return 'Android does not let the app show alerts yet. Press ON and pick Allow.';
+    if (local.on) return 'ON. NEEDS YOU and DONE each have their own sound. SOUNDS opens Android\'s page for them.';
+    return phone.problem ? `OFF. ${phone.problem} Press ON to try again.` : 'OFF. ON = a sound when Claude is done or needs you.';
+  }
   if (!isSecureContext) return 'Alerts need the https address (or localhost).';
   if (!('Notification' in window)) return 'This browser cannot show alerts.';
   if (Notification.permission === 'denied') return blockedHelp();
@@ -417,6 +456,29 @@ export function alertsSection(): HTMLElement {
   testBtn.title = 'Send a test alert to this device';
   const power = el('div', 'seg');
   power.append(onBtn, offBtn, testBtn);
+  if (inPhoneApp) {
+    const sounds = button('SOUNDS', () => tellPhone({ t: 'sounds' }));
+    sounds.title = 'Android\'s own page: the sound and buzz of each kind of alert';
+    power.append(sounds);
+  }
+  // The app for Android phones: offered to a browser on Android, and to an older app. Only if this PC has built it.
+  const get = el('div', 'alerts-app');
+  get.hidden = true;
+  if (/Android/.test(navigator.userAgent) && !store.demo)
+    void api<{ version: string }>('/api/phone')
+      .then(({ version }) => {
+        newest = version;
+        redraw?.();
+      })
+      .catch(() => {});
+  const drawGet = () => {
+    const old = inPhoneApp && !!phone?.version && phone.version !== newest;
+    get.hidden = !newest || (inPhoneApp && !old);
+    if (get.hidden || get.childElementCount) return;
+    const link = el('a', 'alerts-app-link', old ? 'UPDATE THE APP' : 'GET THE PHONE APP');
+    link.href = '/phone.html';
+    get.append(link, el('div', 'alerts-note', old ? 'A newer version of this app is ready.' : 'Its alerts have their own sounds, and buttons for ALLOW and DENY.'));
+  };
 
   const doneBtn = button('DONE', () => {
     setLocal({ done: !local.done });
@@ -483,7 +545,7 @@ export function alertsSection(): HTMLElement {
     b.setAttribute('aria-pressed', String(on));
   };
   redraw = () => {
-    const on = local.on && canNotify() && Notification.permission === 'granted';
+    const on = local.on && (inPhoneApp || (canNotify() && Notification.permission === 'granted'));
     mark(onBtn, on);
     mark(offBtn, !on);
     testBtn.disabled = !on;
@@ -498,6 +560,7 @@ export function alertsSection(): HTMLElement {
     }
     quietTimes.hidden = !local.quiet;
     options.hidden = !on;
+    drawGet();
     say(status, statusText());
     status.classList.toggle('alerts-warn', canNotify() && Notification.permission === 'denied');
     renderDevices();
@@ -511,7 +574,7 @@ export function alertsSection(): HTMLElement {
     if (!list.hidden || local.id) void loadDevices();
   }).observe(box);
 
-  box.append(elc('div', 'set-label', 'ALERTS ON THIS DEVICE'), power, status, options, devBtn, list);
+  box.append(elc('div', 'set-label', 'ALERTS ON THIS DEVICE'), power, status, get, options, devBtn, list);
   return box;
 }
 

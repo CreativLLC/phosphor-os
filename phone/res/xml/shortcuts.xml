@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="address" android:enabled="true" android:shortcutShortLabel="@string/address_short">
+        <intent android:action="dev.phosphoros.phone.ADDRESS" android:targetPackage="dev.phosphoros.phone" android:targetClass="dev.phosphoros.phone.MainActivity" />
+    </shortcut>
+</shortcuts>

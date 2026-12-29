@@ -492,11 +492,13 @@ function render(item: Item): HTMLElement {
       break;
     case 'perm':
       box.append(whoLine('! PERMISSION'), el('div', 'title', item.title));
+      if (item.status !== 'pending') box.dataset.end = item.status === 'cancelled' ? 'NOT ANSWERED' : item.status.toUpperCase();
       if (item.tool === 'ExitPlanMode') {
         const plan = el('div', 'body md plan');
         setMarkdown(plan, planText(item.detail));
         box.append(plan);
       } else box.append(diffBlock(item.detail));
+      if (item.why) box.append(el('div', 'why', item.why));
       if (item.status === 'pending') {
         const row = el('div', 'buttons');
         row.append(button('ALLOW', () => send({ t: 'perm', tab, id: item.id, allow: true }), 'primary'), button('DENY', () => send({ t: 'perm', tab, id: item.id, allow: false })));

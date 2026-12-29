@@ -61,7 +61,7 @@ Amber (or green, or LCARS) phosphor on black. Powered by [Claude Code](https://c
 
 **Work in chat tabs**
 - One Claude Code session per tab, each in its own folder; tabs come back after a restart
-- Done and needs-you markers on every tab, and a phone buzz when a turn finishes or the agent waits for you
+- Done and needs-you markers on every tab, and a phone buzz when a turn finishes or the agent waits for you; with the Android app, a different sound for each and ALLOW / DENY on the alert
 - AUTO: picks the model and thinking level for each message (a small decision model on your CPU decides first when you set one up, `docs/LOCAL-MODEL.md`; else Claude Haiku)
 - COPY on every code block, and RUN on blocks of terminal commands (desktop app): one click opens a terminal window on your PC in the chat's folder, shows the command, runs it and stays open for more (Linux: your default terminal; Mac: Terminal; Windows: Windows Terminal or a console with PowerShell, cmd, and bash through Git Bash or WSL)
 - Paths in replies are links (desktop app): a path to a file or folder that exists on your PC, in text, in `inline code` or as a markdown link (absolute, `~/...`, relative to the chat's folder, `file://`; `:line` is allowed), opens on a click. A folder opens in the file manager, a file in its default app, and a small folder icon after a file shows it in its folder. Files that could run code (scripts, programs, installers) are never opened, only shown in their folder
@@ -197,6 +197,8 @@ Dictation on Windows: `scripts\setup-voice.ps1`.
 3. On the PC: `tailscale serve --bg 7337` (setup does this for you when Tailscale is logged in).
 4. On the phone, open `https://<pc>.<tailnet>.ts.net` (`tailscale serve status` shows the exact address) and log in.
 5. Browser menu > Add to Home Screen.
+
+**Android app:** run `phone/build.sh` on the PC, then open `/phone.html` on the phone. The same page as an app, with a sound of its own for each kind of alert and ALLOW / DENY buttons on them: [docs/PHONE-APP.md](docs/PHONE-APP.md).
 
 **Phone keyboard:** a phone keyboard that takes a custom OpenAI-style server (Dictate Keyboard on Android) can use the
 PC's speech engine: SETTINGS > VOICE > PHONE KEYBOARD has the address, the key and the steps. Free, no word limit.

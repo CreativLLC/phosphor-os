@@ -1,3 +1,4 @@
+import { inPhoneApp } from './phoneapp.ts'; // first: it gives the Android app's page its voice
 import '@fontsource/vt323';
 import './theme.css';
 import './layout.css';
@@ -228,5 +229,6 @@ if (new URLSearchParams(location.search).has('demo')) {
 // Dev server only (stripped from the build): lets perf scripts push fake events.
 if (import.meta.env.DEV) Object.assign(window, { __retro: { apply, store } });
 
-// Service worker: lets the page install as a home-screen app (Firefox needs one); caches nothing.
-if ('serviceWorker' in navigator && !store.demo) navigator.serviceWorker.register('/sw.js').catch(() => {});
+// Service worker: lets the page install as a home-screen app (Firefox needs one); caches nothing. The Android app has
+// its own "can't reach the PC" screen and its own alerts.
+if ('serviceWorker' in navigator && !store.demo && !inPhoneApp) navigator.serviceWorker.register('/sw.js').catch(() => {});

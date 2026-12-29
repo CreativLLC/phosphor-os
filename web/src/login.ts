@@ -1,4 +1,5 @@
 import { browserSupportsWebAuthn, startAuthentication } from '@simplewebauthn/browser';
+import { inPhoneApp } from './phoneapp.ts';
 import { currentTheme } from './themes.ts';
 
 // Login page: password form (plain HTML post) plus fingerprint login when one is set up for this address.
@@ -43,4 +44,4 @@ async function init(): Promise<void> {
 void init();
 
 // Same service worker as the app page, so the home-screen app is installable from here too.
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+if ('serviceWorker' in navigator && !inPhoneApp) navigator.serviceWorker.register('/sw.js').catch(() => {});
