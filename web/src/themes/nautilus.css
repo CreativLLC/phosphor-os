@@ -1,0 +1,1893 @@
+/* NAUTILUS theme: a brass submarine in the deep sea. Riveted hull plates, pipes with a gauge, a rope under the top bar,
+   portholes, and the sea animals that Ernst Haeckel drew in 1904, lit from inside. The pictures in the porthole are the
+   first drawings of "Twenty Thousand Leagues Under the Sea" (1871). Artists and sources: docs/ART.md. The brass parts are
+   drawn for this app.
+   What makes it look right, so keep it: dark water with a few warm lights. Brass holds everything, glass covers it, and
+   light comes from lamps and animals only. Round shapes: a hull has no sharp corners.
+   Color has a job: pearl = text; brass = titles and frames; lamp yellow = picked, "now", here you are; coral = the main
+   action; aqua = the sea and everything live: links, code, the progress water; green = done and healthy; amber = waits for
+   you.
+   Same selector habits as dungeon.css. No CRT effects. Only transform and opacity move (two jellyfish, the hatch wheel, the
+   small submarine). */
+
+@import '../fonts/amarante/amarante.css';
+@import '../fonts/alegreya-sans/alegreya-sans.css';
+@import '../fonts/courier-prime/courier-prime.css';
+
+/* ---------------------------------------------------------------- tokens */
+
+:root[data-theme='nautilus'] {
+  --na-pearl: #e3f3ec;
+  --na-white: #f6fffb;
+  --na-dim: #93b9b6;
+  --na-brass: #ecc274;
+  --na-brass-2: #9a6c28;
+  --na-coral: #ff9a85; /* coral for letters on dark */
+  --na-amber: #ffb02e;
+  --na-aqua: #83e6e2;
+  --na-green: #a3e08f;
+  --na-ink: #03131a;
+  --na-hull: rgb(4 24 32 / 0.86); /* plates over the picture */
+  --na-solid: #062029;
+  --na-line: rgb(236 194 116 / 0.34);
+  --na-rope: 8px; /* the rope under the top bar */
+  --na-enamel: linear-gradient(180deg, #236b77, #11434f 55%, #0b323d);
+  --na-lamp: linear-gradient(180deg, #fff0c2, #f6c35c 50%, #d08f2c);
+  --na-lamp-ink: #2a1700;
+  --na-coral-fill: linear-gradient(180deg, #ff8a72, #cf4a36 52%, #a32f20);
+  --na-rim: inset 0 1px 0 rgb(214 255 250 / 0.3), inset 0 -2px 3px rgb(0 0 0 / 0.35), 0 2px 5px rgb(0 0 0 / 0.5);
+
+  /* TOKEN CONTRACT (theme.css) */
+  --ph: var(--na-pearl);
+  --ph-bright: var(--na-white);
+  --ph-dim: var(--na-dim);
+  --ph-faint: rgb(131 230 226 / 0.12);
+  --ph-rgb: 131 230 226;
+  --bg: #04202a;
+  --bg-raise: #0a2c36;
+  --bg-deep: rgb(1 14 20 / 0.78);
+  --bg-hot: #0d3a45;
+  --line: var(--na-line);
+  --accent: #f6c35c;
+  --accent-bright: #ffe2a0;
+  --accent-rgb: 246 195 92;
+  --font: 'Alegreya Sans', 'Gill Sans', 'Trebuchet MS', sans-serif;
+  --head: 'Amarante', 'Alegreya Sans', Georgia, serif;
+  --mono: 'Courier Prime', ui-monospace, Consolas, monospace;
+  --fs: 18px;
+  --fs-sm: max(15px, calc(var(--fs) * 0.88));
+
+  --glow: none;
+  --glow-strong: 0 0 12px rgb(131 230 226 / 0.45);
+  --scan: 0;
+  --vignette: 0;
+  --screen-r: 0px;
+
+  /* A nautilus shell: the mark of the machine. A helm: the mark of the captain. */
+  --na-shell: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.500 21.500c1.400-9.500-3-19-11.200-19C5 2.500 1.600 6.400 1.600 11c0 4.300 3.100 7.600 7 7.600 3.500 0 6.100-2.600 6.100-5.800 0-2.800-2-4.900-4.600-4.900-2.200 0-3.800 1.600-3.800 3.600 0 1.700 1.200 2.900 2.700 2.900M21.500 21.500c-2.400-1.800-5.200-2.700-8-3.300M14.600 12l5-4.200M12 7.700l1.600-4.500M8 8.500 5.200 4.700M6.300 12.200 2 13.200M8.600 14.600l-1 3.600M20.900 14.200l-6.300-.9'/%3E%3C/svg%3E");
+  --na-helm: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.900' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='6.700'/%3E%3Ccircle cx='12' cy='12' r='1.800'/%3E%3Cpath d='M12 1v9M12 14v9M1 12h9M14 12h9M4.200 4.200l6.300 6.300M13.500 13.500l6.300 6.300M19.800 4.200l-6.300 6.300M10.500 13.500l-6.300 6.300'/%3E%3C/svg%3E");
+  --na-wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='6' fill='none' stroke='%23b98a3e' stroke-width='1.300'%3E%3Cpath d='M0 3c2.700-3 5.300-3 8 0s5.300 3 8 0'/%3E%3C/svg%3E");
+  --na-sub: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 22'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%23ffeab8'/%3E%3Cstop offset='.45' stop-color='%23d79a3c'/%3E%3Cstop offset='1' stop-color='%236d4512'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg stroke='%23221402' stroke-width='.9' stroke-linejoin='round'%3E%3Cpath d='M25 4V1.200h4.500' fill='none' stroke='%23e9bd6a' stroke-width='1.500'/%3E%3Cpath d='M3.200 7.500c1.800 1.500 1.800 9.500 0 11-1.800-1.500-1.800-9.500 0-11z' fill='%23ffd98c'/%3E%3Cpath d='M19 8.500l1.600-5h9l1.900 5z' fill='url(%23g)'/%3E%3Cpath d='M4.500 13C8 8.600 14.500 7 24 7c11 0 20 2.300 20 6s-9 6-20 6c-9.500 0-16-1.600-19.500-6z' fill='url(%23g)'/%3E%3Cpath d='M9.500 9.800 7 5.500h4.500l3.500 2.700zM9.500 16.200 7 20.500h4.500l3.500-2.700z' fill='%23b0762a'/%3E%3Cg fill='%23bffcf6'%3E%3Ccircle cx='19' cy='13' r='2'/%3E%3Ccircle cx='26' cy='13' r='2'/%3E%3Ccircle cx='33' cy='13' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+
+:root[data-theme='nautilus'][data-size='s'] {
+  --fs: 16px;
+}
+
+:root[data-theme='nautilus'][data-size='l'] {
+  --fs: 21px;
+}
+
+/* The pixel crew in the light of the lamps. Ramps: sprites/palette.css. */
+:root[data-theme='nautilus'] {
+  --sprite-dim: #1d6a70;
+  --sprite: #4fc0bd;
+  --sprite-bright: #c9fff6;
+  --sprite-face: #ffd577;
+  --sprite-outline: #020d12;
+  --sprite-wall: #0a2a34;
+  --sprite-wall-lit: #17444e;
+  --sprite-deep: #0b3a44;
+  --sprite-white: #f6fffb;
+  --sprite-face-dim: #7a4d12;
+  --sprite-skin-1: #9a5a3c;
+  --sprite-skin-2: #dd9a72;
+  --sprite-skin-3: #ffd0a8;
+  --sprite-cloth-1: #7d2a20;
+  --sprite-cloth-2: #d95a44;
+  --sprite-cloth-3: #ff9c84;
+  --sprite-metal-1: #6b4414;
+  --sprite-metal-2: #c08a38;
+  --sprite-metal-3: #ffdf9a;
+  --sprite-fire-1: #f0962a;
+  --sprite-fire-2: #ffe79a;
+  --sprite-sky-1: #0d5f74;
+  --sprite-sky-2: #56c6cf;
+  --sprite-wood-1: #4a2c18;
+  --sprite-wood-2: #8d5b34;
+  --sprite-leaf-1: #2d6b48;
+  --sprite-leaf-2: #79c480;
+}
+
+html[data-theme='nautilus']::before,
+html[data-theme='nautilus']::after {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- base controls (low specificity on purpose) */
+
+:where(html[data-theme='nautilus']) body ::selection {
+  background: #f6c35c;
+  color: var(--na-lamp-ink);
+}
+
+:where(html[data-theme='nautilus']) body :focus-visible {
+  outline: 2px solid var(--na-aqua);
+  outline-offset: 2px;
+}
+
+:where(html[data-theme='nautilus']) body h1,
+:where(html[data-theme='nautilus']) body h2,
+:where(html[data-theme='nautilus']) body h3 {
+  font-family: var(--head);
+  font-weight: 400;
+  letter-spacing: 0.6px;
+}
+
+/* A button is sea-green enamel in a brass rim. */
+:where(html[data-theme='nautilus']) body button {
+  border: 1px solid #a37a35;
+  border-radius: 10px;
+  background: var(--na-enamel);
+  box-shadow: var(--na-rim);
+  color: var(--na-pearl);
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.6);
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  padding: 4px 13px;
+}
+
+@media (hover: hover) {
+  :where(html[data-theme='nautilus']) body button:hover {
+    border-color: #e9bd6a;
+    background: linear-gradient(180deg, #2f8794, #18596a 55%, #10454f);
+    color: #ffffff;
+  }
+}
+
+:where(html[data-theme='nautilus']) body button.on {
+  border-color: #ffe6ac;
+  background: var(--na-lamp);
+  color: var(--na-lamp-ink);
+  text-shadow: none;
+}
+
+:where(html[data-theme='nautilus']) body button:active {
+  background: #0a2f39;
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.7);
+  color: #ffffff;
+}
+
+:where(html[data-theme='nautilus']) body button:disabled {
+  opacity: 1;
+  border-color: rgb(154 108 40 / 0.4);
+  background: rgb(10 44 54 / 0.6);
+  box-shadow: none;
+  color: #6f9795;
+}
+
+:where(html[data-theme='nautilus']) body button.primary {
+  border-color: #ffc9a8;
+  background: var(--na-coral-fill);
+  box-shadow: inset 0 1px 0 rgb(255 226 214 / 0.6), inset 0 -2px 3px rgb(70 5 0 / 0.4), 0 2px 6px rgb(0 0 0 / 0.55);
+  color: #ffffff;
+}
+
+:where(html[data-theme='nautilus']) body button.primary:hover,
+:where(html[data-theme='nautilus']) body button.primary:active {
+  background: linear-gradient(180deg, #ffa08a, #e2604a 52%, #b83c2a);
+  color: #ffffff;
+}
+
+:where(html[data-theme='nautilus']) body input,
+:where(html[data-theme='nautilus']) body textarea {
+  border: 1px solid #3b7a80;
+  border-radius: 9px;
+  background: var(--bg-deep);
+  box-shadow: inset 0 2px 7px rgb(0 0 0 / 0.65);
+  color: var(--na-white);
+  caret-color: #ffd577;
+}
+
+:where(html[data-theme='nautilus']) body input:focus,
+:where(html[data-theme='nautilus']) body textarea:focus,
+:where(html[data-theme='nautilus']) body select:focus {
+  border-color: var(--na-brass);
+  box-shadow: inset 0 2px 7px rgb(0 0 0 / 0.65), 0 0 12px rgb(131 230 226 / 0.25);
+}
+
+:where(html[data-theme='nautilus']) body ::placeholder {
+  color: #7ba3a1;
+  font-style: italic;
+}
+
+:where(html[data-theme='nautilus']) body select {
+  border: 1px solid #a37a35;
+  border-radius: 10px;
+  background-color: #11434f;
+  background-image: linear-gradient(45deg, transparent 50%, var(--na-brass) 50%), linear-gradient(135deg, var(--na-brass) 50%, transparent 50%);
+  box-shadow: var(--na-rim);
+  color: var(--na-pearl);
+  text-shadow: none;
+  font-weight: 700;
+}
+
+:where(html[data-theme='nautilus']) body select option {
+  background: var(--na-solid);
+  color: var(--na-pearl);
+}
+
+:where(html[data-theme='nautilus']) body ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+:where(html[data-theme='nautilus']) body ::-webkit-scrollbar-thumb {
+  background: #3b7a80;
+  border: 3px solid transparent;
+  border-radius: 9px;
+  background-clip: padding-box;
+}
+
+:where(html[data-theme='nautilus']) body ::-webkit-scrollbar-thumb:hover {
+  background: var(--na-brass);
+  background-clip: padding-box;
+}
+
+html[data-theme='nautilus'] {
+  /* ---------------------------------------------------------------- the sea behind the glass, and two jellyfish */
+
+  body {
+    background:
+      radial-gradient(ellipse 60% 85% at 50% -12%, rgb(160 240 236 / 0.2), transparent 70%),
+      linear-gradient(180deg, rgb(2 20 28 / 0.18), rgb(2 16 24 / 0.38) 60%, rgb(1 10 16 / 0.62)),
+      #04202a var(--art, url(./art/back/nemo-fishes.webp)) center / cover no-repeat fixed;
+    text-shadow: none;
+    font-variant-numeric: lining-nums;
+    isolation: isolate; /* the jellyfish lie above the picture, not under it */
+  }
+  /* They swim in the room beside the chat. On a small window they are behind the panels, so only one is drawn. */
+  body::before,
+  body::after {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    pointer-events: none;
+    background: url(./art/nautilus/jelly-gold.webp) 50% 50% / contain no-repeat;
+    animation: na-swim 23s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  body::before {
+    top: 16vh;
+    left: max(300px, calc(50vw - 830px));
+    width: 225px;
+    height: 384px;
+  }
+  body::after {
+    right: max(330px, calc(50vw - 900px));
+    bottom: 6vh;
+    width: 300px;
+    height: 400px;
+    background-image: url(./art/nautilus/jelly-blue.webp);
+    animation-duration: 31s;
+    animation-delay: -12s;
+    animation-direction: alternate-reverse;
+  }
+
+  /* ---------------------------------------------------------------- frame */
+
+  /* The top bar: a plate of the hull with a row of rivets and a rope along its edge. */
+  #top {
+    position: relative;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 5px 12px 0;
+    border: 0;
+    background:
+      url(./art/nautilus/rope.webp) 0 100% / auto var(--na-rope) repeat-x,
+      repeating-linear-gradient(90deg, rgb(0 8 12 / 0.55) 0 1px, rgb(170 240 236 / 0.1) 1px 2px, transparent 2px 360px),
+      linear-gradient(180deg, #17505c, #0c3641 60%, #08262f);
+    box-shadow: 0 1px 0 #02141b, 0 8px 22px rgb(0 10 16 / 0.7);
+    z-index: 6;
+  }
+  #top > button {
+    margin-bottom: calc(7px + var(--na-rope));
+  }
+  .brand {
+    align-self: center;
+    margin-bottom: calc(7px + var(--na-rope));
+    color: var(--na-brass);
+    filter: drop-shadow(0 1px 1px #000);
+  }
+  #left,
+  #right {
+    border: 0;
+    background: var(--na-hull);
+  }
+  #left {
+    border-right: 1px solid #02141b;
+  }
+  #right {
+    border-left: 1px solid #02141b;
+  }
+  /* A garden of sea anemones grows at the foot of the right panel, in the room that the words leave. */
+  #right > .panel:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    & > * {
+      flex: none;
+    }
+    &::after {
+      content: '';
+      flex: 1 1 0;
+      min-height: 0;
+      margin: 10px -14px -18px;
+      background: url(./art/nautilus/garden.webp) 50% 100% / 100% auto no-repeat;
+      -webkit-mask: linear-gradient(180deg, transparent, #000 56px);
+      mask: linear-gradient(180deg, transparent, #000 56px);
+      pointer-events: none;
+    }
+  }
+  #center {
+    background: none;
+  }
+
+  /* Two brass pipes part the chat from the side panels, with a pressure gauge at the foot. The pipe repeats, so it fits
+     every window height. */
+  @media not ((max-width: 820px) or ((pointer: coarse) and (max-width: 1150px))) {
+    #center {
+      --center-gap: 22px;
+    }
+    #log::before,
+    #log::after {
+      content: '';
+      position: absolute;
+      z-index: 5;
+      top: -4px;
+      bottom: 0;
+      left: -28px;
+      box-sizing: border-box;
+      width: 34px;
+      border: 0 solid transparent;
+      border-width: 34px 0 77px;
+      background:
+        url(./art/nautilus/pipe-top.webp) 50% 0 / 34px 34px no-repeat border-box,
+        url(./art/nautilus/pipe-base.webp) 50% 100% / 34px 77px no-repeat border-box,
+        url(./art/nautilus/pipe-mid.webp) 50% 0 / 34px 93px round padding-box;
+      filter: drop-shadow(0 0 5px rgb(0 0 0 / 0.8));
+      pointer-events: none;
+    }
+    #log::after {
+      left: auto;
+      right: -28px;
+    }
+    /* The bars at the foot run on under the pipes. */
+    #center > #progress,
+    #center > #composer {
+      margin-inline: -22px;
+      border-inline: 22px solid transparent;
+      background-clip: border-box;
+    }
+    #left {
+      padding-right: 10px;
+    }
+    #right {
+      padding-left: 5px;
+    }
+  }
+
+  /* CHAT, DOCS, LAB, KEYS and saved sites (desktop app only): in line with MENU, clear of the rope. */
+  #programs {
+    margin-bottom: calc(1px + var(--na-rope)); /* with its own 6px below: the 7px of MENU */
+    border-right-color: var(--na-line);
+  }
+  #top .prog {
+    min-height: 32px;
+  }
+  #top .prog.on {
+    border-color: #ffe6ac;
+    background: var(--na-lamp);
+    box-shadow: 0 0 12px rgb(255 206 110 / 0.35);
+    color: var(--na-lamp-ink);
+    text-shadow: none;
+  }
+  #top .prog-chat.attention {
+    border-color: var(--na-amber);
+    box-shadow: 0 0 0 2px var(--na-amber);
+  }
+  .prog-chat.attention .prog-mark {
+    border-radius: 9px;
+    background: var(--na-amber);
+    color: var(--na-ink);
+  }
+
+  /* Tabs: a row of cabin windows. The lamp is on in the open one. */
+  #tabs {
+    scrollbar-width: none; /* its bar would lie on the rope */
+    align-items: flex-end;
+    gap: 5px;
+  }
+  .tab,
+  .panel-switch button,
+  #top .tab-group-label.folded {
+    margin-bottom: calc(4px + var(--na-rope));
+    border: 1px solid #a37a35;
+    border-radius: 14px 14px 5px 5px;
+    background: linear-gradient(180deg, #1b5a66, #0c3843);
+    box-shadow: inset 0 1px 0 rgb(214 255 250 / 0.28), 0 2px 4px rgb(0 0 0 / 0.4);
+    color: #bfdad5;
+    text-shadow: 0 1px 1px rgb(0 0 0 / 0.6);
+  }
+  .tab .tab-label,
+  .tab .tab-close,
+  .tab .tab-add {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    text-shadow: inherit;
+  }
+  .tab .tab-label {
+    padding-left: 13px;
+  }
+  .tab .tab-close {
+    padding: 0 11px 0 3px;
+    opacity: 0.65;
+  }
+  .tab .tab-close:hover {
+    opacity: 1;
+    color: var(--na-coral);
+  }
+  .tab.on .tab-close:hover {
+    color: #9c1f10;
+  }
+  @media (hover: hover) {
+    .tab:not(.on):hover,
+    .panel-switch button:not(.on):hover {
+      border-color: #e9bd6a;
+      background: linear-gradient(180deg, #2a7a87, #134c58);
+      color: #ffffff;
+    }
+  }
+  .tab.on,
+  .panel-switch button.on {
+    border-color: #ffe6ac;
+    background: var(--na-lamp);
+    box-shadow: inset 0 1px 0 #fffbe8, 0 0 14px rgb(255 206 110 / 0.42);
+    color: var(--na-lamp-ink);
+    text-shadow: none;
+  }
+  .tab.attention {
+    border-color: var(--na-amber);
+    box-shadow: 0 0 0 2px var(--na-amber);
+    animation: none;
+  }
+  .tab.attention .tab-dot::before {
+    outline: 0;
+    border-radius: 9px;
+    background: var(--na-amber);
+    color: var(--na-ink);
+  }
+  .tab-group,
+  .tab-group.folded {
+    align-items: flex-end;
+    gap: 5px;
+    border: 0;
+    outline: 0;
+    background: none;
+  }
+  #top .tab-group-label:not(.folded),
+  #top .tab-add {
+    align-self: center;
+    margin-bottom: var(--na-rope);
+    font-family: var(--font);
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--na-brass);
+  }
+  .tab-group-count {
+    border-radius: 9px;
+    background: rgb(131 230 226 / 0.22);
+    color: var(--na-white);
+  }
+  #top .tab-group-label.folded.on {
+    border-color: #ffe6ac;
+  }
+  #top .tab-group-label.folded.attention {
+    border-color: var(--na-amber);
+    background: #6a4410;
+    box-shadow: 0 0 0 2px var(--na-amber);
+    animation: none;
+  }
+  #top > #btn-update {
+    border-color: #6b4a12;
+    background: linear-gradient(180deg, #ffe2a0, #d69b3a 60%, #a87420);
+    color: #221503;
+    text-shadow: 0 1px 0 rgb(255 240 200 / 0.5);
+  }
+  body.menu-open #top #btn-menu,
+  #btn-canvas[aria-pressed='true'],
+  .docs.dc-show-side .dc-files-btn {
+    border-color: #ffe6ac;
+    background: var(--na-lamp);
+    color: var(--na-lamp-ink);
+    text-shadow: none;
+  }
+  #top:has(.top-tools .st-badge:not([hidden]), .top-tools .news) #btn-menu::after {
+    background: var(--na-amber);
+    box-shadow: 0 0 8px var(--na-amber);
+  }
+  .top-tools > button {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+  @media (hover: hover) {
+    .top-tools > button:hover {
+      border-color: rgb(233 189 106 / 0.5);
+      background: rgb(47 135 148 / 0.5);
+    }
+  }
+  /* The key on a lit button. */
+  .top-tools [data-key]:is(.on, [aria-pressed='true'])::before {
+    color: inherit;
+  }
+  .menu-head {
+    color: var(--na-brass);
+    font-family: var(--head);
+    font-size: calc(var(--fs) * 1.08);
+    letter-spacing: 0.6px;
+  }
+
+  /* Less height for the same things. Not on a touch screen: fingers need the room. */
+  @media (min-width: 821px) and (pointer: fine) {
+    #top button {
+      min-height: 31px;
+    }
+    #composer {
+      gap: 6px;
+      padding-block: 6px 7px;
+      --input-top: 5px;
+    }
+    #input {
+      min-height: 39px;
+      padding-block: 7px;
+    }
+    .composer-tools > :is(button, select) {
+      min-height: 32px;
+      padding-block: 2px;
+    }
+    :is(.item.ask, .item.perm) .buttons button {
+      min-height: 36px;
+      min-width: 128px;
+      letter-spacing: 1.4px;
+    }
+    .item.ask button.option {
+      min-height: 34px;
+    }
+    .ms-sec {
+      margin-bottom: 9px;
+    }
+    .op {
+      margin-bottom: 9px;
+    }
+    .rv-wait {
+      margin-top: 8px;
+    }
+  }
+
+  /* The big frame */
+  .top-tools,
+  dialog,
+  .settings-pop,
+  .slash-menu,
+  .login-box,
+  :is(.item.ask, .item.perm):not(:has(> .status)) {
+    border: 12px solid transparent;
+    border-image: url(./art/nautilus/frame-big.webp) 60 / 22px;
+    border-radius: 14px;
+    background: radial-gradient(ellipse 90% 70% at 50% 0, #0e3f4b, transparent 75%), var(--na-solid);
+    background-clip: border-box;
+    background-origin: border-box;
+    box-shadow: 0 14px 44px rgb(0 8 12 / 0.75);
+  }
+  .top-tools {
+    width: 324px;
+    padding: 14px 16px 16px;
+  }
+
+  /* The foot of the left panel: a porthole with a view that changes (artfoot.ts), as big as there is room for. An octopus
+     holds on to the ring. */
+  &.hide-left #left {
+    display: none;
+  }
+  &:not(.hide-left) #left {
+    display: flex;
+    flex-direction: column;
+  }
+  #art-foot {
+    display: flex;
+    position: static;
+    flex: 1 0 168px;
+    flex-direction: column;
+    padding: 12px 0 8px 10px;
+  }
+  .art-print {
+    align-self: center;
+    flex: 1 1 0;
+    width: auto;
+    max-width: 100%;
+    max-height: 330px;
+    aspect-ratio: 1;
+    margin-bottom: 5px;
+    overflow: visible;
+    border-radius: 50%;
+    box-shadow: none;
+    & img {
+      inset: 11.5% auto auto 11.5%;
+      width: 74.5%;
+      height: 74.5%;
+      border-radius: 50%;
+    }
+    /* The curve of the glass, then the ring. */
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      inset: 11.5% auto auto 11.5%;
+      width: 74.5%;
+      height: 74.5%;
+      border-radius: 50%;
+      background: radial-gradient(ellipse 46% 26% at 34% 17%, rgb(255 255 255 / 0.34), transparent);
+      box-shadow: inset 0 0 26px 6px rgb(0 18 26 / 0.75);
+    }
+    &::after {
+      content: '';
+      position: absolute;
+      z-index: 2;
+      inset: 0;
+      background: url(./art/nautilus/porthole.webp) 50% 50% / 100% 100% no-repeat;
+    }
+  }
+
+  /* ---------------------------------------------------------------- headings of the side panels */
+
+  :is(.crew-h, .ms-h) {
+    align-items: center;
+    margin-bottom: 4px;
+    color: var(--na-brass);
+    font-family: var(--head);
+    font-weight: 400;
+    font-size: calc(var(--fs) * 1.2);
+    line-height: 1.05;
+    letter-spacing: 0.5px;
+    text-shadow: 0 1px 2px #000;
+  }
+  /* A small brass wave runs from the words to the edge. */
+  :is(.crew-h, .ms-h)::after {
+    content: '';
+    align-self: center;
+    flex: 1 1 0;
+    min-width: 16px;
+    height: 6px;
+    border: 0;
+    background: var(--na-wave) 0 50% / 16px 6px repeat-x;
+    -webkit-mask: linear-gradient(90deg, #000 40%, rgb(0 0 0 / 0.25));
+    mask: linear-gradient(90deg, #000 40%, rgb(0 0 0 / 0.25));
+  }
+  :is(.crew-h-extra, .ms-h-extra) {
+    color: var(--na-dim);
+    font-family: var(--font);
+    font-size: calc(var(--fs) * 0.86);
+    letter-spacing: 0.3px;
+  }
+  .crew-h-link > span:first-child {
+    text-decoration: none;
+  }
+  .crew-h .today-new {
+    padding: 0 8px;
+    font-size: calc(var(--fs) * 0.8);
+  }
+
+  /* Operator and crew cards: small plates of the hull */
+  :is(.op, .agent, .thread) {
+    border: 1px solid #2c6a72;
+    border-radius: 11px;
+    background: linear-gradient(180deg, #0f3c47, #09272f);
+    box-shadow: inset 0 1px 0 rgb(214 255 250 / 0.14), 0 2px 6px rgb(0 0 0 / 0.45);
+  }
+  .op[data-state='alert'] {
+    box-shadow: inset 0 0 0 1px var(--na-amber);
+  }
+  .agent.st-failed {
+    box-shadow: inset 0 0 0 1px #f0705a;
+  }
+  .op-name {
+    letter-spacing: 1px;
+  }
+  :is(.op-name, .agent-name) {
+    color: #f6fffb;
+    font-weight: 700;
+  }
+  :is(.op-tag, .agent-tag) {
+    border: 0;
+    border-radius: 9px;
+    padding: 0 7px;
+    background: rgb(163 224 143 / 0.18);
+    color: var(--na-green);
+    font-weight: 700;
+    font-size: calc(var(--fs) * 0.74);
+    letter-spacing: 0.4px;
+    line-height: 1.5;
+  }
+  .op[data-state='alert'] .op-tag {
+    background: var(--na-amber);
+    color: var(--na-ink);
+    animation: none;
+  }
+  .agent.st-failed .agent-tag {
+    background: rgb(240 112 90 / 0.25);
+    color: var(--na-coral);
+  }
+  .scene {
+    border: 1px solid #02141b;
+    border-radius: 7px;
+    box-shadow: 0 0 0 1px var(--na-brass-2);
+  }
+  :is(.op-time, .agent-time, .today-time) {
+    color: var(--na-dim);
+  }
+  :is(.today-ev, .today-rem, .ideas-row) {
+    border: 0;
+    border-bottom: 1px solid rgb(131 230 226 / 0.16);
+    background: none;
+    box-shadow: none;
+  }
+  .today-ev.now {
+    background: linear-gradient(90deg, rgb(246 195 92 / 0.3), transparent);
+  }
+  .today-ev.now :is(.today-time, .today-title) {
+    color: #f6fffb;
+    font-weight: 700;
+  }
+  .ideas-proj {
+    color: var(--na-aqua);
+  }
+  .crew-empty {
+    border: 0;
+  }
+  .ideas-row button {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+  .who-btns {
+    margin-left: auto;
+  }
+
+  /* ---------------------------------------------------------------- mission */
+
+  .panel-switch {
+    --na-rope: 0px;
+    align-items: flex-end;
+    gap: 5px;
+    padding: 7px 10px 1px;
+    border: 0;
+    border-bottom: 1px solid var(--na-line);
+  }
+  .panel-switch button {
+    flex: 1;
+    padding-inline: 2px;
+    font-size: calc(var(--fs) * 0.82);
+    letter-spacing: 0;
+    text-align: center;
+  }
+  .ms-title {
+    color: #f6fffb;
+    font-family: var(--head);
+    font-size: calc(var(--fs) * 1.3);
+    line-height: 1.1;
+    letter-spacing: 0.6px;
+  }
+  .ms-step {
+    border: 0;
+    box-shadow: none;
+  }
+  /* The marks: an empty bubble, a pearl when done, a lamp where you are. */
+  .ms-step .mk {
+    font-size: 0;
+  }
+  .ms-step .mk::before {
+    content: '';
+    display: block;
+    width: 11px;
+    height: 11px;
+    margin: 0.3em 7px 0 3px;
+    border: 1px solid #5f9c9c;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 30%, rgb(255 255 255 / 0.55) 0 12%, transparent 26%);
+    font-size: var(--fs);
+  }
+  .ms-step.done {
+    color: var(--na-dim);
+  }
+  .ms-step.done .mk::before {
+    border-color: #6f9b98;
+    background: radial-gradient(circle at 34% 30%, #ffffff 0 14%, #dcefe9 34%, #8fbab6 80%);
+  }
+  .ms-step.cur {
+    border-radius: 9px;
+    background: linear-gradient(90deg, rgb(246 195 92 / 0.3), transparent);
+    color: #fff6dc;
+    font-weight: 700;
+  }
+  .ms-step.cur .mk::before {
+    border-color: #fff3cf;
+    background: radial-gradient(circle at 40% 36%, #fffbe8 0 18%, #ffd26a 52%, #d08f2c);
+    box-shadow: 0 0 11px 2px rgb(255 206 110 / 0.75);
+  }
+  .ms-row::after {
+    color: rgb(131 230 226 / 0.4);
+    border-color: rgb(131 230 226 / 0.4);
+  }
+  .ms-v {
+    color: #f6fffb;
+  }
+
+  /* Gauges: water in a glass tube. */
+  .seg-bar {
+    gap: 0;
+    padding: 2px;
+    border: 1px solid #a37a35;
+    border-radius: 8px;
+    background: #01141b;
+    box-shadow: inset 0 1px 4px #000;
+  }
+  .seg-bar .seg {
+    background: none;
+    box-shadow: none;
+  }
+  .seg-bar .seg:first-child {
+    border-radius: 5px 0 0 5px;
+  }
+  .seg-bar .seg:last-child {
+    border-radius: 0 5px 5px 0;
+  }
+  .seg-bar .seg.on {
+    background: linear-gradient(180deg, #e4fffb 0, #6fdcd8 30%, #23909a 78%, #14616c);
+    box-shadow: none;
+  }
+  .seg-bar .seg.cur {
+    background: linear-gradient(180deg, #fff0c2, #f2b84b 45%, #b0711c);
+  }
+  .pg-ctx-bar i.on {
+    background: linear-gradient(180deg, #d9fffa, #56c6cf 45%, #1f7d88);
+  }
+  /* The progress bar is the upper edge of the row: a glass tube that fills with sea water, a brass ring at each step, and a
+     small submarine where you are (--pct and --steps: mission.ts). */
+  #progress {
+    padding-block: 9px 2px;
+    border: 0;
+    background: rgb(4 24 32 / 0.9);
+    overflow-x: clip;
+  }
+  .pg {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'pct text use ctx';
+    column-gap: 10px;
+    height: 22px;
+    letter-spacing: 0.3px;
+  }
+  .pg-pct {
+    color: #ffe2a0;
+    font-weight: 700;
+    &:empty {
+      display: none;
+    }
+  }
+  .pg-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 7px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.5) 1px, transparent 3px),
+      linear-gradient(90deg, #0f5866, #2fa9b0 55%, #9ff5ec) 0 0 / calc(var(--pct, 0) * 1%) 100% no-repeat,
+      linear-gradient(180deg, #02141b, #0b3843);
+    box-shadow: 0 1px 0 var(--na-brass-2), 0 -1px 0 var(--na-brass-2);
+    overflow: visible;
+    clip-path: none;
+  }
+  .pg-bar .seg,
+  .pg-bar .seg:first-child,
+  .pg-bar .seg:last-child {
+    border-radius: 0;
+  }
+  #progress[data-state] .pg-bar .seg.on {
+    background: none;
+  }
+  .pg-bar .seg.cur {
+    background: repeating-linear-gradient(90deg, rgb(255 226 160 / 0.5) 0 3px, transparent 3px 9px);
+  }
+  #progress[data-steps='1'] .pg-bar::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: -1px 0;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--steps) - 5px), #5c3c10 0 calc(100% / var(--steps) - 4px), #ffe2a0 0 calc(100% / var(--steps) - 3px), #b98133 0 calc(100% / var(--steps) - 1px), #4a2f0a 0 calc(100% / var(--steps)));
+  }
+  #progress[data-steps='1']:not([data-state='done'])::before,
+  #progress.live:not([data-steps='1']) .pg-bar::after {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    background: var(--na-sub) 0 50% / 46px 22px no-repeat;
+    pointer-events: none;
+  }
+  #progress[data-steps='1']:not([data-state='done'])::before {
+    top: -8px;
+    left: clamp(0px, calc(var(--pct, 0) * 1% - 22px), calc(100% - 50px));
+    width: 46px;
+    height: 22px;
+    filter: drop-shadow(0 0 5px rgb(131 230 226 / 0.75));
+    transition: left 1.4s ease-in-out;
+    animation: none;
+  }
+  /* No steps yet: it looks for the way, from side to side. */
+  #progress.live:not([data-steps='1']) .pg-bar::after {
+    inset: -8px 0 auto;
+    width: 100%;
+    height: 22px;
+    box-shadow: none;
+    animation: na-sail 14s linear infinite;
+  }
+  #progress.live[data-steps='1'] .pg-bar::after {
+    display: none;
+  }
+  #progress[data-state='paused'] .pg-bar {
+    filter: saturate(0.6) brightness(0.8);
+  }
+  #progress[data-state='done'] .pg-bar {
+    background: linear-gradient(180deg, #fffbe8, #f6c35c 45%, #b0711c);
+  }
+  #progress[data-state='attn'] {
+    background: rgb(62 40 8 / 0.94);
+  }
+  .pg-tag {
+    border: 0;
+    border-radius: 9px;
+    padding: 0 8px;
+    line-height: 1.4;
+    background: rgb(163 224 143 / 0.2);
+    color: var(--na-green);
+    font-weight: 700;
+  }
+  #progress[data-state='attn'] .pg-tag,
+  .ms-alert {
+    padding: 0 8px;
+    line-height: 1.4;
+    border-radius: 9px;
+    background: var(--na-amber);
+    color: var(--na-ink);
+    animation: none;
+  }
+
+  /* ---------------------------------------------------------------- chat */
+
+  .item .who {
+    color: var(--na-brass);
+    font-family: var(--head);
+    font-size: calc(var(--fs) * 1.16);
+    line-height: 1.1;
+    letter-spacing: 1px;
+    text-shadow: 0 2px 2px #000, 0 0 6px #000;
+  }
+  .item .who-p {
+    display: none;
+  }
+  .who .when {
+    color: #b9d6d2;
+    font-family: var(--font);
+    font-size: calc(var(--fs) * 0.84);
+    letter-spacing: 0;
+  }
+  .item.claude .who {
+    gap: 8px;
+    margin-bottom: 3px;
+  }
+  /* A shadow under the name: it stands on the picture, and some pictures are light. */
+  .item:is(.claude, .user) > .who {
+    border-radius: 9px;
+    background: linear-gradient(90deg, rgb(2 18 25 / 0.84) 0 100px, transparent 220px);
+  }
+  .item.claude .who::before,
+  .item.user .who::before {
+    content: '';
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    background: currentColor;
+    -webkit-mask: var(--na-shell) center / contain no-repeat;
+    mask: var(--na-shell) center / contain no-repeat;
+  }
+  .item.user .who::before {
+    width: 17px;
+    height: 17px;
+    -webkit-mask-image: var(--na-helm);
+    mask-image: var(--na-helm);
+  }
+  .item.claude .who::after {
+    height: 6px;
+    border: 0;
+    background: var(--na-wave) 0 50% / 16px 6px repeat-x;
+    -webkit-mask: linear-gradient(90deg, #000 50%, transparent);
+    mask: linear-gradient(90deg, #000 50%, transparent);
+  }
+  /* What Claude says: a pane of glass in a thin brass frame. */
+  .item.claude .body {
+    padding: 8px 16px 7px;
+    border: 5px solid transparent;
+    border-image: url(./art/nautilus/frame-thin.webp) 42 / 21px;
+    border-radius: 13px;
+    background: linear-gradient(170deg, rgb(20 70 82 / 0.95), rgb(7 38 47 / 0.96) 34%, rgb(4 27 35 / 0.96)) border-box;
+    box-shadow: 0 5px 18px rgb(0 8 12 / 0.6);
+    color: var(--na-pearl);
+    line-height: 1.38;
+  }
+  /* The first letter of an answer, like the first page of a chapter. */
+  .item.claude .body.md > p:first-child::first-letter {
+    margin-right: 1px;
+    color: #ffe2a0;
+    font-family: var(--head);
+    font-size: 1.62em;
+    line-height: 1;
+    text-shadow: 0 1px 2px #000;
+  }
+  .item.user {
+    border: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .item.user .who {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    margin-bottom: 3px;
+    color: #f3e2b8;
+  }
+  /* What you say: a page of the captain's log book. */
+  .item.user .body {
+    --ph: #20363a;
+    --ph-bright: #0f2327;
+    --ph-dim: #415455;
+    --line: rgb(60 80 80 / 0.4);
+    --na-aqua: #0b5f6d;
+    padding: 6px 16px 5px 26px;
+    border: 0;
+    border-radius: 4px 12px 12px 4px;
+    background:
+      linear-gradient(90deg, transparent 15px, rgb(194 72 52 / 0.65) 15px 16px, transparent 16px),
+      url(./art/paper.webp) 0 0 / 512px,
+      #f1e6c8;
+    background-blend-mode: normal, multiply, normal;
+    box-shadow: inset 0 0 22px rgb(150 108 50 / 0.35), 0 5px 14px rgb(0 8 12 / 0.55);
+    color: #1c3034;
+    text-shadow: none;
+    & ::selection {
+      background: #f6c35c;
+    }
+    & :is(b, strong) {
+      color: #0f2327;
+    }
+    & :is(a, code) {
+      color: #0b5f6d;
+    }
+    & code {
+      background: rgb(20 100 110 / 0.14);
+    }
+  }
+  /* Thoughts, readings and notes under a message: dark glass, never bare letters on the picture. */
+  :is(.item.thinking > .line, .item.thinking > .gist, .item.thinking > pre, .item > .route) {
+    width: fit-content;
+    max-width: 100%;
+    padding: 1px 10px;
+    border-radius: 10px;
+    background: var(--na-hull);
+    color: #b9d6d2;
+  }
+  .item.thinking {
+    opacity: 1;
+  }
+  .item.thinking .meta {
+    color: var(--na-dim);
+  }
+  .item.thinking :is(.gist, pre) {
+    font-style: italic;
+  }
+  .item.image {
+    width: fit-content;
+    max-width: 100%;
+    padding: 9px 13px;
+    border-radius: 12px;
+    background: var(--na-hull);
+  }
+  :is(.item.note, .tool-group) {
+    opacity: 1;
+  }
+  .tg-sum {
+    width: fit-content;
+    max-width: 100%;
+    padding: 2px 11px;
+    border-radius: 10px;
+    background: var(--na-hull);
+    color: #b9d6d2;
+  }
+  .item.tool .line {
+    color: #b9d6d2;
+  }
+  .item.tool .name {
+    color: var(--na-aqua);
+  }
+  .item.note .body {
+    padding: 1px 11px;
+    border-radius: 10px;
+    background: var(--na-hull);
+    color: #b9d6d2;
+    font-style: italic;
+  }
+  /* Code: the chart of the depth finder, with a scale down its left edge. */
+  pre.code,
+  .md pre {
+    border: 1px solid #2c6a72;
+    border-radius: 9px;
+    background:
+      repeating-linear-gradient(180deg, rgb(131 230 226 / 0.75) 0 1px, transparent 1px 32px) 0 0 / 9px 100% no-repeat,
+      repeating-linear-gradient(180deg, rgb(131 230 226 / 0.45) 0 1px, transparent 1px 8px) 0 0 / 5px 100% no-repeat,
+      radial-gradient(ellipse 80% 120% at 100% 0, rgb(30 120 130 / 0.28), transparent 70%),
+      #021119;
+    padding-left: 18px;
+    color: #c6f2ec;
+    font-family: var(--mono);
+    font-size: calc(var(--fs) * 0.86);
+    line-height: 1.35;
+  }
+  .md code {
+    padding: 0 0.3em;
+    border: 0;
+    border-radius: 5px;
+    background: rgb(131 230 226 / 0.16);
+    color: #b4f3ee;
+    font-family: var(--mono);
+    font-size: 0.9em;
+  }
+  .md pre code {
+    padding: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+  }
+  .md a {
+    color: var(--na-aqua);
+    text-underline-offset: 3px;
+  }
+  .md b,
+  .md strong {
+    color: #ffe2a0;
+    font-weight: 700;
+  }
+  .md ul > li::before {
+    content: '';
+    left: -1.05em;
+    top: 0.5em;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 30%, #ffffff 0 16%, #cfe9e3 40%, #7fb0ac 85%);
+  }
+  .md ol > li::marker {
+    color: var(--na-brass);
+    font-family: var(--head);
+    font-size: 1.15em;
+  }
+  .md blockquote {
+    border-left: 3px solid var(--na-aqua);
+    border-radius: 0 9px 9px 0;
+    background: rgb(131 230 226 / 0.09);
+    color: var(--na-pearl);
+    font-style: italic;
+  }
+  .md :is(h1, h2, h3, h4) {
+    color: var(--na-brass);
+    font-family: var(--head);
+    font-weight: 400;
+    letter-spacing: 0.8px;
+  }
+  .md :is(h1, h2) {
+    border-bottom: 1px solid var(--na-line);
+  }
+  .md th {
+    background: rgb(22 92 104 / 0.75);
+    color: #ffe2a0;
+  }
+  .md th,
+  .md td {
+    border-color: var(--na-line);
+  }
+  .md hr {
+    border-color: var(--na-line);
+  }
+  pre.code .add {
+    background: rgb(163 224 143 / 0.18);
+    color: #d4f7c6;
+  }
+  pre.code .del {
+    background: rgb(240 112 90 / 0.24);
+    color: #ffcfc2;
+  }
+
+  /* Permission and question: a hatch in the big frame. Its wheel turns once when it comes. */
+  #log > :is(.item.ask, .item.perm):not(:has(> .status)) {
+    position: relative;
+    content-visibility: visible; /* else the wheel is cut off at the edge */
+    margin-top: 40px;
+    &::before {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      top: -46px;
+      left: calc(50% - 35px);
+      width: 70px;
+      height: 70px;
+      background: url(./art/nautilus/wheel.webp) center / contain no-repeat;
+      filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.8));
+      animation: na-wheel 1.6s cubic-bezier(0.3, 0, 0.2, 1) both;
+    }
+    /* The wheel stands on the frame: the first line keeps clear of it. */
+    & > .who {
+      padding-top: 12px;
+    }
+  }
+  :is(.item.ask, .item.perm) {
+    padding: 0 14px 9px;
+    border: 1px solid #2c6a72;
+    border-radius: 12px;
+    background: rgb(4 27 35 / 0.94);
+    box-shadow: none;
+  }
+  :is(.item.ask, .item.perm) .who {
+    align-items: center;
+    margin: 0 0 6px;
+    padding: 6px 0 3px;
+    border-bottom: 1px solid var(--na-line);
+    background: none;
+    color: var(--na-brass);
+    font-size: calc(var(--fs) * 1.28);
+    letter-spacing: 1.2px;
+  }
+  :is(.item.ask, .item.perm) .who::after {
+    padding: 2px 10px;
+    border-radius: 10px;
+    background: var(--na-amber);
+    color: var(--na-ink);
+    font: 700 calc(var(--fs) * 0.78) / 1.35 var(--font);
+    letter-spacing: 0.6px;
+    text-shadow: none;
+    animation: none;
+  }
+  :is(.item.ask, .item.perm) .title {
+    color: #f6fffb;
+    font-weight: 700;
+  }
+  .item.ask button.option.on {
+    border-color: var(--na-brass);
+    background: var(--na-lamp);
+    color: var(--na-lamp-ink);
+    text-shadow: none;
+  }
+  :is(.item.ask, .item.perm):has(> .status) .who {
+    color: var(--na-dim);
+  }
+  .item:is(.ask, .perm):has(> .status) .who::after {
+    background: none;
+    color: var(--na-dim);
+  }
+  .jump-latest {
+    background: var(--na-enamel);
+    color: #ffe2a0;
+  }
+
+  /* ---------------------------------------------------------------- composer */
+
+  #composer {
+    border: 0;
+    border-top: 1px solid #02141b;
+    background: linear-gradient(180deg, #114350, #0a2c36 45%, #07222b);
+    box-shadow: inset 0 1px 0 var(--na-brass-2);
+  }
+  #input {
+    background: rgb(1 14 20 / 0.82);
+  }
+  #stop,
+  .item.perm .buttons button:not(.primary) {
+    background: linear-gradient(180deg, #6b332c, #43201c);
+    color: #ffd8cd;
+  }
+  #mode.bypass {
+    border-color: #ff8a72;
+    background-color: #6b2a20;
+    color: #ffe2d8;
+  }
+  .side-card,
+  .fork-bar {
+    border-top: 1px solid var(--na-brass-2);
+    background: var(--na-solid);
+  }
+  .side-title {
+    color: var(--na-brass);
+    font-family: var(--head);
+  }
+
+  /* ================================================================ every other screen */
+
+  .drawer {
+    border: 0;
+    border-left: 2px solid var(--na-brass-2);
+    background: radial-gradient(ellipse 100% 46% at 60% 0, #0f4552, transparent), #062029;
+    box-shadow: -18px 0 46px rgb(0 0 0 / 0.75);
+  }
+  .drawer-head {
+    border-bottom: 1px solid var(--na-line);
+  }
+  dialog {
+    color: var(--na-pearl);
+  }
+  dialog::after {
+    display: none;
+  }
+  dialog::backdrop {
+    background: rgb(1 10 15 / 0.74);
+  }
+  .drawer-head h2,
+  dialog h2,
+  .set-head,
+  :is(.dc-tag, .lab-tag, .keys-tag, .cue-tag, .cmt-tag, .ln-tag),
+  .dc-c-title {
+    background: none;
+    color: var(--na-brass);
+    font-family: var(--head);
+    font-weight: 400;
+    font-size: calc(var(--fs) * 1.36);
+    letter-spacing: 0.8px;
+    text-shadow: 0 2px 2px #000;
+  }
+  dialog h2,
+  .set-head {
+    padding: 10px 16px 7px;
+    border-bottom: 1px solid var(--na-line);
+  }
+  dialog p {
+    color: var(--na-pearl);
+  }
+  .set-label {
+    color: var(--na-brass);
+    font-family: var(--head);
+    font-size: calc(var(--fs) * 1.16);
+    letter-spacing: 0.8px;
+  }
+  .set-row.set-unused :is(.set-label, .seg) {
+    opacity: 0.55;
+  }
+  .settings-pop .set-row > .seg {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .settings-pop .set-row > .seg button {
+    flex: 1 0 28%;
+    min-width: 0;
+    margin: 0;
+    letter-spacing: 0.3px;
+  }
+  .settings-pop .set-row > .seg.seg-many button {
+    flex: 1 1 auto;
+    min-width: max-content;
+    padding-inline: 9px;
+  }
+  .settings-pop {
+    overflow-x: hidden;
+  }
+  /* Small actions inside a line of figures are words, not buttons. */
+  .ms-toggle,
+  .ms-sub button {
+    border: 0;
+    padding: 0 2px;
+    background: none;
+    box-shadow: none;
+    font-weight: 400;
+    letter-spacing: 0.4px;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    color: var(--na-brass);
+  }
+  .op-title:not(:focus) {
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  #left .crew > h2:first-of-type > .crew-h-extra {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .seg button.on,
+  .docs .dc-seg button.on,
+  .cmt-filters button.on,
+  .dc-tpls button.on,
+  .sys-mute.on {
+    border-color: var(--na-brass);
+    background: var(--na-lamp);
+    color: var(--na-lamp-ink);
+    text-shadow: none;
+  }
+  :is(input[type='checkbox'], input[type='radio'], input[type='range']) {
+    accent-color: #f0705a;
+    box-shadow: none;
+  }
+  input[type='range'] {
+    border: 0;
+    background: transparent;
+  }
+  .dc-pm input[type='checkbox']:checked {
+    border-color: var(--na-brass);
+    background: #c2412e;
+  }
+
+  /* Picked row in a list: the light of a lamp falls on it. */
+  .ln-row.on,
+  .slash-row.on,
+  .docs .dc-row.sel,
+  .docs .dc-row:active,
+  .fx-row > .fx-main:active,
+  .fx-row > .fx-at:active {
+    background: linear-gradient(90deg, rgb(246 195 92 / 0.42), rgb(246 195 92 / 0.08));
+    box-shadow: inset 3px 0 0 #ffd577;
+    color: #ffffff;
+  }
+  .ln-row.on *,
+  .ln-row.on .ln-ico::before,
+  .slash-row.on *,
+  .docs .dc-row:active * {
+    color: #ffffff;
+  }
+  .h-title {
+    color: #f6fffb;
+  }
+  .h-snip mark {
+    background: rgb(246 195 92 / 0.4);
+    color: #ffffff;
+  }
+  :is(.cmt-card, .jb-card, .lab-card, .lab-chart, .lab-table-wrap, .keys-suggest, .un, .un-card, .un-disk, .st-tile, .cal-card) {
+    border-radius: 11px;
+    border-color: rgb(131 230 226 / 0.26);
+    background: rgb(131 230 226 / 0.05);
+  }
+  :is(.cmt-card.cmt-new, .lab-card.lab-top, .jb-card.jb-is-run) {
+    border-color: var(--na-brass);
+  }
+  :is(.jb-card.jb-is-bad, .un-disk.un-bad) {
+    border-color: #f0705a;
+  }
+  .un-disk.un-warm {
+    border-color: var(--na-amber);
+  }
+
+  /* Small signs: round, like everything on board. */
+  :is(.st-badge, .jb-lamp, .un-lamp, .un-tag, .un-chip, .un-disk-temp, .st-lamp, .cmt-pill, .cmt-btnlink, .today-new) {
+    border-radius: 9px;
+  }
+  .lab-bar-fill {
+    border-radius: 0 6px 6px 0;
+  }
+  :is(.un-tag, .un-chip, .un-lamp, .jb-lamp, .st-lamp, .today-new) {
+    padding-inline: 8px;
+  }
+
+  /* States: red = wrong, orange = look */
+  :is(.jb-bad, .st-down .st-lamp, .un-lamp.un-down, .un-lv-alert .un-tag, .un-chip.un-badchip, .dc-st-conflict, .dc-st-error, .un-disk-temp.un-hot, .un-g.un-hot .un-k, .un-kv.un-hot .un-kvv) {
+    border-color: #f0705a;
+    background: #c2412e;
+    color: #f6fffb;
+  }
+  :is(.un-g.un-hot, .sys-g.hot, .sys-disk.hot, .ms-ctx.hot) .seg.on,
+  :is(.use-sec.hot, .use-pl.hot) .use-bar .seg.on,
+  .pg-use.hot .pg-use-bar i.on,
+  .pg-ctx.hot .pg-ctx-bar i.on {
+    background: linear-gradient(180deg, #ffe2a0, #ff7a1e 50%, #b03c06);
+  }
+  :is(.sys-g.hot .sys-k, .use-sec.hot .ms-h-label, .pg-use.hot .pg-use-k) {
+    background: #c2412e;
+    color: #f6fffb;
+  }
+  .st-badge {
+    background: var(--na-amber);
+    color: var(--na-ink);
+    text-shadow: none;
+  }
+  :is(.site-remove, .project-delete, .pf-row .pf-delete, .jb-card button.jb-delete) {
+    color: #ffb5a4;
+  }
+  .jb-card button.jb-sure,
+  body.offline #center::before {
+    border-color: #f0705a;
+    background: #c2412e;
+    color: #f6fffb;
+  }
+  :is(.site-err, .lab-err, .mcp-error, .fx-err, .use-error, .side-error, .sys-error) {
+    color: var(--na-coral);
+  }
+  .toast {
+    border: 1px solid var(--na-brass);
+    border-left-width: 4px;
+    border-radius: 12px;
+    background: var(--na-solid);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.75);
+    color: #f6fffb;
+  }
+  #log > .empty::after {
+    background: #f0705a;
+    box-shadow: 0 0 8px rgb(255 154 133 / 0.8);
+  }
+  :is(.cv-rb-badge, .lab-rank, .cv-tag) {
+    background: rgb(236 194 116 / 0.22);
+    color: #ffe2a0;
+  }
+  .cal-day.sel {
+    outline-color: var(--na-brass);
+  }
+  .cal-day.now .cal-num {
+    background: #c2412e;
+    color: #f6fffb;
+  }
+
+  /* Login */
+  .login-head {
+    border-bottom: 1px solid var(--na-line);
+    background: none;
+    color: var(--na-brass);
+    font-family: var(--head);
+    font-weight: 400;
+    font-size: calc(var(--fs) * 1.5);
+    text-shadow: 0 2px 2px #000;
+  }
+  .login-tag,
+  .login-sys {
+    color: var(--na-dim);
+  }
+  .login-sys::after {
+    background: #f0705a;
+  }
+
+  /* A creature at the end of a page: the octopus on the big screens, a glass star of the sea in the drawers (both Ernst
+     Haeckel, 1904). After the content, never behind it. */
+  :is(.lab-main, .keys-main, .cmt-main, .cue-main, .dc-empty, .ln-list)::after,
+  :is(.history-list, .jb-list, .mcp-list, .use-body, .st-body)::after {
+    content: '';
+    display: block;
+    flex: none;
+    grid-column: 1 / -1;
+    align-self: center;
+    width: min(290px, 66%);
+    aspect-ratio: 442 / 420;
+    margin: 34px auto 18px;
+    background: url(./art/nautilus/octopus.webp) 50% 50% / contain no-repeat;
+    filter: drop-shadow(0 5px 9px rgb(0 0 0 / 0.7));
+  }
+  :is(.history-list, .jb-list, .mcp-list, .use-body, .st-body)::after {
+    width: 168px;
+    aspect-ratio: 645 / 620;
+    background-image: url(./art/nautilus/sun.webp);
+  }
+  /* A drawer opens behind a pipe of its own. */
+  @media (min-width: 821px) {
+    .drawer {
+      padding-left: 30px;
+      border-left: 0;
+    }
+    .drawer::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: -10px;
+      box-sizing: border-box;
+      width: 34px;
+      border: 0 solid transparent;
+      border-width: 34px 0 77px;
+      background:
+        url(./art/nautilus/pipe-top.webp) 50% 0 / 34px 34px no-repeat border-box,
+        url(./art/nautilus/pipe-base.webp) 50% 100% / 34px 77px no-repeat border-box,
+        url(./art/nautilus/pipe-mid.webp) 50% 0 / 34px 93px round padding-box;
+      filter: drop-shadow(0 0 5px rgb(0 0 0 / 0.9));
+      pointer-events: none;
+    }
+  }
+  /* An empty chat is the title page of the voyage. */
+  #log > .empty {
+    box-sizing: border-box;
+    width: min(500px, 100%);
+    margin: clamp(8px, 11vh, 130px) auto 0;
+    padding: 22px 26px 20px;
+    border: 12px solid transparent;
+    border-image: url(./art/nautilus/frame-big.webp) 60 / 22px;
+    border-radius: 14px;
+    background: radial-gradient(ellipse 80% 60% at 50% 30%, rgb(26 104 116 / 0.75), transparent), rgb(4 27 35 / 0.92);
+    background-clip: border-box;
+    background-origin: border-box;
+    text-align: center;
+    overflow-wrap: anywhere;
+    &::before {
+      content: '';
+      display: block;
+      width: min(290px, 80%);
+      aspect-ratio: 442 / 420;
+      margin: 0 auto 14px;
+      background: url(./art/nautilus/octopus.webp) 50% 50% / contain no-repeat;
+      filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.75));
+    }
+  }
+  /* The login page is a hatch, and somebody sits on it. */
+  .login-box {
+    position: relative;
+    margin-top: 150px;
+    padding-top: 24px;
+    &::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% - 26px);
+      width: 190px;
+      aspect-ratio: 442 / 420;
+      margin-left: -95px;
+      background: url(./art/nautilus/octopus.webp) 50% 50% / contain no-repeat;
+      filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.8));
+    }
+  }
+  /* Words behind a heading need the room of the wave. */
+  #left :is(.crew-h, .ms-h):has(> .crew-h-extra:not(:empty))::after {
+    display: none;
+  }
+  .dc-empty {
+    flex-direction: column;
+  }
+  .dc-empty::after {
+    flex: none;
+    margin: 22px 0 0;
+  }
+  .login-tag {
+    font-family: var(--font);
+  }
+  /* The narrow left panel: words before room. */
+  #left {
+    overflow-x: hidden;
+  }
+  #left .op-head {
+    gap: 4px;
+  }
+  #left .op-title {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 0;
+  }
+  #left .op-name {
+    letter-spacing: 0.3px;
+  }
+  #left :is(.op-tag, .agent-tag) {
+    padding-inline: 4px;
+    font-size: calc(var(--fs) * 0.66);
+    letter-spacing: 0;
+  }
+  #left .crew-h {
+    gap: 7px;
+  }
+  #left .crew-h-extra {
+    margin-left: auto;
+    font-size: calc(var(--fs) * 0.76);
+    letter-spacing: 0;
+  }
+  #left .today-new {
+    padding: 0 5px;
+    font-family: var(--font);
+    font-size: calc(var(--fs) * 0.72);
+    letter-spacing: 0;
+  }
+  .cv-rb-label {
+    font-size: calc(var(--fs) * 0.6);
+    letter-spacing: 0;
+  }
+  .drawer-head {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 820px), (pointer: coarse) and (max-width: 1150px) {
+    /* The side panels slide over the chat: solid, so no text shows through. */
+    #left,
+    #right {
+      background: var(--na-solid);
+      box-shadow: 0 0 50px #000;
+    }
+    .drawer-head h2 {
+      white-space: nowrap;
+    }
+  }
+  @container (max-width: 560px) {
+    /* Equal cells, so the letters follow the width of the screen; six buttons while Claude works. */
+    #composer .composer-tools > button {
+      padding-inline: 0;
+      letter-spacing: 0;
+      font-size: min(calc(var(--fs) * 0.8), 3.7cqw);
+    }
+    #composer.busy .composer-tools > button {
+      letter-spacing: -0.1px;
+      font-size: min(calc(var(--fs) * 0.8), 3cqw);
+    }
+  }
+}
+
+/* A chat between two open panels: CLEAN only while there is something to clean, a little less room in the buttons. */
+@container (min-width: 561px) and (max-width: 1000px) {
+  html[data-theme='nautilus'] #composer {
+    #cleanup {
+      order: 1;
+    }
+    #dictate,
+    #stop,
+    #send {
+      order: 2;
+    }
+    #cleanup:disabled,
+    #cleanup .clean-long {
+      display: none;
+    }
+    #cleanup .clean-short {
+      display: inline;
+    }
+    .composer-tools {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .composer-tools > button {
+      padding-inline: 9px;
+      letter-spacing: 0.2px;
+    }
+    .composer-tools > select {
+      min-width: max-content;
+      max-width: none;
+      padding-inline: 9px 27px;
+      letter-spacing: 0.2px;
+    }
+    #attach {
+      margin-right: auto;
+    }
+  }
+}
+/* Less room yet, or large text: smaller letters in the buttons, so SEND stays in the row (Firefox needs a little more
+   room than Chromium). */
+@container (min-width: 561px) and (max-width: 860px) {
+  html[data-theme='nautilus'] #composer .composer-tools > :is(button, select) {
+    padding-left: 7px;
+    font-size: calc(var(--fs) * 0.9);
+    letter-spacing: 0;
+  }
+  html[data-theme='nautilus'][data-size='l'] #composer .composer-tools > :is(button, select) {
+    font-size: calc(var(--fs) * 0.8);
+  }
+  html[data-theme='nautilus'] #composer .composer-tools > button {
+    padding-right: 7px;
+  }
+}
+/* That is not enough: the pickers keep their whole words on a row of their own. */
+@container (min-width: 561px) and (max-width: 645px) {
+  html[data-theme='nautilus'] #composer .composer-tools {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    &::before {
+      content: '';
+      order: 1;
+      flex: 0 0 100%;
+      height: 0;
+      margin-bottom: -4px;
+    }
+    > select {
+      min-width: max-content;
+      max-width: none;
+    }
+  }
+}
+
+/* One slow stroke up and across, and back with the current. */
+@keyframes na-swim {
+  0% {
+    transform: translate3d(0, 5vh, 0) rotate(-5deg);
+  }
+  40% {
+    transform: translate3d(14px, -2vh, 0) rotate(3deg) scale(0.97, 1.03);
+  }
+  70% {
+    transform: translate3d(-10px, -7vh, 0) rotate(-1deg) scale(1.02, 0.98);
+  }
+  100% {
+    transform: translate3d(18px, -14vh, 0) rotate(6deg);
+  }
+}
+
+@keyframes na-sail {
+  from {
+    transform: translateX(-48px);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes na-wheel {
+  from {
+    transform: rotate(-200deg);
+  }
+}
+
+/* A small window: one jellyfish, behind the messages. */
+@media (max-width: 1500px) {
+  html[data-theme='nautilus'] body::before {
+    display: none;
+  }
+}
+@media (max-width: 820px), (pointer: coarse) and (max-width: 1150px) {
+  html[data-theme='nautilus'] body::after {
+    right: -60px;
+    width: 220px;
+    height: 293px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme='nautilus'] body::before,
+  html[data-theme='nautilus'] body::after,
+  html[data-theme='nautilus'] #progress.live .pg-bar::after,
+  html[data-theme='nautilus'] #log > .item::before {
+    animation: none;
+  }
+}
+
+/* The phone: YOU stays one word. */
+html[data-theme='nautilus'] .item.user .who > span:first-child {
+  flex: none;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  html[data-theme='nautilus'] .item.user .who-btns button {
+    padding-inline: 7px;
+    font-family: var(--font);
+    font-size: calc(var(--fs) * 0.7);
+    letter-spacing: 0;
+  }
+}

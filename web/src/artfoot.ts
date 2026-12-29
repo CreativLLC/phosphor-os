@@ -2,7 +2,8 @@ import { PRINTS, type Art } from './artlist.ts';
 import { el } from './ui.ts';
 
 // The foot of the left panel (art.css): one very small line with the title and the artist of the picture behind the windows
-// (themeart.ts). In DUNGEON also a framed picture (artlist.ts) that changes by itself; a click shows the next one.
+// (themeart.ts). DUNGEON and NAUTILUS also have a framed picture (PRINTS in artlist.ts) that changes by itself; a click shows the
+// next one.
 
 const TURN = 3 * 60_000; // how long one framed picture stays
 type Which = 'print' | 'back';
@@ -25,10 +26,11 @@ export function credit(which: Which, a: Art | undefined): void {
 function show(): void {
   clearTimeout(timer);
   if (!frame) return;
-  frame.hidden = document.documentElement.dataset.theme !== 'dungeon';
-  if (frame.hidden) return credit('print', undefined);
+  const set = PRINTS[document.documentElement.dataset.theme ?? ''];
+  frame.hidden = !set;
+  if (!set) return credit('print', undefined);
   timer = setTimeout(show, TURN - (Date.now() % TURN) + 100);
-  const a = PRINTS[(Math.floor(Date.now() / TURN) + step) % PRINTS.length];
+  const a = set[(Math.floor(Date.now() / TURN) + step) % set.length];
   if (shown === a.id) return credit('print', a);
   shown = a.id;
   const box = frame;

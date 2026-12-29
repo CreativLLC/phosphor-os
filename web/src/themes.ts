@@ -30,8 +30,8 @@ export type Theme = {
   phosphor: boolean; // an amber/green style screen: sets data-phosphor too
   crt: boolean; // CRT effects (scanlines, glow, curve, flicker) apply; false = flat panel, the CRT setting waits
   accent: boolean; // the ACCENT COLOR setting applies; false = the theme sets --accent itself
-  sounds: 'blip' | 'chirp' | 'console' | 'synth' | 'lute' | 'hall' | 'glass'; // sound set in sound.ts
-  boot: 'terminal' | 'lcars' | 'city' | 'quest' | 'book' | 'gate' | 'ring'; // boot screen in boot.ts
+  sounds: 'blip' | 'chirp' | 'console' | 'synth' | 'lute' | 'hall' | 'sonar' | 'glass'; // sound set in sound.ts
+  boot: 'terminal' | 'lcars' | 'city' | 'quest' | 'book' | 'gate' | 'dive' | 'ring'; // boot screen in boot.ts
 };
 
 // MODERN in one more color (themes/modern.colors.css, where its colors are).
@@ -46,6 +46,7 @@ export const THEMES = [
   { id: 'quest', label: '16-BIT', title: '16-bit role-playing game: blue windows, pixel type, a pixel world behind', screen: '#0a0b48', phosphor: false, crt: false, accent: false, sounds: 'console', boot: 'quest' },
   { id: 'parchment', label: 'PARCHMENT', title: 'An old book on a map table: warm paper, brown ink, red titles (light)', screen: '#cdb07a', phosphor: false, crt: false, accent: false, sounds: 'lute', boot: 'book' },
   { id: 'dungeon', label: 'DUNGEON', title: 'Old school high fantasy: black leather, iron and gold, blood red, gothic titles', screen: '#17120e', phosphor: false, crt: false, accent: false, sounds: 'hall', boot: 'gate' },
+  { id: 'nautilus', label: 'NAUTILUS', title: 'A brass submarine in the deep sea: portholes, pipes, jellyfish and an octopus', screen: '#04202a', phosphor: false, crt: false, accent: false, sounds: 'sonar', boot: 'dive' },
   modern('white', 'WHITE', 'white paper and black ink (light)', '#f1f1ef', ['#ffffff', '#111110', '#9b9b94', '#45453f']),
   modern('sand', 'SAND', 'warm paper, coffee ink, a sea-green glow (light)', '#ede4d4', ['#fcf8f0', '#0e7c78', '#57b8a5', '#d8a24a']),
   modern('sage', 'SAGE', 'pale sage, forest ink, a leaf-green glow (light)', '#dfe8dd', ['#f8fbf6', '#2a7d4f', '#86c79a', '#3f93a8']),

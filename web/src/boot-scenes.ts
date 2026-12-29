@@ -79,6 +79,32 @@ export function startGateBoot(html: HTMLElement): void {
   playBoot(html, bootBox('db', part('db-art'), hall, gate('left'), gate('right'), part('db-beam'), part('db-column left'), part('db-column right')), 2500);
 }
 
+// NAUTILUS: the dive. Bright water rises past a porthole, then the deep sea and its lights; the depth and the checks run
+// under it. At the end you go through the glass.
+export function startDiveBoot(html: HTMLElement): void {
+  const DEEP = 6000;
+  const port = part('nb-port');
+  const glass = part('nb-glass');
+  glass.append(part('nb-sea', undefined, 750), part('nb-water'), part('nb-jelly', undefined, 500));
+  for (let i = 0; i < 9; i++) {
+    const b = part('nb-bubble', undefined, i * 130);
+    b.style.setProperty('--x', `${(i * 37 + 9) % 92}%`);
+    b.style.setProperty('--s', `${7 + ((i * 5) % 13)}px`);
+    glass.append(b);
+  }
+  port.append(glass);
+  const depth = part('nb-depth', '0 m');
+  const start = performance.now();
+  const sink = setInterval(() => {
+    const t = Math.min(1, (performance.now() - start) / 1700);
+    depth.textContent = `${Math.round((DEEP * t * t * (3 - 2 * t)) / 10) * 10} m`;
+    if (t === 1) clearInterval(sink);
+  }, 40);
+  const text = part('nb-text');
+  text.append(part('nb-title', 'PHOSPHOR-OS', 150), depth, checks('nb-checks', 350, 90));
+  playBoot(html, bootBox('nb', port, text), 2450, () => clearInterval(sink));
+}
+
 // MODERN: the ring of light closes, then it lights the page.
 export function startRingBoot(html: HTMLElement): void {
   const room = part('hb-room');

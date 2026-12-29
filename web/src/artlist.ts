@@ -124,11 +124,28 @@ const modern = art(back, [
   ['swan', 'The Swan, No. 17', '1915', 'Hilma af Klint', 'Hilma_af_Klint,_1915,_Svanen,_No._17.jpg'],
 ]);
 
-// The pictures behind the windows, per set (setOf() in themeart.ts).
-export const BACK: Record<string, Art[]> = { amber: screen, green: screen, lcars, cyber, quest, parchment, dungeon, modern };
+// NAUTILUS: the sea animals of Ernst Haeckel, two sea paintings, and the first drawings of Verne's book (the plate number in
+// the scan of the French national library).
+const verne = (plate: number) =>
+  `Illustrations_de_Vingt_mille_lieues_sous_les_mers_-_A._de_Neuville,_Riou,_dess._;_Hildibrand,_grav._;_Jules_Verne,_aut._du_texte_-_btv1b2200238g_(${String(plate).padStart(3, '0')}_of_113).jpg`;
+const nautilus = art(back, [
+  ['nemo-fishes', 'Fishes in the light of the Nautilus', '1871', 'A. de Neuville', verne(30)],
+  ['anemones', 'Sea anemones', '1904', 'Ernst Haeckel', 'Haeckel_Actiniae.jpg'],
+  ['ninth-wave', 'The Ninth Wave', '1850', 'Ivan Aivazovsky', 'Hovhannes_Aivazovsky_-_The_Ninth_Wave_-_Google_Art_Project.jpg'],
+  ['medusae', 'Jellyfish', '1904', 'Ernst Haeckel', 'Haeckel_Discomedusae_88.jpg'],
+  ['nemo-walk', 'A walk on the sea floor', '1871', 'A. de Neuville', verne(34)],
+  ['sea-floor', 'Fishes', '1904', 'Ernst Haeckel', 'Haeckel_Teleostei.jpg'],
+  ['neptune', 'Neptune\'s Horses', '1892', 'Walter Crane', 'Neptune%E2%80%99s_Horses_(1892)_by_Walter_Crane.jpg'],
+  ['glass-jellies', 'Glass jellyfish', '1904', 'Ernst Haeckel', 'Haeckel_Leptomedusae.jpg'],
+  ['nemo-divers', 'On the sand', '1871', 'A. de Neuville', verne(37)],
+  ['shells', 'Sea snails', '1904', 'Ernst Haeckel', 'Haeckel_Prosobranchia.jpg'],
+]);
 
-// The framed picture at the foot of the left panel in DUNGEON.
-export const PRINTS = art(print, [
+// The pictures behind the windows, per set (setOf() in themeart.ts).
+export const BACK: Record<string, Art[]> = { amber: screen, green: screen, lcars, cyber, quest, parchment, dungeon, nautilus, modern };
+
+// The framed picture at the foot of the left panel in DUNGEON (a gold frame) and in NAUTILUS (the porthole).
+const dungeonPrints = art(print, [
   ['knight-dragon', 'The Knight and the Dragon', '1894', 'Walter Crane', 'https://archive.org/details/spensersfaeriequ01spenuoft', '50% 34%'],
   ['crystal-ball', 'The Crystal Ball', '1902', 'J. W. Waterhouse', 'John_William_Waterhouse_-_The_Crystal_Ball.JPG', '60% 14%'],
   ['knight-death', 'Knight, Death and the Devil', '1513', 'Albrecht Dürer', 'Albrecht_D%C3%BCrer,_Knight,_Death_and_Devil,_1513,_NGA_6637.jpg', '50% 30%'],
@@ -180,3 +197,29 @@ export const PRINTS = art(print, [
   ['jason', 'Jason and Medea', '1907', 'J. W. Waterhouse', 'Jason_and_Medea_-_John_William_Waterhouse.jpg', '30% 16%'],
   ['wyeth-306', 'The Boy\'s King Arthur', '1922', 'N. C. Wyeth', 'Boys_King_Arthur_-_N._C._Wyeth_-_p306.jpg', '55% 88%'],
 ]);
+
+const nautilusPrints = art(print, [
+  ['nemo-25', 'A window on the deep', '1871', 'A. de Neuville and É. Riou', verne(29)],
+  ['nemo-66', 'Fishes at the window', '1871', 'A. de Neuville and É. Riou', verne(70)],
+  ['nemo-98', 'The giant squid at the window', '1871', 'A. de Neuville and É. Riou', verne(102)],
+  ['nemo-26', 'Fishes of the deep', '1871', 'A. de Neuville and É. Riou', verne(30)],
+  ['nemo-97', 'The giant squid and the Alecton', '1871', 'A. de Neuville and É. Riou', verne(101)],
+  ['nemo-20', 'The engine room', '1871', 'A. de Neuville and É. Riou', verne(24)],
+  ['nemo-30', 'A walk on the sea floor', '1871', 'A. de Neuville and É. Riou', verne(34)],
+  ['nemo-34', 'The light of the Nautilus', '1871', 'A. de Neuville and É. Riou', verne(38)],
+  ['nemo-65', 'Captain Nemo\'s treasure', '1871', 'A. de Neuville and É. Riou', verne(69)],
+  ['nemo-31', 'The giant sea spider', '1871', 'A. de Neuville and É. Riou', verne(35)],
+  ['nemo-67', 'The sea floor', '1871', 'A. de Neuville and É. Riou', verne(71)],
+  ['nemo-17', 'The library', '1871', 'A. de Neuville and É. Riou', verne(21)],
+  ['nemo-75', 'Atlantis', '1871', 'A. de Neuville and É. Riou', verne(79)],
+  ['nemo-84', 'A whale', '1871', 'A. de Neuville and É. Riou', verne(88)],
+  ['nemo-18', 'The great salon', '1871', 'A. de Neuville and É. Riou', verne(22)],
+  ['nemo-56', 'The giant clam', '1871', 'A. de Neuville and É. Riou', verne(60)],
+  ['nemo-99', 'The arm on the stairs', '1871', 'A. de Neuville and É. Riou', verne(103)],
+  ['nemo-69', 'Ruins under the sea', '1871', 'A. de Neuville and É. Riou', verne(73)],
+  ['nemo-33', 'On the sand', '1871', 'A. de Neuville and É. Riou', verne(37)],
+  ['nemo-100', 'The fight with the giant squids', '1871', 'A. de Neuville and É. Riou', verne(104)],
+  ['nemo-16', 'The dining room', '1871', 'A. de Neuville and É. Riou', verne(20)],
+]);
+
+export const PRINTS: Record<string, Art[]> = { dungeon: dungeonPrints, nautilus: nautilusPrints };

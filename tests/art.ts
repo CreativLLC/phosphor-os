@@ -81,7 +81,7 @@ ok('none stays none', pickArt('none', ['x.png'], built, 0) === 'none');
 ok('all MODERN colors share one set', setOf('modern-plum') === 'modern' && setOf('dungeon') === 'dungeon');
 
 // The built-in pictures (web/src/artlist.ts)
-const all = [...Object.values(BACK).flat(), ...PRINTS];
+const all = [...Object.values(BACK).flat(), ...Object.values(PRINTS).flat()];
 const files = new Set(all.map((a) => fileURLToPath(a.url)));
 const doc = readFileSync(new URL('../docs/ART.md', import.meta.url), 'utf8');
 // themes.ts itself needs Vite (import.meta.glob): its ids are read as text.
@@ -90,7 +90,7 @@ ok('every theme has pictures', themes.length > 7 && themes.every((t) => (BACK[se
 ok('every picture file is there', [...files].every((f) => existsSync(f)), [...files].filter((f) => !existsSync(f)));
 const there = ['pixel', 'back', 'prints'].flatMap((d) => readdirSync(new URL(`../web/src/themes/art/${d}`, import.meta.url)).map((f) => fileURLToPath(new URL(`../web/src/themes/art/${d}/${f}`, import.meta.url))));
 ok('no picture file without a line in the list', there.every((f) => files.has(f)), there.filter((f) => !files.has(f)));
-ok('no name twice in a set', [...Object.values(BACK), PRINTS].every((set) => new Set(set.map((a) => a.id)).size === set.length));
+ok('no name twice in a set', [...Object.values(BACK), ...Object.values(PRINTS)].every((set) => new Set(set.map((a) => a.id)).size === set.length));
 ok('every picture has a title, an artist and an https page', all.every((a) => a.label && a.by && new URL(a.page).protocol === 'https:'));
 const unnamed = all.filter((a) => !doc.includes(a.page.replaceAll('(', '%28').replaceAll(')', '%29'))).map((a) => a.id);
 ok('docs/ART.md names every picture', unnamed.length === 0, unnamed);

@@ -6,6 +6,7 @@ import type { Activity } from '../sceneplan.ts';
 import { loft, NETRUNNER, STREET } from './casts/cyber.ts';
 import { hall, PARTY, WIZARD } from './casts/dungeon.ts';
 import { bridge, OFFICER, WORLDS } from './casts/lcars.ts';
+import { DIVER, hull, SHIPMATES } from './casts/nautilus.ts';
 import { library, OWL, WOOD } from './casts/parchment.ts';
 import { country, FRIENDS, HERO } from './casts/quest.ts';
 import type { CrewKind } from './crew.ts';
@@ -23,6 +24,7 @@ const CASTS: Record<string, readonly [Kit, Troupe, Room]> = {
   cyber: [NETRUNNER, STREET, loft],
   lcars: [OFFICER, WORLDS, bridge],
   parchment: [OWL, WOOD, library],
+  nautilus: [DIVER, SHIPMATES, hull],
 };
 export const CAST_THEMES: readonly string[] = Object.keys(CASTS);
 

@@ -242,6 +242,7 @@ html[data-theme='dungeon'] {
       #0b0705 var(--art, url(./art/back/pandemonium.webp)) center / cover no-repeat fixed;
     text-shadow: none;
     font-variant-numeric: lining-nums;
+    isolation: isolate; /* the light of the torches lies above the picture, not under it */
   }
   body::before,
   body::after {
@@ -574,12 +575,12 @@ html[data-theme='dungeon'] {
   #art-foot {
     display: flex;
     position: static;
-    flex: 1 0 auto;
+    flex: 1 0 168px;
     flex-direction: column;
     padding: 14px 0 8px 10px;
   }
   .art-print {
-    flex: 1 0 190px;
+    flex: 1 1 0;
     max-height: 372px;
     margin-bottom: 5px;
     border-radius: 0;

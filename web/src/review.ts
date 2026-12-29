@@ -3,7 +3,7 @@ import { openCards, type ReviewAnswer, type ReviewResponse, type RuleCard } from
 import { demoReview } from './demo.ts';
 import { addLauncherCommands } from './launcher.ts';
 import { store } from './store.ts';
-import { button, el, elc, elsay, toast } from './ui.ts';
+import { button, caps, el, elc, elsay, toast } from './ui.ts';
 
 // RULES TO CHECK (server/review.ts): once a week a short list of what the user had to correct, as rules. A quiet button
 // in the left column says how many wait (hidden when none do); it opens a box with one card per rule: YES, NO, CHANGE. Nothing is
@@ -46,7 +46,7 @@ function render(): void {
   const n = openCards(data).length;
   root.hidden = !n;
   if (n) {
-    const b = button(`${n} ${n === 1 ? 'RULE' : 'RULES'} FOR CLAUDE: YES OR NO?`, openReview, 'rv-open');
+    const b = caps(button('', openReview, 'rv-open'), `${n} ${n === 1 ? 'RULE' : 'RULES'} FOR CLAUDE: YES OR NO?`, `${n} ${n === 1 ? 'rule' : 'rules'} for Claude: yes or no?`);
     b.title = 'What you had to correct lately, as rules for Claude. Claude uses a rule only after your yes.';
     root.replaceChildren(b);
   }

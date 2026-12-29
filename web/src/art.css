@@ -16,7 +16,8 @@ html:is([data-phosphor], [data-theme='lcars']) :is(.tool-group, .item.note) {
   opacity: 1;
 }
 
-/* The foot of the left panel (artfoot.ts): who made the pictures. The framed picture is in themes/dungeon.css. */
+/* The foot of the left panel (artfoot.ts): who made the pictures. The framed picture is in themes/dungeon.css and
+   themes/nautilus.css. */
 
 /* At the bottom of the panel, also when the panel is not full. */
 #art-foot {

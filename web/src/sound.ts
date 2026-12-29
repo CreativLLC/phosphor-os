@@ -7,8 +7,8 @@ import { currentTheme, type Theme } from './themes.ts';
 // - two-tone alert when a tab starts waiting for you (permission or question)
 // - short chime when Claude finishes in a tab
 // Phosphor themes get square-wave blips; LCARS short sine chirps that slide in pitch; 16-BIT menu ticks and little
-// tunes with an echo; CYBER low synth swells; PARCHMENT a quill and a lute; DUNGEON iron, a horn and a bell; MODERN
-// glass (themes.ts 'sounds').
+// tunes with an echo; CYBER low synth swells; PARCHMENT a quill and a lute; DUNGEON iron, a horn and a bell; NAUTILUS
+// bubbles and a sonar; MODERN glass (themes.ts 'sounds').
 // Also puts "(!) " in front of the page title while any tab is waiting.
 // Browsers only allow sound after the user has tapped or pressed a key, so nothing plays before that.
 
@@ -140,6 +140,19 @@ function scratch(at: number, dur: number, band: number, vol: number): void {
   src.start(t);
 }
 
+// A bubble: a short round note that jumps up. The small ones are higher.
+function bubble(freq: number, at: number, vol: number): void {
+  tone(freq, at, 0.075, 'sine', vol, freq * 2.1);
+}
+
+// A sonar ping, and the same from the wall of a deep valley, twice, softer.
+function ping(freq: number, vol: number): void {
+  for (const [at, part, length] of [[0, 1, 0.9], [0.42, 0.28, 0.7], [0.84, 0.09, 0.6]] as const) {
+    tone(freq, at, length, 'sine', vol * part, freq * 0.985);
+    tone(freq * 2.01, at, length * 0.3, 'sine', vol * part * 0.18, freq * 2);
+  }
+}
+
 type SoundSet = { key(): void; alert(): void; done(): void };
 
 // A glass touched with a fingernail: the note and one high partial that is gone first.
@@ -232,6 +245,19 @@ const SETS: Record<Theme['sounds'], SoundSet> = {
     },
     done(): void {
       strike(220, 0, 2, 0.055);
+    },
+  },
+  sonar: {
+    key(): void {
+      bubble(420, 0, 0.09);
+      bubble(760, 0.055, 0.05);
+    },
+    alert(): void {
+      ping(1245, 0.085);
+    },
+    done(): void {
+      [330, 392, 523, 659, 988].forEach((f, i) => bubble(f, i * 0.075 + (i % 2) * 0.02, 0.085 - i * 0.008));
+      tone(659, 0.42, 0.7, 'sine', 0.05, 657);
     },
   },
   glass: {

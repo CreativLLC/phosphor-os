@@ -87,6 +87,13 @@ export const PALETTES = {
     font: "'Vollkorn', 'Palatino Linotype', Palatino, Georgia, serif", display: "'Pirata One', 'Vollkorn', Georgia, serif",
     radius: '2px', pill: '2px', frame: '#a87a2a', frameW: '2px', frameTop: '2px', frameSide: '2px', frameR: '0px', glow: 'none', logo: 'none',
   },
+  nautilus: {
+    bgRgb: '4, 32, 42', tri: { bg: '4 32 42', fg: '227 243 236', gray: '15 60 71', primary: '236 194 116', dim: '147 185 182', alert: '255 154 133', ok: '163 224 143' },
+    bg: '#04202a', raise: '#0a2c36', deep: '#021119', hover: '#11434f', text: '#e3f3ec', bright: '#f6fffb', dim: '#93b9b6', rgb: '236, 194, 116',
+    head: '#ecc274', primary: '#c2412e', onPrimary: '#ffffff', second: '#f6c35c', onSecond: '#2a1700', alert: '#ff9a85', ok: '#a3e08f',
+    font: "'Alegreya Sans', 'Gill Sans', 'Trebuchet MS', sans-serif", display: "'Amarante', 'Alegreya Sans', Georgia, serif",
+    radius: '10px', pill: '10px', frame: '#a37a35', frameW: '2px', frameTop: '2px', frameSide: '2px', frameR: '10px', glow: 'none', logo: 'none',
+  },
 };
 
 // MODERN: one shape, fifteen colors (web/src/themes/modern.colors.css). Colors as [r, g, b].
@@ -156,6 +163,11 @@ function fonts(theme) {
     ].join('\n');
   if (theme === 'dungeon')
     return [...[400, 700].map((w) => face("'Vollkorn'", `web/src/fonts/vollkorn/vollkorn-latin-${w}-normal.woff2`, w)), face("'Pirata One'", 'web/src/fonts/pirata-one/pirata-one-latin-400-normal.woff2')].join('\n');
+  if (theme === 'nautilus')
+    return [
+      ...[400, 700].map((w) => face("'Alegreya Sans'", `web/src/fonts/alegreya-sans/alegreya-sans-latin-${w}-normal.woff2`, w)),
+      face("'Amarante'", 'web/src/fonts/amarante/amarante-latin-400-normal.woff2'),
+    ].join('\n');
   if (theme.startsWith('modern-')) return face("'Geist'", 'web/src/fonts/geist/geist-latin-wght-normal.woff2', '100 900');
   return face("'RC VT323'", 'node_modules/@fontsource/vt323/files/vt323-latin-400-normal.woff2');
 }
