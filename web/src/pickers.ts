@@ -1,7 +1,8 @@
-import { AUTO_MODEL, type Effort, type ModelChoice, type TabState } from '../../shared/protocol.ts';
+import { AUTO_MODEL, type Effort, type ModelChoice, type ModelsResponse, type SigninMaker, type TabState } from '../../shared/protocol.ts';
 import { send } from './net.ts';
 import { store, watchActive } from './store.ts';
 import { waitingAttachments } from './attach.ts';
+import { signinBox } from './signin.ts';
 
 // Model and thinking-level pickers in the message box row. One choice per tab; the server saves it.
 // Words in their own case; theme.css puts them in capitals, a quiet look does not.
@@ -10,6 +11,7 @@ import { waitingAttachments } from './attach.ts';
 // Same list as EFFORTS in shared/protocol.ts (used when the model list has not loaded).
 const LEVELS: Effort[] = ['low', 'medium', 'high', 'xhigh', 'max'];
 let models: ModelChoice[] = [];
+let offers: ModelChoice[] = []; // models of makers that are not connected yet: picking one opens the sign-in window (signin.ts)
 let rerender: () => void = () => {};
 
 // PRIVATE chats (server/privatechat.ts): a chat on a model on this PC, in a closed box, that may open the private notes.
@@ -28,6 +30,47 @@ export function makePrivate(tab: string): void {
   if (!confirm('Make this chat PRIVATE? Only a model on this PC reads it, and it may open your private notes. It has no internet and no project folders. This cannot be undone.')) return rerender();
   send({ t: 'make_private', tab, attachments: files });
   rerender();
+}
+
+// The maker to connect before this chat can answer, if any. AUTO picks among Claude's models.
+const makerFor = (value: string): SigninMaker | undefined => (value === AUTO_MODEL ? models.find((m) => m.signin === 'claude') : (models.find((m) => m.value === value || m.resolved === value) ?? offers.find((m) => m.value === value)))?.signin;
+
+// A message to a chat whose maker is not connected: the window opens, and the message stays in the box. Private chats and
+// chats with a model of this PC never ask.
+export function signinFirst(t: TabState | undefined): boolean {
+  const maker = t && !t.info.private && !isLocal(t.info.model) ? makerFor(t.info.auto ? AUTO_MODEL : t.info.model) : undefined;
+  if (maker) void connect(maker);
+  return !!maker;
+}
+
+// Connect, then give this chat the picked model (gone from the maker's list by now: that maker's first one).
+async function connect(maker: SigninMaker, pick?: { tab: string; model: string }): Promise<void> {
+  const ok = await signinBox(maker);
+  if (ok) await load();
+  rerender(); // CANCEL: the picker goes back
+  if (!ok || !pick) return;
+  const model = pick.model === AUTO_MODEL || models.some((m) => m.value === pick.model) ? pick.model : models.find((m) => m.value.startsWith(`${maker}:`))?.value;
+  if (model) send({ t: 'model', tab: pick.tab, model });
+}
+
+let asked = false; // the first-start window: once per page
+async function load(): Promise<void> {
+  try {
+    const r = await fetch('/api/models');
+    if (!r.ok) return;
+    const got = (await r.json()) as Partial<ModelsResponse>;
+    models = got.models ?? [];
+    offers = got.offers ?? [];
+    canPrivate = got.canPrivate === true;
+    rerender();
+    // Nothing on this PC can answer yet: a new install.
+    if (!asked && models.length && models.every((m) => m.signin || m.value.startsWith('image:'))) {
+      asked = true;
+      if (await signinBox()) await load();
+    }
+  } catch {
+    /* server without /api/models yet: show the current model only */
+  }
 }
 
 // Demo mode has no server; it hands in a fake list.
@@ -57,7 +100,7 @@ export function mountPickers(modelSel: HTMLSelectElement, effortSel: HTMLSelectE
     const cur = tab?.info.model ?? '';
     const match = models.find((m) => m.value === cur) ?? models.find((m) => m.resolved === cur);
     const kept = !!tab?.info.private; // a PRIVATE chat: local models only
-    const modelOpts = models.filter((m) => !kept || isLocal(m.value)).map((m) => opt(m.label, m.value, m.description));
+    const modelOpts = [...models, ...offers].filter((m) => !kept || isLocal(m.value)).map((m) => opt(m.signin ? `${m.label} (log in)` : m.label, m.value, m.description));
     if (!match && cur) modelOpts.unshift(opt(shortModel(cur), cur));
     if (modelOpts.length === 0) modelOpts.push(opt('Model', ''));
     if (!kept) modelOpts.unshift(opt('Auto', AUTO_MODEL, 'Picks the model and thinking level for each message. Leans high; goes up when needed, down only on a new topic.'));
@@ -85,7 +128,10 @@ export function mountPickers(modelSel: HTMLSelectElement, effortSel: HTMLSelectE
 
   modelSel.onchange = () => {
     if (store.active && modelSel.value === MAKE_PRIVATE) return makePrivate(store.active);
-    if (store.active && modelSel.value) send({ t: 'model', tab: store.active, model: modelSel.value });
+    if (!store.active || !modelSel.value) return;
+    const maker = makerFor(modelSel.value);
+    if (maker) return void connect(maker, { tab: store.active, model: modelSel.value });
+    send({ t: 'model', tab: store.active, model: modelSel.value });
   };
   effortSel.onchange = () => {
     if (store.active && effortSel.value && effortSel.value !== AUTO_MODEL) send({ t: 'effort', tab: store.active, effort: effortSel.value as Effort });
@@ -93,18 +139,6 @@ export function mountPickers(modelSel: HTMLSelectElement, effortSel: HTMLSelectE
 
   watchActive(['info', 'meta'], render);
 
-  const load = async () => {
-    try {
-      const r = await fetch('/api/models');
-      if (!r.ok) return;
-      const got = (await r.json()) as { models?: ModelChoice[]; canPrivate?: boolean };
-      models = got.models ?? [];
-      canPrivate = got.canPrivate === true;
-      rerender();
-    } catch {
-      /* server without /api/models yet: show the current model only */
-    }
-  };
   store.on((c) => {
     if (c.kind === 'connection' && store.connected) void load();
   });

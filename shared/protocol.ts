@@ -308,8 +308,16 @@ export const isHermesModel = (v?: string): boolean => !!v?.startsWith('hermes:')
 // GPT chat models are "gpt:<Codex model slug>", e.g. "gpt:gpt-6.3-astra": the tab talks to GPT through OpenAI's Codex
 // CLI (server/gpttab.ts).
 export const isGptModel = (v?: string): boolean => !!v?.startsWith('gpt:');
-export type ModelChoice = { value: string; label: string; description: string; resolved?: string; efforts: Effort[] };
-export type ModelsResponse = { models: ModelChoice[]; canPrivate?: boolean }; // canPrivate: this PC can run a PRIVATE chat
+export type ModelChoice = { value: string; label: string; description: string; resolved?: string; efforts: Effort[]; signin?: SigninMaker }; // signin: this maker's account is not connected yet
+// offers: models of makers that are not connected; picking one opens the sign-in window. canPrivate: this PC can run a PRIVATE chat
+export type ModelsResponse = { models: ModelChoice[]; offers?: ModelChoice[]; canPrivate?: boolean };
+
+// The makers with a sign-in of their own (server/signin.ts). GET /api/signin -> SigninResponse. POST /api/signin/start and
+// /api/signin/stop { maker }.
+export type SigninMaker = 'claude' | 'gpt' | 'gemini';
+export type SigninState = 'ready' | 'login' | 'install'; // install: its program is not on this PC yet
+export type SigninRun = { phase: 'open' | 'done' | 'failed'; url?: string; error?: string }; // open: waits for the user on the maker's page (url)
+export type SigninResponse = { makers: Record<SigninMaker, { state: SigninState; run?: SigninRun; install?: { page: string; command: string } }> };
 
 // GET /api/folders
 export type FoldersResponse = { root: string; folders: { name: string; path: string }[] };

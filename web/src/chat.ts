@@ -7,6 +7,7 @@ import { askUndo } from './undo.ts';
 import { isDictating, stopDictation } from './voice.ts';
 import { setMarkdown } from './md.ts';
 import { send } from './net.ts';
+import { signinFirst } from './pickers.ts';
 import { store, watchActive } from './store.ts';
 import { getSettings } from './settings.ts';
 import { shellApi } from './shellapi.ts';
@@ -111,6 +112,7 @@ export function mountChat(logEl: HTMLElement, composer: HTMLElement): void {
       else if (!askSide(store.active, question)) return;
       return clearBox();
     }
+    if (!store.demo && signinFirst(store.current())) return; // its maker is not connected yet: the sign-in window, and the message stays in the box
     // Another copy of this chat works on the same files: the message stays in the box.
     const other = store.current() && !store.demo ? forkAtWork(store.current()!) : undefined;
     if (other) return toast(waitFor(other), 6000);

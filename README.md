@@ -100,14 +100,17 @@ change goes into the pack, so it can be undone (see [CONTRIBUTING.md](CONTRIBUTI
 |---|---|
 | The desktop | [Omarchy](https://omarchy.org) 4 on Arch (x86-64). Tested on 4.0.4 |
 | The app | Node 24. Linux: x86-64 (`setup-linux.sh --app-only`; tested on Omarchy only). Windows 10 or 11 with PowerShell. Mac: Apple Silicon and Homebrew (untested) |
-| Claude | Claude Code, logged in with your Anthropic account (`claude`, once, in a terminal). An API key may work through `ANTHROPIC_API_KEY` in `.env` (untested) |
+| Claude | Your own Claude account. Claude Code comes with the app and does the login itself, on Anthropic's page. An API key may work through `ANTHROPIC_API_KEY` in `.env` (untested) |
+| GPT, Gemini (optional) | Your own ChatGPT or Google account, and OpenAI's or Google's free command line tool. Pick one of their models: the app shows what to do |
 | The phone | [Tailscale](https://tailscale.com) on the PC and the phone, same account |
 
-Other agents (GPT, open models) are planned, not built. See [docs/AGENTS-PLAN.md](docs/AGENTS-PLAN.md).
+The model picker shows the models of all three. One marked "(log in)" is not connected yet: pick it, and a window starts the
+maker's own login in your browser. Phosphor-OS never sees or keeps a password, code or token.
 
 ## Install the desktop (Omarchy)
 
-1. Log in to Claude Code once. Open a terminal and run `claude`, log in, quit it.
+1. Log in to Claude Code once: open a terminal and run `claude`, log in, quit it. (Or skip this: the app asks on its
+   first start.)
 2. Get the code into a normal local folder (not a folder a sync client such as Nextcloud or Dropbox syncs to
    another PC; setup fills it with Linux files):
 
@@ -222,8 +225,8 @@ Talk into any app on the PC, free and with no word limit: the speech engine runs
 - Local image generator on your own GPU (AMD, about 19 GB of disk): [docs/IMAGE-MODEL.md](docs/IMAGE-MODEL.md)
 - Local video generator (short clips from words, a photo, or a clip to change; needs the image generator): [docs/VIDEO-MODEL.md](docs/VIDEO-MODEL.md)
 - Gemini pictures with a Google AI Pro or Ultra account (no API key, no GPU): [docs/IMAGE-MODEL.md](docs/IMAGE-MODEL.md#gemini-pictures-cloud-optional)
-- Gemini chat with the same account: install Google's Antigravity CLI and sign in once as for Gemini pictures, restart the server, then in a new chat pick GEMINI 4 ARGON or GEMINI 3.8 FLASH. Gemini cannot stop to ask, so the mode picker decides what it may do: ASK FIRST reads and answers, PLAN ONLY writes a plan, AUTO-EDIT may change files in the chat's folder, AUTO also runs commands in agy's sandbox, BYPASS runs anything. AUTO and BYPASS run commands only after `node scripts/agy-guards.mjs install`, which makes agy run your Claude Code PreToolUse hooks (such as a block on production writes) on every Gemini step: [docs/GEMINI-GUARDS.md](docs/GEMINI-GUARDS.md). Type `/quota` in a Gemini chat to see your Gemini limits. Details: PLAN.md, "Gemini chat".
-- GPT chat with a ChatGPT plan: install OpenAI's Codex CLI, run `codex login` once, restart the server, then in a new chat pick GPT-6.3 ASTRA (`PHOSPHOR_GPT_MODELS` picks others). GPT asks in the chat before commands and file changes, like Claude; your Claude Code PreToolUse hooks guard every GPT step, and BYPASS is offered only when there are such hooks. Details: PLAN.md, "GPT chat".
+- Gemini chat with the same account: pick a Gemini model and follow the window (it shows Google's install line and starts `agy login`). Gemini cannot stop to ask, so the mode picker decides what it may do: ASK FIRST reads and answers, PLAN ONLY writes a plan, AUTO-EDIT may change files in the chat's folder, AUTO also runs commands in agy's sandbox, BYPASS runs anything. AUTO and BYPASS run commands only after `node scripts/agy-guards.mjs install`, which makes agy run your Claude Code PreToolUse hooks (such as a block on production writes) on every Gemini step: [docs/GEMINI-GUARDS.md](docs/GEMINI-GUARDS.md). Type `/quota` in a Gemini chat to see your Gemini limits. Details: PLAN.md, "Gemini chat".
+- GPT chat with a ChatGPT plan: pick a GPT model and follow the window (it installs nothing by itself; it shows OpenAI's install line and starts `codex login`). The picker follows OpenAI's list, the newest model of each kind (`PHOSPHOR_GPT_MODELS` fixes it to your own). GPT asks in the chat before commands and file changes, like Claude; your Claude Code PreToolUse hooks guard every GPT step, and BYPASS is offered only when there are such hooks. Details: PLAN.md, "GPT chat".
 - Hermes Agent chat on your local models (browser, commands, files, under Claude Code's hooks): [docs/HERMES.md](docs/HERMES.md)
 - Settings (`PHOSPHOR_*`) are listed in `.env.example`
 
@@ -250,7 +253,7 @@ Mac: see [docs/MAC.md](docs/MAC.md#update).
 
 ## Troubleshooting
 
-1. **Chat says you are not logged in.** Run `claude` in a terminal and log in. Setup warns when it finds no login.
+1. **Chat says you are not logged in.** Reload the page and pick a Claude model marked "(log in)", or run `claude` in a terminal and log in. Setup warns when it finds no login.
 2. **The screen is stuck or Phosphor-OS does not open.** `Super + Alt + T` gives a terminal. If the whole screen
    hangs, `Ctrl + Alt + F2` is a text login; run `bash ~/phosphor-os/scripts/setup-linux.sh --undo` there.
 3. **`tailscale serve` is refused, or the phone cannot connect.** Run `sudo tailscale set --operator=$USER` once, turn

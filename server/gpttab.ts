@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EFFORTS, isGptModel, type Effort, type Item, type ModelChoice, type PatchKey, type TabState } from '../shared/protocol.ts';
 import { clampEffort } from '../shared/router.ts';
-import { DATA_DIR } from './config.ts';
+import { DATA_DIR, findTool } from './config.ts';
 import { covered, passSignals } from './cover.ts';
 import { Acp } from './hermestab.ts';
 import { codexHooks, ownerHooks, type HookGroup } from './labrun.ts';
@@ -37,7 +37,7 @@ export const noGptBypass = (why: string) => `BYPASS is not offered for this GPT 
 
 // ------------------------------------------------------------ models and modes
 
-type CacheModel = { slug?: string; display_name?: string; visibility?: string; supported_reasoning_levels?: (string | { effort?: string })[] };
+type CacheModel = { slug?: string; display_name?: string; visibility?: string; upgrade?: unknown; supported_reasoning_levels?: (string | { effort?: string })[] };
 
 // "GPT-6.3-Astra" -> "GPT-6.3 Astra": a dash before a word becomes a space, version dashes stay.
 const nice = (name: string) => name.replace(/-(?=[A-Za-z][a-z])/g, ' ');
@@ -55,18 +55,62 @@ export function gptChoices(wanted: string[], cache: CacheModel[] | null): ModelC
 
 let known: ModelChoice[] = [];
 
-// For the picker: none when Codex is not installed or not signed in, or PHOSPHOR_GPT_MODELS is "off".
-export function gptModels(): ModelChoice[] {
-  const list = process.env.PHOSPHOR_GPT_MODELS || 'gpt-6.3-astra';
-  if (list === 'off' || !existsSync(GptChat.bin) || !existsSync(join(GptChat.home, 'auth.json'))) return (known = []);
-  let cache: CacheModel[] | null = null;
+// Without PHOSPHOR_GPT_MODELS the picker follows OpenAI's own list: the newest of each kind (Astra, Sol, ...), so a new
+// model takes the place of the one before it, and a new kind shows up, by themselves. Hidden and replaced models stay out.
+const FIRST = 'gpt-6.3-astra'; // no list from Codex yet
+export function newestGpt(cache: CacheModel[] | null): string[] {
+  const best = new Map<string, { slug: string; ver: number[] }>();
+  for (const m of cache ?? []) {
+    const p = /^gpt-(\d+(?:\.\d+)*)(?:-(.+))?$/.exec(m.slug ?? '');
+    if (!p || m.upgrade || (m.visibility && m.visibility !== 'list')) continue;
+    const ver = p[1].split('.').map(Number);
+    const had = best.get(p[2] ?? '');
+    const newer = !had || (ver[0] - had.ver[0] || (ver[1] ?? 0) - (had.ver[1] ?? 0)) > 0;
+    if (newer) best.set(p[2] ?? '', { slug: m.slug!, ver });
+  }
+  const slugs = [...best.values()].map((b) => b.slug);
+  return slugs.length ? slugs : [FIRST];
+}
+
+// Codex's own list, asked from Codex itself (no message is sent, no plan use). Null: no answer.
+async function askCodex(): Promise<CacheModel[] | null> {
+  const child = spawn(...covered('gpt', GptChat.bin, ['app-server'], { cwd: homedir() }), { cwd: homedir(), stdio: ['pipe', 'pipe', 'pipe'] });
+  const rpc = new Acp(child, () => {}, () => Promise.reject(new Error('not here')), 'Codex');
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    cache = (JSON.parse(readFileSync(join(GptChat.home, 'models_cache.json'), 'utf8')) as { models?: CacheModel[] }).models ?? null;
+    const late = new Promise<never>((_, no) => (timer = setTimeout(() => no(new Error('no answer')), 15_000)));
+    const ask = (async () => {
+      await rpc.call('initialize', { clientInfo: { name: 'phosphor-os', title: 'Phosphor-OS', version: '1' } });
+      rpc.notify('initialized', {});
+      return (await rpc.call('model/list', {})) as { data?: { model?: string; displayName?: string; hidden?: boolean; upgrade?: string | null; supportedReasoningEfforts?: { reasoningEffort?: string }[] }[] };
+    })();
+    const r = await Promise.race([ask, late]);
+    const list = (r.data ?? []).map((m) => ({ slug: m.model, display_name: m.displayName, visibility: m.hidden ? 'hide' : 'list', upgrade: m.upgrade, supported_reasoning_levels: (m.supportedReasoningEfforts ?? []).map((e) => ({ effort: e.reasoningEffort })) }));
+    return list.length ? list : null;
+  } catch (e) {
+    console.warn(`GPT chat: Codex did not list its models: ${firstLine(e)}`);
+    return null;
+  } finally {
+    clearTimeout(timer);
+    child.kill();
+  }
+}
+
+// For the picker: none when Codex is not installed or not signed in, or PHOSPHOR_GPT_MODELS is "off". This one reads the
+// list Codex keeps on disk; gptList() asks Codex.
+const gptOn = () => process.env.PHOSPHOR_GPT_MODELS !== 'off' && existsSync(GptChat.bin) && existsSync(join(GptChat.home, 'auth.json'));
+export function gptModels(asked?: CacheModel[] | null): ModelChoice[] {
+  if (!gptOn()) return (known = []);
+  let cache = asked ?? null;
+  try {
+    cache ??= (JSON.parse(readFileSync(join(GptChat.home, 'models_cache.json'), 'utf8')) as { models?: CacheModel[] }).models ?? null;
   } catch {
     /* no list yet: Codex writes it on its first run */
   }
-  return (known = gptChoices(list.split(',').map((s) => s.trim()).filter(Boolean), cache));
+  const own = (process.env.PHOSPHOR_GPT_MODELS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  return (known = gptChoices(own.length ? own : newestGpt(cache), cache));
 }
+export const gptList = async (): Promise<ModelChoice[]> => (gptOn() ? gptModels(await askCodex()) : gptModels());
 
 // The tab's thinking level, held to the levels the model has ('' or none = Codex's default for it).
 const choices = () => (known.length ? known : gptModels()); // the picker may not have asked yet (a chat from before a restart)
@@ -224,7 +268,7 @@ type Run = {
 export class GptChat {
   // Codex (PHOSPHOR_CODEX, default ~/.local/bin/codex), its home (sign-in, model list), where chats and the hooks copy
   // are kept. Tests point them elsewhere.
-  static bin = process.env.PHOSPHOR_CODEX || join(homedir(), '.local', 'bin', 'codex');
+  static bin = findTool('codex', process.env.PHOSPHOR_CODEX);
   static home = process.env.CODEX_HOME || join(homedir(), '.codex');
   static dir = join(DATA_DIR, 'gpt-chats');
   static hooks = join(DATA_DIR, 'phosphor-hooks-gpt.json'); // the name is one the bridge keeps the chat's own steps away from

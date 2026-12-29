@@ -86,6 +86,7 @@ export class TestApp {
   events: ServerEvent[] = [];
   log = '';
   cookie = '';
+  extra: Record<string, string> = {}; // more for its environment
   private child?: ChildProcess;
   private ws?: WebSocket;
 
@@ -111,6 +112,7 @@ export class TestApp {
       PHOSPHOR_PORT: String(this.port), PHOSPHOR_PASSWORD: 'test-password', PHOSPHOR_CWD: this.work,
       PHOSPHOR_BRAIN: this.notes, PHOSPHOR_PRIVATE_NOTES: this.secret, PHOSPHOR_AGY: '/nonexistent/agy',
       ...(models ? { PHOSPHOR_LOCAL_URL: this.fake.url, PHOSPHOR_LOCAL_MODELS: models } : {}),
+      ...this.extra,
     };
     const c = (this.child = spawn(process.execPath, [join(REPO, 'node_modules', 'tsx', 'dist', 'cli.mjs'), join(this.dir, 'server', 'index.ts')], { cwd: this.dir, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true }));
     for (const s of [c.stdout!, c.stderr!]) s.on('data', (d) => (this.log += d));
@@ -139,7 +141,7 @@ export class TestApp {
   // Stop, and take the folders away.
   async end(): Promise<void> {
     await this.stop();
-    rmSync(this.root, { recursive: true, force: true });
+    rmSync(this.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); // a tool may still write its last file
   }
 
   private take(ev: ServerEvent): void {

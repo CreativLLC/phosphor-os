@@ -273,7 +273,7 @@ claude_login_check() {
   if [[ -f $HOME/.claude/.credentials.json ]]; then
     say "  Claude Code login: found."
   else
-    warn "No Claude Code login found (~/.claude/.credentials.json). Before using the app: run 'claude' in a terminal and log in."
+    warn "No Claude Code login found (~/.claude/.credentials.json). The app asks you to log in on its first start (or run 'claude' in a terminal now)."
   fi
 }
 

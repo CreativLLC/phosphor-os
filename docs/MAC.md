@@ -12,7 +12,7 @@ You are setting this up for the owner. Do the steps in order. Say what each step
 
 ## Install
 
-1. Log in to Claude Code once in Terminal: run `claude`, log in, quit it. If `claude` is not there: `curl -fsSL https://claude.ai/install.sh | bash`. The app's chats use this login (the Agent SDK reads it from the Keychain; untested).
+1. Log in to Claude Code once in Terminal: run `claude`, log in, quit it. (Or skip this: the app asks on its first start.) If `claude` is not there: `curl -fsSL https://claude.ai/install.sh | bash`. The app's chats use this login (the Agent SDK reads it from the Keychain; untested).
 2. Get the code into a normal folder. Not a synced folder (Nextcloud, iCloud Drive, Dropbox): setup fills it with this Mac's own files.
 
    ```

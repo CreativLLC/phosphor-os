@@ -72,6 +72,8 @@ createInterface({ input: process.stdin }).on('line', (l) => {
   if (m.method === undefined && m.id === 0) return asked?.(m.result);
   const p = m.params ?? {};
   switch (m.method) {
+    case 'model/list': // only when the test gives a list
+      return process.env.FAKE_CODEX_LIST ? out({ id: m.id, result: { data: JSON.parse(process.env.FAKE_CODEX_LIST) } }) : out({ id: m.id, error: { code: -32601, message: 'no list' } });
     case 'initialize':
       return out({ id: m.id, result: { userAgent: 'fake/0.177.3', codexHome: '/nowhere', platformFamily: 'unix', platformOs: 'linux' } });
     case 'initialized':

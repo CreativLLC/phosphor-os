@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { adoptOldEnv } from '../shared/names.mjs';
 
@@ -117,11 +117,23 @@ export const videoModel =
 // Where pictures are saved (the local model's and Gemini's), served at /api/images/<file>.
 export const imagesDir = imageModel?.dir ?? resolve(process.env.PHOSPHOR_IMAGE_DIR || join(DATA_DIR, 'images'));
 
+// A maker's command line tool (codex, agy): the owner's own path, else where the maker's installer puts it, else on the PATH.
+// Not there: the usual place, for the message that says so.
+export function findTool(name: string, own?: string): string {
+  if (own) return own;
+  const win = process.platform === 'win32';
+  const file = win ? `${name}.exe` : name;
+  const local = process.env.LOCALAPPDATA ?? '';
+  const usual = join(homedir(), '.local', 'bin', file);
+  const places = [usual, ...(win && local ? [join(local, 'Programs', 'OpenAI', 'Codex', 'bin', file), join(local, 'agy', 'bin', file)] : ['/opt/homebrew/bin', '/usr/local/bin'].map((d) => join(d, file))), ...(process.env.PATH ?? '').split(delimiter).filter(Boolean).map((d) => join(d, file))];
+  return places.find((p) => existsSync(p)) ?? usual;
+}
+
 // Gemini pictures (server/geminiimage.ts) through Google's Antigravity CLI, signed in with a Google AI Pro or Ultra
 // account. On when `agy` is installed (PHOSPHOR_AGY, default ~/.local/bin/agy). PHOSPHOR_GEMINI_IMAGE lists the picker
 // entries as "Label=model,Label=model" (`agy models` lists the models; the model runs the job, the picture tool is
 // the same), or "off".
-const agyBin = process.env.PHOSPHOR_AGY || join(homedir(), '.local', 'bin', 'agy');
+const agyBin = findTool('agy', process.env.PHOSPHOR_AGY);
 const geminiList = process.env.PHOSPHOR_GEMINI_IMAGE || 'Gemini Image (Neon)=gemini-4-neon-medium,Gemini Image (Hydrogen)=gemini-4-hydrogen-medium';
 export const geminiImage = {
   bin: agyBin,

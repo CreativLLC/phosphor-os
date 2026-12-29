@@ -226,3 +226,71 @@ body.prog-web #toasts {
 .site-remove {
   margin-right: auto;
 }
+
+/* ---------- Sign-in box (signin.ts): connect a maker's account ---------- */
+
+.signin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.signin-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.signin-row.short {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+
+.signin-row.short h3,
+.signin-row.short p {
+  grid-column: 1;
+}
+
+.signin-row.short .signin-acts {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.signin-row h3,
+.signin-text {
+  margin: 0;
+}
+
+.signin-row h3 {
+  font-weight: normal;
+  color: var(--ph-bright);
+}
+
+.signin-row + .signin-row {
+  border-top: 1px solid var(--ph-dim);
+  padding-top: 12px;
+}
+
+.signin-cmd {
+  display: block;
+  padding: 8px 10px;
+  border: 1px solid var(--ph-dim);
+  color: var(--ph-bright);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.signin-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.site-form .signin-link {
+  margin-right: auto;
+  align-self: center;
+  color: var(--ph);
+}

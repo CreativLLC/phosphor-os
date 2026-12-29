@@ -34,6 +34,7 @@ import { handleReview, startReview } from './review.ts';
 import { Tabs } from './tabs.ts';
 import { deleteFile, receiveFile, serveFile as serveProjectFile } from './projectfiles.ts';
 import { startUnraid } from './unraid.ts';
+import { isMaker, signinStatus, startSignin, stopSignin } from './signin.ts';
 import { getUpload, receiveUpload, serveUpload } from './uploads.ts';
 import { usage } from './usage.ts';
 import { handleVoice, voiceSockets } from './voice.ts';
@@ -268,6 +269,21 @@ const server = createServer(async (req, res) => {
     if (url.pathname === '/api/history/search') return sendJson(res, await tabs.searchHistory(url.searchParams.get('q') ?? '', url.searchParams.has('all')));
     if (url.pathname === '/api/folders') return sendJson(res, tabs.folders());
     if (url.pathname === '/api/models') return sendJson(res, { ...(await tabs.models()), canPrivate: !privateRefused() });
+    if (url.pathname === '/api/signin') return sendJson(res, await signinStatus());
+    if (url.pathname === '/api/signin/start' || url.pathname === '/api/signin/stop') {
+      // JSON only: a form on another page cannot send it.
+      if (req.method !== 'POST' || !String(req.headers['content-type'] ?? '').includes('application/json')) return sendJson(res, { error: 'POST JSON only.' }, 405);
+      let maker: unknown;
+      try {
+        maker = JSON.parse(await readBody(req)).maker;
+      } catch {
+        /* bad JSON */
+      }
+      if (!isMaker(maker)) return sendJson(res, { error: 'Send { maker }.' }, 400);
+      if (url.pathname.endsWith('/stop')) return stopSignin(maker), sendJson(res, { ok: true });
+      const r = await startSignin(maker);
+      return sendJson(res, r, 'error' in r ? 409 : 200);
+    }
     if (url.pathname === '/api/password' && req.method === 'POST') {
       // Change the password: needs the current one. Other devices are logged out; this one stays in.
       if (loginLocked()) return sendJson(res, { error: 'Too many tries. Wait a minute.' }, 429);

@@ -6,7 +6,8 @@ import { EFFORTS, IMAGE_MODEL, VIDEO_MODEL, LEAD_PREFIX, isImageModel, LOCAL_MOD
 import { DATA_DIR, config, geminiImage, imageModel, localChoice, localModel, videoModel } from './config.ts';
 import type { ThreadModel } from './delegate.ts';
 import { chatText, geminiModels, savedGeminiChats } from './geminitab.ts';
-import { gptModels, gptText, savedGptChats } from './gpttab.ts';
+import { gptList, gptText, savedGptChats } from './gpttab.ts';
+import { makerStates, offers, onSignin } from './signin.ts';
 import { setChatClaude } from './labrun.ts';
 import { hermesModels, hermesText, savedHermesChats } from './hermestab.ts';
 import { sameKey } from './canvas.ts';
@@ -17,6 +18,7 @@ import { copyPlace, halfMoved, isLink, loadTab, moveIn, newPlace, openDoor, plac
 import { PRIVATE_NOTE, projectDir, projectMemory, Tab, type TabInit } from './tab.ts';
 import { APP_ENTRYPOINT, entrypointOf, matchAt, queryWords, snippet, textOf, transcriptPaths } from './transcripts.ts';
 
+const MODELS_MS = 6 * 3_600_000; // the model list is asked again after this long
 const SHOWN_MODELS = ['opus', 'sonnet', 'haiku', 'fable']; // fable: the alias follows the newest Fable (5.2 on 2026-11-10)
 
 // The local model (or image model) a saved setting names is gone (not configured now): Claude would be handed the name
@@ -40,6 +42,7 @@ export class Tabs {
   // Ctrl+Shift+T: the chats closed lately, the last one on top, with where each sat in the tab bar.
   private closedStack: { sessionId: string; title: string; cwd: string; index: number }[] = [];
   private modelList?: Promise<ModelsResponse>;
+  private modelsAt = 0; // when the list was asked
   private modelsLoaded?: ModelsResponse;
   readonly book = new ProjectBook(); // projects and their closed chats (server/projects.ts)
   private forks = new Forks(join(DATA_DIR, 'forks')); // FORK: each copy of a chat has its own files (server/forks.ts)
@@ -47,6 +50,7 @@ export class Tabs {
   constructor(private emit: (ev: ServerEvent) => void) {
     Tab.models = () => this.models();
     Tab.knownModels = () => this.modelsLoaded;
+    onSignin(() => ((this.modelList = undefined), (this.modelsAt = 0))); // a new account: the next look asks for its models
     setChatClaude(async () => (await this.models()).models); // the Lab gets new Claude models from this menu
     Tab.projects = { thread: (lead, title, brief, run) => this.thread(lead, title, brief, run), members: (id) => this.members(id), instructions: (id) => this.book.instructions(id).text.slice(0, INSTRUCTIONS_MAX), files: (id) => this.projectFiles(id).map((f) => f.name) };
     Tab.forks = { store: this.forks, working: (tab) => this.forkAtWork(tab), changed: () => this.showForks() };
@@ -561,17 +565,38 @@ export class Tabs {
     return [...rows.filter((r) => r !== null), ...sealed, ...gemini, ...hermes, ...gpt].sort((a, b) => b.lastModified - a.lastModified);
   }
 
-  // Models this account can use. Asked once from a short-lived Claude process (no prompt is sent).
+  // Models this account can use, asked from a short-lived Claude process (no prompt is sent) and the other makers' tools.
+  // Asked again after some hours, so new models show up without a restart: the old list is given meanwhile.
   models(): Promise<ModelsResponse> {
-    this.modelList ??= (async () => {
+    if (this.modelList && Date.now() - this.modelsAt < MODELS_MS) return this.modelList;
+    const old = this.modelList;
+    const next = this.askModels();
+    const at = (this.modelsAt = Date.now());
+    this.modelList = old ?? next;
+    next.then((l) => {
+      if (at !== this.modelsAt) return; // asked again meanwhile (a new account): that answer counts
+      this.modelsLoaded = l;
+      this.modelList = next;
+    }, () => {
+      if (this.modelList === next) this.modelList = undefined; // failed: retry next time
+    });
+    return this.modelList;
+  }
+
+  private askModels(): Promise<ModelsResponse> {
+    return (async () => {
       const idle = (async function* (): AsyncGenerator<never> {
         await new Promise(() => {});
       })();
       const q = query({ prompt: idle, options: { cwd: config.cwd, persistSession: false } }); // leaves no chat in HISTORY
       const gemini = geminiModels(); // Gemini chats through agy (server/geminitab.ts), asked at the same time
+      const gpt = gptList(); // GPT chats through Codex (server/gpttab.ts)
+      const makers = makerStates(); // who is signed in (server/signin.ts)
+      for (const p of [gemini, gpt, makers]) p.catch(() => {}); // Claude's list may fail first
       try {
         const timeout = new Promise<never>((_, no) => setTimeout(() => no(new Error('model list timed out')), 30000));
         const list = await Promise.race([q.supportedModels(), timeout]);
+        const states = await makers;
         return {
           // Only the current four: Opus, Sonnet, Haiku (AUTO picks among these three; "default" is gone, AUTO is
           // the default) and Fable, by hand only. Older ones are left out on purpose; add a value here to bring one back.
@@ -581,20 +606,20 @@ export class Tabs {
             description: m.description,
             resolved: m.resolvedModel,
             efforts: m.supportsEffort === false ? [] : (m.supportedEffortLevels ?? [...EFFORTS]),
+            ...(states.claude === 'ready' ? {} : { signin: 'claude' as const }),
           })), ...(localModel?.models ?? []).map((m) => ({ value: m.value, label: m.label, description: 'Runs on this PC, no plan limits.', efforts: ['low', 'high', 'xhigh'] as Effort[] })),
             ...(await gemini),
-            ...gptModels(), // GPT chats through Codex (server/gpttab.ts)
+            ...(await gpt),
             ...hermesModels(), // Hermes chats (server/hermestab.ts) on the router's local models
             ...(imageModel ? [{ value: IMAGE_MODEL, label: imageModel.label, description: 'Makes pictures on this PC. Your message is the picture\'s description.', efforts: [] as Effort[] }] : []),
             ...(videoModel ? [{ value: VIDEO_MODEL, label: videoModel.label, description: 'Makes short clips on this PC. Your message is the clip\'s description; attach a photo to bring it to life, or a clip to change it.', efforts: [] as Effort[] }] : []),
-            ...geminiImage.models.map((m) => ({ value: m.value, label: m.label, description: 'Makes pictures with Gemini (your Google AI Pro sign-in). Your message is the picture\'s description.', efforts: [] as Effort[] }))],
+            ...geminiImage.models.map((m) => ({ value: m.value, label: m.label, description: 'Makes pictures with Gemini (your Google AI Pro sign-in). Your message is the picture\'s description.', efforts: [] as Effort[], ...(states.gemini === 'ready' ? {} : { signin: 'gemini' as const }) }))],
+          offers: offers(states),
         };
       } finally {
         q.close();
       }
     })();
-    this.modelList.then((l) => (this.modelsLoaded = l), () => (this.modelList = undefined)); // failed: retry next time
-    return this.modelList;
   }
 
   folders(): FoldersResponse {
