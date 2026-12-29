@@ -44,6 +44,8 @@ agy's own `--mode auto` (a reviewer agent for commands that leave the sandbox) s
 
 LAB (`server/labrun.ts`, `labGuards`): each Gemini run's box gets its own copy of the entry (pointing at the script, bound read-only at `/opt/phosphor/agy-guards.mjs`), a copy of only the PreToolUse part of Claude Code's settings, and the hook script files those name, all read-only. A hook that cannot run inside the box blocks every tool step of that run.
 
+With private notes set up, every Gemini run (chats in all modes, pictures) also runs under the cover: it sees empty folders in place of the private notes, the PRIVATE chats and the chats of the other makers (`server/cover.ts`, `docs/PRIVATE-NOTES.md`). That one is a wall, not a seat belt.
+
 ## Tested (agy 1.4.12, 2026-10-30)
 
 - agy's hook contract, end to end with `agy -p` in a temp folder and a marker rule: `deny` blocks (also with `--dangerously-skip-permissions` and in a helper agent's steps); `""` and `{}` block too; `ask` defers to the mode (runs with BYPASS and in the sandbox, refused in AUTO-EDIT, file reads unaffected); a hook that exits non-zero, prints non-JSON or times out blocks.

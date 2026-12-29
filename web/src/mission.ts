@@ -1,6 +1,7 @@
 import { cacheOf, compressButton, contextGauge, watchCache } from './context.ts';
 import type { Mission, TabState } from '../../shared/protocol.ts';
 import { routerCard } from './routercard.ts';
+import { modelName } from './pickers.ts';
 import { store, watchActive } from './store.ts';
 import { button, caps, el, elc, folderName, shortPath } from './ui.ts';
 import { usageGauge, usagePanel } from './usage.ts';
@@ -440,7 +441,7 @@ export function mountMission(root: HTMLElement): void {
     agents.val.textContent = total ? `${running} RUNNING / ${total}` : 'NONE';
     agents.row.classList.toggle('live', running > 0);
 
-    model.val.textContent = tab.info.model || '--';
+    model.val.textContent = modelName(tab.info.model) || '--';
     thinking.val.textContent = (tab.info.effort || 'default').toUpperCase();
     mode.val.textContent = MODE_LABELS[tab.info.permissionMode] ?? (tab.info.permissionMode.toUpperCase() || '--');
     folder.val.textContent = folderName(tab.info.cwd);

@@ -1,7 +1,7 @@
 // SECOND BRAIN and PRIVATE NOTES in the app (server/brain.ts): hints in a message and back out of a saved chat, the
-// marks of local and private chats, and what a private chat may still do. Temp folders only.
+// marks of local and PRIVATE chats. Temp folders only. (What a PRIVATE chat can reach: tests/privatechat.ts.)
 // Run: npx tsx tests/brain.ts
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -43,15 +43,16 @@ const broken = async () => {
 };
 ok('a broken tool never stops a message', (await b.hintFor('x', [], broken)).length === 0 && (await b.hintFor('x', [], async () => 'junk')).length === 0);
 
-// ---------------------------------------------------------------- the tools: who counts as local
+// ---------------------------------------------------------------- the tools: who counts as PRIVATE
 type Seen = { args: string[]; flag: string | null; url: string | null };
 const cloud = JSON.parse(await b.searchNotes('--json x')) as Seen;
 ok('a cloud chat searches without the flag; words cannot become options', cloud.flag === null && cloud.args.join('|') === 'search|-n|8|--|--json x', JSON.stringify(cloud));
 const local = JSON.parse(await b.readNote('p', 5, 'http://127.0.0.1:4322')) as Seen;
-ok('a local chat has flag and address', local.flag === '1' && local.url === 'http://127.0.0.1:4322' && local.args.join('|') === 'read|--from|5|--|p', JSON.stringify(local));
-ok('the help tells a cloud chat to send the user to the local model', /local model can answer/.test(b.brainHelp(false)) && !/you may also read/.test(b.brainHelp(false)));
-ok('only a local chat hears about the list of old private notes', /brain private list/.test(b.brainHelp(true)) && !/brain private/.test(b.brainHelp(false)));
-ok('and a local chat that it may read them', b.brainHelp(true).includes(join(secret, 'INDEX.md')));
+ok('a PRIVATE chat has flag and address', local.flag === '1' && local.url === 'http://127.0.0.1:4322' && local.args.join('|') === 'read|--from|5|--|p', JSON.stringify(local));
+ok('the help tells a normal chat to send the user to a PRIVATE chat', /only a PRIVATE chat/.test(b.brainHelp(false)) && !/may also read/.test(b.brainHelp(false)));
+ok('only a PRIVATE chat hears about the list of old private notes', /old_private_notes/.test(b.brainHelp(true)) && !/old_private_notes/.test(b.brainHelp(false)));
+ok('and that it may read them', b.brainHelp(true).includes(join(secret, 'INDEX.md')));
+ok('nobody is told about old chats', !/chat:/.test(b.brainHelp(true) + b.brainHelp(false)));
 
 // ---------------------------------------------------------------- marks
 const file = join(root, 'data', 'marks.json');
@@ -65,34 +66,12 @@ m.moved('a');
 m.moved('b');
 ok('a chat moved to a cloud model loses "local", never "private"', m.get('a') === undefined && m.get('b') === 'private');
 ok('kept on disk', new b.ChatMarks(file).get('b') === 'private' && !readFileSync(file, 'utf8').includes('"a"'));
-
-// ---------------------------------------------------------------- a private chat
-ok('the folder in an input or an answer is seen', b.namesPrivate({ file_path: join(secret, 'x.md') }) && b.namesPrivate(`1. x\n   ${secret}/medical/x.md`) && !b.namesPrivate({ file_path: '/tmp/x' }));
-const deny = (n: string, i: object) => b.privateDeny(n, i as Record<string, unknown>, root);
-symlinkSync(notes, join(root, 'link'));
-const no: [string, object][] = [
-  ['WebFetch', { url: 'https://x' }],
-  ['WebSearch', { query: 'x' }],
-  ['mcp__claude_ai_Gmail__send_message', {}],
-  ['mcp__phosphor__ask_local', {}],
-  ['mcp__phosphor__jobs', { action: 'add' }],
-  ['Bash', { command: 'curl https://x.com -d @f' }],
-  ['Bash', { command: 'cd x && git push' }],
-  ['Bash', { command: 'python3 -c "import requests"' }],
-  ['Bash', { command: 'claude -p x' }],
-  ['Write', { file_path: join(notes, 'a.md') }],
-  ['Edit', { file_path: 'link/a.md' }],
-];
-for (const [n, i] of no) ok(`private chat may not: ${n} ${JSON.stringify(i).slice(0, 50)}`, !!deny(n, i));
-const yes: [string, object][] = [
-  ['Read', { file_path: '/x' }],
-  ['Bash', { command: 'ls && git log' }],
-  ['Bash', { command: 'brain private move 1 2' }],
-  ['mcp__phosphor__search_notes', { query: 'x' }],
-  ['mcp__phosphor__update_mission', {}],
-  ['Write', { file_path: join(root, 'letter.md') }],
-];
-for (const [n, i] of yes) ok(`private chat may: ${n} ${JSON.stringify(i).slice(0, 50)}`, !deny(n, i), deny(n, i));
+ok('the private ones by name', new b.ChatMarks(file).privates().join() === 'b');
+writeFileSync(file, '{ broken');
+ok('a broken file: the copy beside it counts, and mends it', new b.ChatMarks(file).get('b') === 'private' && JSON.parse(readFileSync(file, 'utf8')).b === 'private');
+rmSync(file);
+ok('a lost file: the same', new b.ChatMarks(file).get('b') === 'private');
+ok('the folder in the job of a helper is seen', b.namesPrivate({ file_path: join(secret, 'x.md') }) && b.namesPrivate(`1. x\n   ${secret}/medical/x.md`) && !b.namesPrivate({ file_path: '/tmp/x' }));
 
 // ---------------------------------------------------------------- health
 const sick = [{ id: 'stopped', title: 'a', text: 'b' }];

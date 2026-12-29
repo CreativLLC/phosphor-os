@@ -139,6 +139,7 @@ export type Ask = (a: AskArgs) => Promise<string>;
 export type CleanupModel = { by: string; ask: Ask; strict?: boolean }; // strict: see checkOutput
 export type CleanupModels = {
   local: () => Promise<CleanupModel | null>; // null: none set up, or it is not in memory right now (never woken for this)
+  anyLocal?: () => Promise<CleanupModel | null>; // the same, also another local model than the default one
   haiku: CleanupModel;
 };
 

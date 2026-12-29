@@ -160,7 +160,7 @@ export function mountChat(logEl: HTMLElement, composer: HTMLElement): void {
     const guess = !tab?.meta.busy && matchMedia('(pointer: fine)').matches ? tab?.meta.suggestion : undefined;
     input.classList.toggle('has-guess', !!guess);
     if (guess) input.placeholder = `${guess}   [Tab]`;
-    else input.placeholder = model === VIDEO_MODEL ? 'Describe a clip, or attach a photo or clip… (--long --hd --best --seed N)' : model === IMAGE_MODEL ? 'Describe a picture… (--wide --tall --best --seed N)' : isImageModel(model) ? 'Describe a picture, or attach one to change… (--wide --tall)' : agent === 'gemini' ? 'Message Gemini…' : agent === 'hermes' ? 'Message Hermes…' : agent === 'gpt' ? 'Message GPT…' : 'Message Claude…';
+    else input.placeholder = model === VIDEO_MODEL ? 'Describe a clip, or attach a photo or clip… (--long --hd --best --seed N)' : model === IMAGE_MODEL ? 'Describe a picture… (--wide --tall --best --seed N)' : isImageModel(model) ? 'Describe a picture, or attach one to change… (--wide --tall)' : agent === 'gemini' ? 'Message Gemini…' : agent === 'hermes' ? 'Message Hermes…' : agent === 'gpt' ? 'Message GPT…' : tab?.info.private ? 'Message the model on this PC… (PRIVATE)' : /^local(:|$)/.test(model ?? '') ? 'Message the model on this PC…' : 'Message Claude…';
     mode.title = agent === 'gemini' ? GEMINI_MODE_HELP : agent === 'hermes' ? HERMES_MODE_HELP : agent === 'gpt' ? GPT_MODE_HELP : MODE_HELP;
     mode.classList.toggle('bypass', mode.value === 'bypassPermissions');
     if (tab?.meta.id !== shownTab) {
@@ -244,7 +244,7 @@ function renderAll(): void {
   }
   for (const n of nodes) if (n.classList.contains('tool-group')) updateGroup(n);
   log.replaceChildren(...nodes);
-  if (tab.items.length === 0) log.append(elsay('div', 'empty', `READY. Working in ${tab.info.cwd}`));
+  if (tab.items.length === 0) log.append(elsay('div', 'empty', tab.info.private ? 'READY.' : `READY. Working in ${tab.info.cwd}`));
   pinned = true;
   stick();
 }

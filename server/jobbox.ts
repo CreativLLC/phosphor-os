@@ -21,7 +21,7 @@ import { netEnv, type JobNet } from './jobnet.ts';
 
 export type BoxFolders = { read: string[]; write: string[] };
 
-const BWRAP = '/usr/bin/bwrap';
+export const BWRAP = '/usr/bin/bwrap';
 const DOOR = fileURLToPath(new URL('jobdoor.mjs', import.meta.url));
 export const boxReady = (): boolean => existsSync(BWRAP);
 
@@ -66,8 +66,9 @@ function secrets(dir: string, deep = 3): string[] {
   });
 }
 
-// dir: the job's own folder (its working folder). program: the Claude Code binary. chats: where its transcript goes.
-export function boxArgs(o: { dir: string; program: string; chats: string; rules?: string; folders: BoxFolders; doors: JobNet['doors']; home?: string }): string[] {
+// dir: the job's own folder (its working folder). program: the Claude Code binary. chats: where its transcript goes
+// (chatsAt: the path it has inside). more: further folders, for PRIVATE chats (server/privatechat.ts).
+export function boxArgs(o: { dir: string; program: string; chats: string; chatsAt?: string; rules?: string; folders: BoxFolders; doors: JobNet['doors']; more?: string[]; home?: string }): string[] {
   const home = o.home ?? real(homedir());
   const a: string[] = ['--die-with-parent', '--new-session', '--unshare-user', '--unshare-pid', '--unshare-ipc', '--unshare-uts', '--unshare-net', '--unshare-cgroup-try', '--cap-drop', 'ALL'];
   const ro = (p: string, to = p) => a.push('--ro-bind', p, to);
@@ -79,11 +80,11 @@ export function boxArgs(o: { dir: string; program: string; chats: string; rules?
   for (const d of o.doors) a.push('--bind', d.socket, `/run/door/${d.port}`);
   ro(DOOR, '/run/door/door.mjs');
   ro(dirname(o.program));
-  // Node next to the server's own (a version manager keeps it in the home folder).
+  // The server's own Node, when it is not the system's (a version manager keeps it in the home folder).
   const node = dirname(dirname(real(process.execPath)));
-  if (under(node, home)) ro(node);
+  if (!under(node, '/usr')) ro(node);
   if (o.rules && existsSync(o.rules)) ro(o.rules, join(home, '.claude', 'CLAUDE.md'));
-  a.push('--bind', o.chats, o.chats);
+  a.push('--bind', o.chats, o.chatsAt ?? o.chats, ...(o.more ?? []));
   for (const d of o.folders.read) ro(real(d));
   for (const d of o.folders.write) {
     a.push('--bind', real(d), real(d));
@@ -95,10 +96,10 @@ export function boxArgs(o: { dir: string; program: string; chats: string; rules?
 }
 
 // A clean environment: the server's own holds the app password and other keys from .env.
-export function boxEnv(extra: Record<string, string>, home = homedir()): Record<string, string> {
+export function boxEnv(extra: Record<string, string>, home = homedir(), web = true): Record<string, string> {
   const node = dirname(real(process.execPath));
   return {
-    ...netEnv(),
+    ...(web ? netEnv() : {}),
     HOME: home,
     USER: basename(home),
     LANG: process.env.LANG ?? 'C.UTF-8',

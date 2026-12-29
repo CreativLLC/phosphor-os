@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { EFFORTS, isGptModel, type Effort, type Item, type ModelChoice, type PatchKey, type TabState } from '../shared/protocol.ts';
 import { clampEffort } from '../shared/router.ts';
 import { DATA_DIR } from './config.ts';
+import { covered, passSignals } from './cover.ts';
 import { Acp } from './hermestab.ts';
 import { codexHooks, ownerHooks, type HookGroup } from './labrun.ts';
 import type { StoredUpload } from './uploads.ts';
@@ -329,7 +330,7 @@ export class GptChat {
   private session(model?: string): Promise<string> {
     if (this.ready && this.rpc && !this.rpc.exited) return this.ready;
     const cwd = this.host.state.info.cwd;
-    const child = spawn(GptChat.bin, ['app-server', ...hookFlags()], { cwd, stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = passSignals(spawn(...covered('gpt', GptChat.bin, ['app-server', ...hookFlags()], { cwd }), { cwd, stdio: ['pipe', 'pipe', 'pipe'] })); // server/cover.ts
     const rpc = (this.rpc = new Acp(child, (m, p) => this.update(rpc, m, p), (m, p) => this.request(m, p), 'Codex'));
     child.once('close', () => this.run?.end(new Error(rpc.lastError() || 'Codex ended')));
     // Hooks given on the command line are not "trusted" by Codex; this thread runs them anyway (they are the app's own).

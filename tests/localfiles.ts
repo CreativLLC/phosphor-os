@@ -44,6 +44,9 @@ try {
   check('symlink out of the roots refused', refusal(join(home, 'link-out', 'far.png'), roots, app) !== null);
   check('app data refused', refusal(chat, [base], app, join(app, 'uploads')) !== null);
   check('app uploads allowed', refusal(up, [base], app, join(app, 'uploads')) === null);
+  const key = join(app, 'private', 'chats', '0123456789ab');
+  for (const d of ['desk', 'claude']) mkdirSync(join(key, d), { recursive: true });
+  check('a file a PRIVATE chat made is allowed, its saved text is not', refusal(put(join(key, 'desk', 'letter.md')), [base], app, join(app, 'uploads')) === null && refusal(put(join(key, 'claude', 's.jsonl')), [base], app, join(app, 'uploads')) !== null && refusal(put(join(key, 'tab.json')), [base], app, join(app, 'uploads')) !== null);
   check('missing file refused', refusal(join(home, 'nope.png'), roots, app) !== null);
 
   const hit = lookup('clips/a.mp4', home, roots, home, 'linux');

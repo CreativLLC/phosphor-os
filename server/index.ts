@@ -28,6 +28,7 @@ import { handleStation, startStation } from './station.ts';
 import { handleUpdate, startUpdates, updateState } from './sdkupdate.ts';
 import { handleSystem } from './system.ts';
 import { handlePrompter } from './prompter.ts';
+import { privateRefused } from './privatechat.ts';
 import { alertOwner, handlePush, notePresence, watchForPush } from './push.ts';
 import { handleReview, startReview } from './review.ts';
 import { Tabs } from './tabs.ts';
@@ -72,7 +73,8 @@ wss.on('connection', (ws) => {
     } catch {
       return;
     }
-    if (ev.t === 'new_tab') return tabs.create(ev.cwd, ev.req);
+    if (ev.t === 'new_tab') return ev.private === true ? tabs.createPrivate(ev.req) : tabs.create(ev.cwd, ev.req);
+    if (ev.t === 'make_private') return void tabs.makePrivate(String(ev.tab), Array.isArray(ev.attachments) ? ev.attachments.slice(0, 50).map(String) : []);
     if (ev.t === 'new_project') return typeof ev.name === 'string' && ev.name.trim() ? tabs.createProject(ev.name.trim().slice(0, 60), ev.req) : undefined;
     if (ev.t === 'new_project_chat') return typeof ev.project === 'string' ? tabs.createInProject(ev.project, typeof ev.title === 'string' ? ev.title : undefined, ev.req) : undefined;
     if (ev.t === 'open_project') return typeof ev.project === 'string' ? void tabs.openProject(ev.project, ev.req) : undefined;
@@ -265,7 +267,7 @@ const server = createServer(async (req, res) => {
     if (url.pathname === '/api/history') return sendJson(res, await tabs.history(url.searchParams.has('all')));
     if (url.pathname === '/api/history/search') return sendJson(res, await tabs.searchHistory(url.searchParams.get('q') ?? '', url.searchParams.has('all')));
     if (url.pathname === '/api/folders') return sendJson(res, tabs.folders());
-    if (url.pathname === '/api/models') return sendJson(res, await tabs.models());
+    if (url.pathname === '/api/models') return sendJson(res, { ...(await tabs.models()), canPrivate: !privateRefused() });
     if (url.pathname === '/api/password' && req.method === 'POST') {
       // Change the password: needs the current one. Other devices are logged out; this one stays in.
       if (loginLocked()) return sendJson(res, { error: 'Too many tries. Wait a minute.' }, 429);
@@ -283,7 +285,7 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': makeCookie() }).end(JSON.stringify({ ok: true }));
       return;
     }
-    if (url.pathname === '/api/upload') return await receiveUpload(req, res, url);
+    if (url.pathname === '/api/upload') return await receiveUpload(req, res, url, tabs.get(url.searchParams.get('tab') ?? '')?.privatePlace?.uploads);
     const upload = url.pathname.match(/^\/api\/upload\/([0-9a-f-]{36})$/);
     if (upload) return serveUpload(res, upload[1]);
     const image = url.pathname.match(/^\/api\/images\/([^/]+)$/);
@@ -291,7 +293,7 @@ const server = createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/files/')) return await handleFiles(req, res, url, tabs);
     if (url.pathname.startsWith('/api/localfile/')) return await handleLocalFile(req, res, url);
     if (url.pathname === '/api/mcp' || url.pathname === '/api/commands') return await handleMcp(req, res, url, tabs);
-    if (url.pathname === '/api/voice/cleanup') return await handleCleanup(req, res, undefined, (id) => !!tabs.get(id)?.onLocalModel);
+    if (url.pathname === '/api/voice/cleanup') return await handleCleanup(req, res, undefined, (id) => id === 'private' || !!tabs.get(id)?.onLocalModel); // 'private': the dialog of a new PRIVATE chat
     if (url.pathname === '/api/voice/keyboard' || url.pathname === '/api/voice/keyboard/new') return await handleKeyboardToken(req, res, url);
     if (url.pathname === '/api/transcribe' || url.pathname === '/api/voice' || url.pathname.startsWith('/api/voice/')) return await handleVoice(req, res, url);
     if (url.pathname === '/api/push' || url.pathname.startsWith('/api/push/')) return await handlePush(req, res, url);

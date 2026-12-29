@@ -1,4 +1,4 @@
-import { execFile, spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -9,6 +9,7 @@ import { promisify } from 'node:util';
 import { EFFORTS, isGeminiModel, type Effort, type Item, type ModelChoice, type PatchKey, type TabState } from '../shared/protocol.ts';
 import { clampEffort } from '../shared/router.ts';
 import { DATA_DIR, geminiImage, imagesDir } from './config.ts';
+import { cover, coverArgs, passSignals, programThere } from './cover.ts';
 import { fileName } from './imagegen.ts';
 import { imageSize } from './imageopts.ts';
 import type { StoredUpload } from './uploads.ts';
@@ -87,7 +88,7 @@ function labelOf(base: string): string {
 //   plan mode answers even "pick a fruit" with a plan to review (tested 2026-10-25).
 // - PLAN ONLY: plan mode. Gemini writes a plan in its own folder.
 //   Both write files without asking in a headless run (default mode at once, plan mode once told "go ahead"; tested
-//   2026-10-26), so these runs see the chat's folder read-only (readOnly), or a file write is the tripwire.
+//   2026-10-26), so these runs see the chat's folder read-only (server/cover.ts), or a file write is the tripwire.
 // - AUTO-EDIT: accept-edits. It may change files in the folder; commands are refused unless agy's own settings allow them.
 // - AUTO and BYPASS run commands only when the guards are in place for the run (geminiGuards): agy then runs every tool
 //   step past the same PreToolUse hooks as Claude Code (scripts/agy-guards.mjs, docs/GEMINI-GUARDS.md), such as a
@@ -143,17 +144,6 @@ export async function geminiGuards(cwd: string): Promise<string> {
   if (a.decision !== 'ask') return `the command guards for Gemini failed a test call (${(a.reason ?? a.decision ?? 'no answer').slice(0, 200)}).`;
   if (!a.guards) return 'Claude Code has no PreToolUse hooks for commands (Bash) to apply to Gemini.';
   return '';
-}
-
-// ASK FIRST and PLAN ONLY, when bubblewrap works: the run sees these folders read-only, and all else as it is (agy's own
-// folder, its sign-in in the desktop keyring, the network). --die-with-parent: STOP ends bwrap, and agy with it.
-// undefined = no bubblewrap here: GeminiChat.step stops the run at the first file write instead.
-let boxCheck: [string, boolean] | undefined; // bubblewrap, and whether it works here (unprivileged namespaces may be off)
-function readOnly(dirs: string[]): string[] | undefined {
-  if (boxCheck?.[0] !== GeminiChat.bwrap) boxCheck = [GeminiChat.bwrap, !!GeminiChat.bwrap && spawnSync(GeminiChat.bwrap, ['--dev-bind', '/', '/', 'true']).status === 0];
-  if (!boxCheck[1]) return undefined;
-  const own = join(homedir(), '.gemini');
-  return ['--dev-bind', '/', '/', ...dirs.flatMap((d) => ['--ro-bind', d, d]), '--bind-try', own, own, '--chdir', dirs[0], '--die-with-parent', '--'];
 }
 
 // ------------------------------------------------------------ what a run says
@@ -281,7 +271,7 @@ export class GeminiChat {
   static bin = geminiImage.bin;
   static brain = join(homedir(), '.gemini', 'antigravity-cli', 'brain');
   static dir = join(DATA_DIR, 'gemini-chats');
-  static bwrap = 'bwrap'; // bubblewrap, for the read-only runs ('' = none)
+  static bwrap = true; // use bubblewrap when it works (false: for tests)
   static hooks = join(homedir(), '.gemini', 'config', 'hooks.json'); // agy's shared hooks file (the guards)
 
   conversation?: string;
@@ -424,8 +414,11 @@ export class GeminiChat {
     for (const dir of dirs) args.push('--add-dir', dir);
 
     const ro = !agy.length || mode === 'plan'; // ASK FIRST, PLAN ONLY
-    const box = ro && existsSync(GeminiChat.bin) ? readOnly([cwd, ...dirs]) : undefined; // no agy: the plain "not installed" note
-    const child = spawn(box ? GeminiChat.bwrap : GeminiChat.bin, box ? [...box, GeminiChat.bin, ...args] : args, { cwd, env: env(), stdio: ['ignore', 'pipe', 'pipe'] });
+    // Every run has the cover (server/cover.ts). ASK FIRST and PLAN ONLY also see the chat's folders read-only, and all else as
+    // it is (agy's own folder, its sign-in in the desktop keyring, the network). No bubblewrap: GeminiChat.step stops the run at
+    // the first file write instead. No agy: the plain "not installed" note.
+    const box = GeminiChat.bwrap && programThere(GeminiChat.bin, cwd) ? coverArgs('gemini', { cwd, ...(ro ? { readOnly: [cwd, ...dirs], writable: [join(homedir(), '.gemini')] } : {}) }) : null;
+    const child = passSignals(spawn(box ? cover.bin : GeminiChat.bin, box ? [...box, GeminiChat.bin, ...args] : args, { cwd, env: env(), stdio: ['ignore', 'pipe', 'pipe'] }));
     const run: Run = {
       child,
       text: job.text,

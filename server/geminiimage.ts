@@ -4,6 +4,7 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { geminiImage, imagesDir } from './config.ts';
+import { covered } from './cover.ts';
 import { geminiGuards } from './geminitab.ts';
 import { fileName, type PaintJob, type PaintResult } from './imagegen.ts';
 
@@ -98,7 +99,8 @@ export class GeminiPainter {
       if (job.previous) writeFileSync(join(dir, 'last.png'), job.previous);
       const guards = await geminiGuards(dir).catch((e) => `the command guards could not be checked (${e instanceof Error ? e.message : String(e)}).`);
       const agy = async (ask: string, chat?: string) => {
-        const { stdout } = await sh(geminiImage.bin, ['-p', ask, '--model', this.model, ...pictureArgs(guards), '--output-format', 'stream-json', '--print-timeout', '600s', ...(chat ? ['--conversation', chat] : [])], {
+        const [bin, args] = covered('gemini', geminiImage.bin, ['-p', ask, '--model', this.model, ...pictureArgs(guards), '--output-format', 'stream-json', '--print-timeout', '600s', ...(chat ? ['--conversation', chat] : [])], { cwd: dir }); // server/cover.ts
+        const { stdout } = await sh(bin, args, {
           cwd: dir,
           env: { ...process.env, AGY_CLI_DISABLE_AUTO_UPDATE: 'true' }, // no self-update in the middle of a picture
           timeout: 660_000,

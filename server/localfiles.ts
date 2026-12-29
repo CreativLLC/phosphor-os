@@ -19,7 +19,7 @@ import { UPLOADS_DIR } from './uploads.ts';
 // - The real path (links followed) must be inside the home folder or a mounted drive (/mnt/*, /run/media/<user>/*,
 //   /Volumes/*), or PHOSPHOR_PHONE_ROOTS (comma list) when set.
 // - Never a file that looks like a secret (the router's SECRET pattern, plus logins, keyrings, browser profiles),
-//   and nothing in the app's own data folder except uploads (its login key, push keys, chats).
+//   and nothing in the app's own data folder except uploads and the files of PRIVATE chats (it has the login key, push keys, chats).
 // - Only these kinds are sent; everything else is refused. Text (also HTML and SVG) goes out as text/plain with
 //   nosniff and a sandbox CSP, so the browser never runs anything from it.
 
@@ -82,6 +82,9 @@ function safeUser(): string {
   }
 }
 
+// What a PRIVATE chat made or got (server/privatechat.ts): the owner opens it from that chat.
+const DESK = /^[\\/]private[\\/]chats[\\/][0-9a-f]{12}[\\/](desk|uploads)[\\/]/;
+
 // Why an absolute path may not go to the phone, or null when it may. Checks the path as written and its real path.
 export function refusal(abs: string, roots: string[], appData = DATA_DIR, uploads = UPLOADS_DIR): string | null {
   const r = real(abs);
@@ -90,7 +93,7 @@ export function refusal(abs: string, roots: string[], appData = DATA_DIR, upload
   if (!roots.some((root) => under(r, root))) return 'outside the folders the phone may open';
   const data = real(appData);
   const up = real(uploads);
-  if (data && under(r, data) && !(up && under(r, up))) return "the app's own data";
+  if (data && under(r, data) && !(up && under(r, up)) && !DESK.test(r.slice(data.length))) return "the app's own data";
   return null;
 }
 

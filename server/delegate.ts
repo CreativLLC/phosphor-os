@@ -6,6 +6,7 @@ import type { DelegateCount, Effort, RouterResponse } from '../shared/protocol.t
 import { clampEffort } from '../shared/router.ts';
 import { namesPrivate } from './brain.ts';
 import { DATA_DIR, localModel } from './config.ts';
+import { savedChat } from './cover.ts';
 import { painter } from './imagegen.ts';
 import { holdsGpu, LOCAL_RELAY_PORT, NO_SWAP, ownBusy, type OwnHealth } from './localrelay.ts';
 
@@ -71,7 +72,8 @@ export function readJobFiles(paths: string[], cwd: string, roots: string[], room
       problems.push(`${raw} (not found)`);
       continue;
     }
-    if (namesPrivate(p)) problems.push(`${raw} (a private note: only a chat on the local model may read it)`);
+    if (namesPrivate(p)) problems.push(`${raw} (a private note: only a PRIVATE chat may read it)`);
+    else if (savedChat(p)) problems.push(`${raw} (the saved text of a chat: a chat reads only its own, without this tool)`);
     else if (!inside(p)) problems.push(`${raw} (outside this chat's folders)`);
     else if (appOwn(p)) problems.push(`${raw} (the app's own data)`);
     else if (SECRET.test(abs) || SECRET.test(p)) problems.push(`${raw} (looks like a secret file)`);

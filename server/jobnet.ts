@@ -77,8 +77,9 @@ function couple(down: Socket, up: Socket, first: () => Buffer | undefined = () =
 // doors: port inside the box -> socket outside it. localPort: a port of this PC the run needs (the local model).
 export type JobNet = { doors: { port: number; socket: string }[]; close: () => void };
 
-export async function openNet(localPort?: number): Promise<JobNet> {
-  const dir = mkdtempSync(join(tmpdir(), 'phosphor-job-')); // 0700: only this user
+// web false: no web at all (PRIVATE chats). name: the start of its folder's name.
+export async function openNet(localPort?: number, web = true, name = 'phosphor-job-'): Promise<JobNet> {
+  const dir = mkdtempSync(join(tmpdir(), name)); // 0700: only this user
   const open = new Set<Socket>();
   const servers: Server[] = [];
   const doors: JobNet['doors'] = [];
@@ -96,7 +97,7 @@ export async function openNet(localPort?: number): Promise<JobNet> {
       s.once('error', fail).listen(socket, done);
     });
   try {
-    await listen(proxy(), PROXY_PORT);
+    if (web) await listen(proxy(), PROXY_PORT);
     if (localPort) await listen(createPipe((down) => couple(down, connect(localPort, '127.0.0.1'))), localPort);
   } catch (e) {
     close();

@@ -181,7 +181,7 @@ const CANVAS_ICON = svg('<path d="M1.5 2.5H14.5V13.5H1.5ZM6.5 2.5V13.5"/>');
 const CANVAS_EXT = /\.(html?|md|markdown|png|jpe?g|gif|webp|avif|bmp|svg|mp4|m4v|webm|mov|ogv|mp3|wav|ogg|oga|opus|m4a|aac|flac|pdf|glb|gltf|stl|obj|txt|json|jsonl|csv|tsv|log|ya?ml|toml|ini|xml|css|m?js|cjs|tsx?|jsx|py|sh|lua|gd|go|rs|c|h|cpp|java|sql)$/i;
 
 function canvasButton(after: HTMLElement, path: string): void {
-  if (!CANVAS_EXT.test(path)) return;
+  if (!CANVAS_EXT.test(path) || store.current()?.info.private) return; // a PRIVATE chat has no canvas
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'path-dir path-canvas';

@@ -15,6 +15,7 @@ import {
   type SDKUserMessage,
   type SessionMessage,
 } from '@anthropic-ai/claude-agent-sdk';
+import type { ChildProcess } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { appendFile, existsSync, readFileSync } from 'node:fs';
 import { join, resolve as resolvePath } from 'node:path';
@@ -24,7 +25,8 @@ import { ttlFromUsage } from '../shared/cache.ts';
 import { clampEffort, decide, type RouteDecision } from '../shared/router.ts';
 import { DATA_DIR, geminiImage, imageModel, localChoice, localModel, videoModel } from './config.ts';
 import { askLocalTool, DELEGATE_HELP, DELEGATE_TOOLS, ledger, routerOn, threadModel, threadWorkers, WORKER_HELP, type ThreadModel } from './delegate.ts';
-import { brainDir, brainHelp, ChatMarks, hintBlock, hintFor, LOCAL_FLAG, namesPrivate, NOTE_TOOLS, privateDeny, privateDir, readNote, searchNotes, splitHints } from './brain.ts';
+import { brainDir, brainHelp, ChatMarks, hintBlock, hintFor, NOTE_TOOLS, privateDir, readNote, searchNotes, splitHints } from './brain.ts';
+import { coverMissing, coverReady, coverSpawn } from './cover.ts';
 import type { Forks } from './forks.ts';
 import { jobs, jobsOff } from './jobs.ts';
 import { GeminiPainter } from './geminiimage.ts';
@@ -38,12 +40,12 @@ import { LOCAL_RELAY_PORT, localLoaded } from './localrelay.ts';
 import { routeMessage } from './router.ts';
 import { CANVAS_HELP, canvasTarget, CanvasWatch, cleanCanvas, emptyCanvas, newItemId, SHOW_CANVAS_DESC, srcOf } from './canvas.ts';
 import { tabShown } from './push.ts';
+import { doorOpen, linkTranscripts, moveIn, newPlace, oldPrivateNotes, onlyLocal, openDoor, placeOf, placeOfSession, privateEnv, privateFolders, privateRefused, privateSpawn, privateTitle, takeUpload, type Place } from './privatechat.ts';
 import { ATTACH_HEADER, cleanUserText } from './transcripts.ts';
 import { getUpload, UPLOADS_DIR, type StoredUpload } from './uploads.ts';
 
 // Claude Code started against the local llama.cpp server. Every model name it might use (title, helper agents) maps to it.
-const localEnv = (m: NonNullable<typeof localModel>, name: string) => ({
-  ...process.env,
+const localVars = (m: NonNullable<typeof localModel>, name: string): Record<string, string> => ({
   ANTHROPIC_BASE_URL: `http://127.0.0.1:${LOCAL_RELAY_PORT}`, // via the relay (server/localrelay.ts), which sets the Qwen thinking level
   ANTHROPIC_AUTH_TOKEN: m.key,
   ANTHROPIC_DEFAULT_OPUS_MODEL: name,
@@ -51,7 +53,6 @@ const localEnv = (m: NonNullable<typeof localModel>, name: string) => ({
   ANTHROPIC_DEFAULT_HAIKU_MODEL: name,
   CLAUDE_CODE_AUTO_COMPACT_WINDOW: String(m.contexts[name] ?? m.context), // the local window is smaller than the 200k Claude Code assumes
   CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
-  [LOCAL_FLAG]: '1', // may read the private notes (server/brain.ts); no other process gets this
 });
 
 // Safety net: Claude chats auto-compact at ~400k tokens, not near 1M. Every step re-reads the whole chat, so a 500k
@@ -88,6 +89,12 @@ const PROJECT_TOOLS = ['start_thread', 'send_to_thread', 'read_thread', 'list_th
 const MISSION_HELP = `You are running inside Phosphor-OS, a custom UI on the user's PC and phone. It shows a progress bar and a mission panel that read the ${MISSION_TOOL} tool.
 For any task with more than one step: call it at the start with a short title, a plain-words summary of the task (one or two short sentences), and the step list. Call it again each time a step starts or finishes, or the plan changes. Keep exactly one step in_progress while you work. Skip it for quick questions and one-step answers.` + CANVAS_HELP;
 
+// PRIVATE chats (server/privatechat.ts): no canvas, no connectors.
+const MISSION_ONLY = MISSION_HELP.replace(CANVAS_HELP, '');
+const NO_CONNECTORS = 'A PRIVATE chat has no connectors: they would take words out of this PC.';
+export const PRIVATE_NOTE = 'PRIVATE: only the model on this PC reads this chat. It can open your private notes. It has no internet, and no other chat can read it.';
+const PRIVATE_HELP = `\n\n# This chat is PRIVATE\n\nYou run in a closed box: no network, no other programs of this PC, no other chats. You see only your working folder, the user's private notes, their shared notes (read only) and the files they attached. A file you make for the user goes in your working folder: say its full path, then they can open it from this chat. Do not try to reach anything else: when a task needs the web or a project folder, say that the user can open a normal chat for it.`;
+
 type Run = { inbox: SDKUserMessage[]; wake?: () => void; closed: boolean };
 
 // AUTO-CONTINUE (owner's ask 2026-10-12): when the plan's usage limit stops this chat's work (its own turn or
@@ -102,7 +109,8 @@ type Waiter = { resolve: (r: PermissionResult) => void; input: Record<string, un
 
 // gemini: the agy conversation of a Gemini chat (server/geminitab.ts). hermes: the Hermes session of a Hermes chat.
 // gpt: the Codex thread of a GPT chat (server/gpttab.ts).
-export type TabInit = { id?: string; cwd: string; title?: string; sessionId?: string; createdAt?: number; mode?: Mode; model?: string; effort?: Effort; auto?: boolean; agents?: Agent[]; resume?: Resume | null; images?: SavedImage[]; project?: ProjectRef; gemini?: string; hermes?: string; gpt?: string; canvas?: Canvas };
+// private: the key of a PRIVATE chat's folder (server/privatechat.ts).
+export type TabInit = { id?: string; private?: string; cwd: string; title?: string; sessionId?: string; createdAt?: number; mode?: Mode; model?: string; effort?: Effort; auto?: boolean; agents?: Agent[]; resume?: Resume | null; images?: SavedImage[]; project?: ProjectRef; gemini?: string; hermes?: string; gpt?: string; canvas?: Canvas };
 
 // A project's folder (its shared memory file), outside the workspace: no sync clutter, and every chat may edit it.
 export const projectDir = (id: string) => join(DATA_DIR, 'projects', id);
@@ -237,13 +245,20 @@ export class Tab {
   private paintNote: string[] = []; // pictures made since Claude last heard: told with the next message to Claude
   private geminiChat?: GeminiChat; // a Gemini chat: its messages go to agy instead of Claude (server/geminitab.ts)
   private hermesChat?: HermesChat; // a Hermes chat: its messages go to Hermes Agent (server/hermestab.ts)
+  private place?: Place; // a PRIVATE chat: where its files are (server/privatechat.ts)
+  private converting = false; // it is becoming PRIVATE right now
+  private child?: ChildProcess; // Claude Code's process, to wait for its end
   private gptChat?: GptChat; // a GPT chat: its messages go to Codex (server/gpttab.ts)
 
   constructor(private emit: (ev: ServerEvent) => void, init: TabInit) {
+    if (init.private) {
+      this.place = placeOf(init.private);
+      init = { ...init, cwd: this.place.desk, title: init.title || privateTitle(), project: undefined, auto: false };
+    }
     this.autoTitle = !init.title || init.title === 'New chat';
     this.state = {
-      meta: { id: init.id ?? randomUUID(), title: init.title ?? 'New chat', busy: false, attention: false, sessionId: init.sessionId, createdAt: init.createdAt ?? Date.now(), resume: init.resume ?? null, ...(init.project ? { project: init.project } : {}) },
-      info: { cwd: init.cwd, model: init.model ?? '', permissionMode: init.mode ?? '', effort: init.effort ?? '', auto: init.auto ?? false, ...(Tab.marks.get(init.sessionId) === 'private' ? { private: true } : {}) },
+      meta: { id: init.id ?? randomUUID(), title: init.title ?? 'New chat', busy: false, attention: false, sessionId: init.sessionId, createdAt: init.createdAt ?? Date.now(), resume: init.resume ?? null, ...(this.place ? { private: true } : {}), ...(init.project ? { project: init.project } : {}) },
+      info: { cwd: init.cwd, model: init.model ?? '', permissionMode: init.mode ?? '', effort: init.effort ?? '', auto: init.auto ?? false, ...(this.place ? { private: true } : {}) },
       items: [],
       mission: null,
       // Agent cards are saved with the tab; ones still running when the app stopped are marked stopped.
@@ -478,8 +493,12 @@ export class Tab {
     return this.pendingModel;
   }
 
+  get privatePlace(): Place | undefined {
+    return this.place;
+  }
+
   get onLocalModel(): boolean {
-    return !!this.state.info.private || !!localChoice(this.pendingModel);
+    return !!this.place || !!localChoice(this.pendingModel);
   }
 
   get effort(): Effort | undefined {
@@ -557,6 +576,9 @@ export class Tab {
   }
 
   send(text: string, files: StoredUpload[] = [], auto = false, hints = true): void {
+    const no = this.refuses();
+    if (no) return this.note(`Not sent. ${no}\nThe message was: ${text}`);
+    if (this.place) files = files.map((f) => takeUpload(this.place!, f));
     // A chat with copies goes on with its own files. The page checks first; this is for messages it did not send.
     const paints = !auto && (this.pendingModel === VIDEO_MODEL || this.pendingModel === IMAGE_MODEL || Tab.gemini.has(this.pendingModel ?? ''));
     const blocked = this.side || paints ? undefined : this.holdFiles();
@@ -598,7 +620,11 @@ export class Tab {
     this.setBusy(true);
     const deliver = () => {
       if (this.gone) return;
-      if (!this.q) this.start();
+      if (!this.q && !this.start()) {
+        this.waitingFor.delete(id);
+        if (!this.waitingFor.size) this.setBusy(false);
+        return;
+      }
       this.run!.inbox.push({ type: 'user', uuid: id, message: { role: 'user', content: userContent(forClaude, files) }, parent_tool_use_id: null });
       this.run!.wake?.();
       void this.watchLocalLoad();
@@ -848,10 +874,11 @@ export class Tab {
   }
 
   // FORK: this chat's own version of the files goes on disk before it goes on. Returns why not, if it cannot.
+  // A PRIVATE chat has files of its own only.
   holdFiles(): string | undefined {
     const forks = Tab.forks;
     const sid = this.state.meta.sessionId;
-    if (!forks?.store.family(sid)) return undefined;
+    if (this.place || !forks?.store.family(sid)) return undefined;
     const other = forks.working(this);
     if (other) return `The copy "${other.state.meta.title}" is still working on the same files. Wait until it is done, or press STOP there.`;
     try {
@@ -866,6 +893,7 @@ export class Tab {
 
   // The state the page shows for a chat with copies (server/tabs.ts).
   setFork(fork: ForkInfo | undefined): void {
+    if (this.place) return;
     const now = this.state.meta.fork;
     if (now?.family === fork?.family && now?.other === fork?.other) return;
     if (fork) this.state.meta.fork = fork;
@@ -875,7 +903,7 @@ export class Tab {
 
   // Files Claude changed since user message `id`, for a copy that starts before it. None known: an old message.
   async changedSince(id: string): Promise<string[]> {
-    if (!this.q) this.start();
+    if (!this.q && !this.start()) return [];
     const r = await this.q!.rewindFiles(id, { dryRun: true });
     return r.canRewind ? (r.filesChanged ?? []) : [];
   }
@@ -893,6 +921,11 @@ export class Tab {
     return (await this.q!.rewindFiles(id, { dryRun: true })).filesChanged ?? [];
   }
 
+  // A line of the app in this chat.
+  say(text: string): void {
+    this.note(text);
+  }
+
   // Goes to Claude with the next message, like the note after an UNDO.
   tellNext(note: string): void {
     this.undoNote = note;
@@ -903,7 +936,7 @@ export class Tab {
   async sideAsk(id: string, question: string, history: SideAnswer[]): Promise<void> {
     const reply = (r: { text?: string; error?: string }) => this.emit({ t: 'side_answer', tab: this.id, id, ...r });
     if (this.side || localChoice(this.pendingModel)) return reply({ error: 'Side questions work only in chats with Claude.' });
-    if (!this.q) this.start(); // reconnects to the saved session without sending anything
+    if (!this.q && !this.start()) return reply({ error: 'Claude did not start.' }); // reconnects to the saved session without sending anything
     const q = this.q as Query & { askSideQuestion?(question: string, opts: { history: SideAnswer[] }): Promise<{ response: string } | null> };
     if (!q.askSideQuestion) return reply({ error: 'This version of Claude Code has no side questions.' });
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -926,8 +959,8 @@ export class Tab {
     if (this.state.meta.busy) return reply({ error: 'Claude is still working. Wait until it is done, or press STOP.' });
     const item = this.state.items.find((i) => i.id === id);
     if (item?.kind !== 'user') return reply({ error: 'That message is not in this chat.' });
-    if (Tab.forks?.store.differs(this.state.meta.sessionId).length) return reply({ error: "The files on disk are another copy's now. Press USE THIS CHAT'S FILES first." });
-    if (!this.q) this.start(); // reconnects to the saved session without sending anything
+    if (!this.place && Tab.forks?.store.differs(this.state.meta.sessionId).length) return reply({ error: "The files on disk are another copy's now. Press USE THIS CHAT'S FILES first." });
+    if (!this.q && !this.start()) return reply({ error: 'This chat cannot start now. Its last line says why.' }); // reconnects to the saved session without sending anything
     try {
       const r = await this.q!.rewindFiles(id, { dryRun: true });
       if (!r.canRewind) return reply({ error: r.error ?? 'Nothing to undo from that message.' });
@@ -946,32 +979,68 @@ export class Tab {
 
   // AUTO on or off. On: the next message is routed. Off: the tab keeps the model and effort it has now.
   setAuto(on: boolean): void {
-    if (on && this.keptLocal()) return;
-    if (on && this.switchRefused(null)) return;
+    if (on && this.place) return this.back(this.refuses(undefined, true));
+    if (on && (this.switchRefused(null) || !this.leaveLocal('auto'))) return;
     this.auto = on;
     this.state.info.auto = on;
     this.patch('info');
     this.onPersist?.();
   }
 
-  // A chat that opened a private note stays on the local model: another model would get the whole chat to read.
-  private keptLocal(): boolean {
-    if (!this.state.info.private) return false;
-    this.note('This chat opened a private note, so it stays on the local model. Press + for a chat with another model.');
+  // Why this chat may not send anything to that model now, or ''. The one rule that keeps a chat on this PC: send(),
+  // setModel(), setAuto() and start() all ask it.
+  // - A PRIVATE chat: local models only, in its box, never AUTO.
+  // - A chat that ran on a local model: another model would get all of it, so the owner says so twice (leaveLocal).
+  private refuses(model = this.pendingModel, auto = this.auto): string {
+    if (this.converting) return 'This chat is moving to its private place. Try again in a moment.';
+    const mark = Tab.marks.get(this.state.meta.sessionId);
+    const away = auto || !localChoice(model);
+    if (this.place || mark === 'private') {
+      if (!this.place) return 'This chat is PRIVATE, but its files are not in their private place. Close it, open it again from HISTORY, and it moves there.';
+      const no = privateRefused();
+      if (no) return no;
+      if (away) return 'This chat is PRIVATE: only a model on this PC may read it. Press + for a chat with another model.';
+      if (doorOpen()) return '';
+      void openDoor().catch((e) => console.warn('PRIVATE: no way to the local model:', e));
+      return 'The way to the local model is not open yet. Try again in a moment.';
+    }
+    if (mark === 'local' && away && !isImageModel(model ?? '')) return 'This chat ran on a local model and stays on this PC. To go on with another model, pick that model two times.';
+    return '';
+  }
+
+  // A refused pick: the reason, and the picker goes back.
+  private back(why: string): void {
+    this.note(why);
+    this.patch('info');
+  }
+
+  // The first pick of another model only says what it means, the second one does it.
+  private asked?: { model: string; at: number };
+  private leaveLocal(model: string): boolean {
+    const sid = this.state.meta.sessionId;
+    if (Tab.marks.get(sid) !== 'local') return true;
+    if (this.asked?.model === model && Date.now() - this.asked.at < 10 * 60_000) {
+      Tab.marks.moved(sid);
+      this.asked = undefined;
+      return true;
+    }
+    this.asked = { model, at: Date.now() };
+    this.note('This chat ran on a local model, so nothing of it has left this PC. Another model gets the whole chat to read. Pick it again if that is what you want.');
     this.patch('info'); // the picker goes back
-    return true;
+    return false;
   }
 
   // The owner picking a model leaves AUTO; the router's own switches (byRouter) do not.
   async setModel(model: string, byRouter = false): Promise<void> {
-    if (!localChoice(model) && model !== IMAGE_MODEL && model !== VIDEO_MODEL && this.keptLocal()) return;
+    model = localChoice(model)?.value ?? model; // the picker's own value for it
+    if (this.converting || (this.place && !localChoice(model))) return this.back(this.refuses(model, false));
     if (this.switchRefused(model)) return;
+    if (!byRouter && !localChoice(model) && !isImageModel(model) && !this.leaveLocal(model)) return;
     if (isGeminiModel(model) || isGptModel(model)) {
       this.pendingEffort = (isGptModel(model) ? fitGptEffort : fitEffort)(model, this.pendingEffort); // Gemini and GPT have their own levels
       this.state.info.effort = this.pendingEffort ?? '';
     }
     if (!byRouter) this.auto = false;
-    if (!localChoice(model) && !isImageModel(model)) Tab.marks.moved(this.state.meta.sessionId);
     const wasLocal = localWindow(this.pendingModel) !== null;
     // Each local model is its own Claude Code process too: its model name is fixed in that process's environment.
     const switching = !!this.q && localChoice(this.pendingModel)?.name !== localChoice(model)?.name;
@@ -1009,7 +1078,8 @@ export class Tab {
   // Only safe fields go to the page: a server's config can hold keys.
   async mcpServers(): Promise<McpServer[]> {
     if (this.side) throw new Error(this.hermesChat ? HERMES_MCP : this.gptChat ? GPT_MCP : GEMINI_MCP);
-    if (!this.q) this.start();
+    if (this.place) throw new Error(NO_CONNECTORS);
+    if (!this.q && !this.start()) throw new Error('This chat cannot start now. Its last line says why.');
     const list = await this.q!.mcpServerStatus();
     return list
       .filter((s) => s.source !== 'sdk' && s.name !== 'phosphor') // this app's own mission tool
@@ -1037,7 +1107,8 @@ export class Tab {
   // Returns an error to show, if any.
   async mcpAction(name: string, action: McpAction): Promise<string | undefined> {
     if (this.side) return this.hermesChat ? HERMES_MCP : this.gptChat ? GPT_MCP : GEMINI_MCP;
-    if (!this.q) this.start();
+    if (this.place) return NO_CONNECTORS;
+    if (!this.q && !this.start()) return 'This chat cannot start now. Its last line says why.';
     try {
       if (action === 'reconnect') await this.q!.reconnectMcpServer(name);
       else await this.q!.toggleMcpServer(name, action === 'enable');
@@ -1052,7 +1123,7 @@ export class Tab {
   // Slash commands Claude Code runs in this chat (built-in, skills, plugins, custom), for the "/" menu.
   async commands(): Promise<SlashCommandInfo[]> {
     if (this.side) return []; // agy, Hermes and Codex: no command list to ask; their slash commands still work when typed
-    if (!this.q) this.start();
+    if (this.converting || (!this.q && !this.start())) return [];
     const seen = new Set<string>();
     const out: SlashCommandInfo[] = [];
     // When two rows share a name, Claude Code runs its own (builtin) one: keep that.
@@ -1063,6 +1134,68 @@ export class Tab {
       out.push({ name: c.name, description: c.description ?? '', hint: c.argumentHint ?? '', builtin: !!c.builtin });
     }
     return out;
+  }
+
+  // MAKE PRIVATE: this chat goes into its closed box for good (server/privatechat.ts). waiting: files in the message box,
+  // not sent yet. Returns why it cannot, or ''.
+  async makePrivate(waiting: string[] = []): Promise<string> {
+    if (this.place) return '';
+    const no = privateRefused();
+    if (no) return no;
+    const sid = this.state.meta.sessionId;
+    if (this.project) return 'A chat of a project cannot become PRIVATE: the other chats of the project can read it.';
+    if (this.converting || this.state.meta.busy || this.routing || this.painting || this.waiters.size || this.state.agents.some((a) => a.status === 'running')) return 'This chat is still working. Try again when it is done.';
+    if (this.side?.conversation || (sid && !onlyLocal(sid))) return 'A cloud model has answered in this chat, so it has read it already. Press + and pick PRIVATE CHAT for a new one.';
+    this.converting = true; // from here nothing starts or is sent
+    try {
+      if (sid) Tab.marks.set(sid, 'private');
+      this.side?.close();
+      this.geminiChat = this.hermesChat = this.gptChat = undefined;
+      this.close(true);
+      await this.ended();
+      const p = placeOfSession(sid) ?? newPlace();
+      if (sid) moveIn(p, sid);
+      for (const id of waiting) {
+        const f = getUpload(id);
+        if (f) takeUpload(p, f);
+      }
+      this.place = p;
+      this.auto = false;
+      if (!localChoice(this.pendingModel)) {
+        this.pendingModel = localModel!.models[0].value;
+        this.pendingEffort = undefined;
+      }
+      const { agent: _a, ...info } = this.state.info;
+      this.state.info = { ...info, cwd: p.desk, private: true, auto: false, model: this.pendingModel!, effort: this.pendingEffort ?? '' };
+      this.state.stats.contextWindow = localWindow(this.pendingModel) ?? 0;
+      this.state.meta.private = true;
+      this.state.meta.title = privateTitle();
+      delete this.state.meta.fork;
+      delete this.state.meta.suggestion;
+      this.autoTitle = this.titleFromPrompt = false;
+      delete this.state.canvas;
+      this.syncCanvasWatch();
+    } catch (e) {
+      return `This chat could not become PRIVATE: ${e instanceof Error ? e.message : String(e)}. Nothing is sent from it until that is fixed.`;
+    } finally {
+      this.converting = false;
+    }
+    this.patch('info');
+    this.patch('stats');
+    this.patch('meta');
+    this.saveSessionTitle();
+    this.note(PRIVATE_NOTE);
+    return '';
+  }
+
+  // Claude Code's process has ended (close() told it to).
+  private ended(): Promise<void> {
+    const c = this.child;
+    if (!c || c.exitCode !== null || c.signalCode !== null) return Promise.resolve();
+    return new Promise((done) => {
+      const late = setTimeout(() => c.kill('SIGKILL'), 8000);
+      c.once('exit', () => (clearTimeout(late), done()));
+    });
   }
 
   // The tab menu's MOVE TO PROJECT / TAKE OUT: the chat joins a project or leaves it. Its Claude process starts again
@@ -1182,14 +1315,27 @@ export class Tab {
   // render it fresh (snapshot: false); other chats keep the record (a stable prompt cache).
   private systemPrompt() {
     const p = this.project;
-    const append = MISSION_HELP + brainHelp(!!localChoice(this.pendingModel)) + (this.delegates ? DELEGATE_HELP : '') + (p ? projectHelp(p) + projectFilesNote(p, Tab.projects?.files?.(p.id) ?? []) + projectRules(p, Tab.projects?.instructions?.(p.id) ?? '') : '');
+    if (this.place) return { type: 'preset' as const, preset: 'claude_code' as const, append: MISSION_ONLY + brainHelp(true) + PRIVATE_HELP };
+    const append = MISSION_HELP + brainHelp(false) + (this.delegates ? DELEGATE_HELP : '') + (p ? projectHelp(p) + projectFilesNote(p, Tab.projects?.files?.(p.id) ?? []) + projectRules(p, Tab.projects?.instructions?.(p.id) ?? '') : '');
     return { type: 'preset' as const, preset: 'claude_code' as const, append, ...(p ? { snapshot: false } : {}) };
   }
 
-  private start(): void {
+  private static warned = false; // the note about a missing cover came once
+  private start(): boolean {
+    const no = this.refuses();
+    if (no) {
+      this.note(no);
+      return false;
+    }
     this.promptStale = false; // this process reads the current INSTRUCTIONS
     const local = localChoice(this.pendingModel);
-    if (local) Tab.marks.set(this.state.meta.sessionId, 'local');
+    const p = this.place;
+    if (local) Tab.marks.set(this.state.meta.sessionId, p ? 'private' : 'local');
+    if (privateDir && !p && !coverReady() && !Tab.warned) {
+      Tab.warned = true;
+      this.note(coverMissing);
+    }
+    const seen = (c: ChildProcess) => (this.child = c);
     const run: Run = { inbox: [], closed: false };
     this.run = run;
     async function* input(): AsyncGenerator<SDKUserMessage> {
@@ -1203,7 +1349,11 @@ export class Tab {
       prompt: input(),
       options: {
         cwd: this.state.info.cwd,
-        additionalDirectories: [UPLOADS_DIR, ...(this.project ? [projectDir(this.project.id)] : []), ...(local && privateDir && existsSync(privateDir) ? [privateDir] : [])], // attachments; a project's memory; the private notes
+        additionalDirectories: p ? privateFolders() : [UPLOADS_DIR, ...(this.project ? [projectDir(this.project.id)] : [])], // attachments; a project's memory
+        // A PRIVATE chat runs in its closed box, all others where the private notes look empty (server/cover.ts).
+        spawnClaudeCodeProcess: p ? privateSpawn(p, seen) : coverSpawn(seen),
+        // ListAgents: the names of the other chats.
+        ...(p ? { settingSources: ['user' as const], strictMcpConfig: true, disallowedTools: ['WebFetch', 'WebSearch', 'ListAgents', 'RemoteTrigger'] } : { disallowedTools: ['ListAgents'] }),
         resume: this.state.meta.sessionId,
         systemPrompt: this.systemPrompt(),
         includePartialMessages: true,
@@ -1211,19 +1361,20 @@ export class Tab {
         // A guess at the owner's next message after each turn (also on a local model: it makes the guess itself).
         // Nearly free: it reuses the turn's prompt cache. Shown grey in the empty message box; Tab puts it in.
         promptSuggestions: true,
-        permissionMode: sdkMode(this.pendingMode, this.pendingModel),
+        permissionMode: sdkMode(this.pendingMode ?? (p ? (this.state.info.permissionMode as Mode) || undefined : undefined), this.pendingModel), // the box has no settings file to read a default from
         model: local ? local.name : this.pendingModel,
-        env: local ? localEnv(localModel!, local.name) : claudeEnv(),
+        env: p ? privateEnv(localVars(localModel!, local!.name)) : local ? { ...process.env, ...localVars(localModel!, local.name) } : claudeEnv(),
         effort: this.pendingEffort,
         allowDangerouslySkipPermissions: true, // lets the user pick BYPASS; nothing turns it on by itself
         enableFileCheckpointing: true, // backups before each edit, so UNDO can put files back
         canUseTool: this.canUseTool,
-        mcpServers: { phosphor: this.missionServer(!!local) },
+        mcpServers: { phosphor: this.missionServer() },
         allowedTools: [MISSION_TOOL, CANVAS_TOOL, ...NOTE_TOOLS, ...PROJECT_TOOLS, ...DELEGATE_TOOLS],
-        hooks: { PreToolUse: [{ matcher: 'Edit|Write|MultiEdit|NotebookEdit', hooks: [this.beforeEdit] }, { matcher: [MISSION_TOOL, CANVAS_TOOL, JOBS_TOOL, ...PROJECT_TOOLS, ...DELEGATE_TOOLS].join('|'), hooks: [onlyMainMission] }, ...(local && privateDir ? [{ hooks: [this.privateGate] }] : [])], ...(local && privateDir ? { PostToolUse: [{ hooks: [this.privateSeen] }] } : {}) },
+        hooks: { PreToolUse: [...(p ? [] : [{ matcher: 'Edit|Write|MultiEdit|NotebookEdit', hooks: [this.beforeEdit] }]), { matcher: [MISSION_TOOL, CANVAS_TOOL, JOBS_TOOL, ...PROJECT_TOOLS, ...DELEGATE_TOOLS].join('|'), hooks: [onlyMainMission] }] },
       },
     });
     void this.pump(this.q, run);
+    return true;
   }
 
   // FORK: what a file was before this chat (or a helper of it) changes it, kept for the chat's copies.
@@ -1238,32 +1389,8 @@ export class Tab {
     return {};
   };
 
-  // Chats on a local model: a step that touches the private notes makes the chat private, and a private chat can no
-  // longer reach the web, outside tools or places cloud models read (server/brain.ts, privateDeny).
-  private privateGate: HookCallback = async (input) => {
-    if (input.hook_event_name !== 'PreToolUse') return {};
-    const args = (input.tool_input ?? {}) as Record<string, unknown>;
-    if (namesPrivate(args)) this.markPrivate();
-    const why = this.state.info.private ? privateDeny(input.tool_name, args, input.cwd || this.state.info.cwd) : '';
-    return why ? { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: why } } : {};
-  };
-
-  private privateSeen: HookCallback = async (input) => {
-    // A search result names the file it is from, so a private page in it is seen here.
-    if (input.hook_event_name === 'PostToolUse' && namesPrivate(input.tool_response)) this.markPrivate();
-    return {};
-  };
-
-  private markPrivate(): void {
-    Tab.marks.set(this.state.meta.sessionId, 'private');
-    if (this.state.info.private) return;
-    this.state.info.private = true;
-    this.patch('info');
-    this.note('PRIVATE: this chat opened your private notes. It stays on the local model, and web and outside tools are off in it.');
-  }
-
-  private noteTools(local: boolean) {
-    const url = local ? `http://127.0.0.1:${LOCAL_RELAY_PORT}` : undefined;
+  private noteTools() {
+    const url = this.place ? `http://127.0.0.1:${LOCAL_RELAY_PORT}` : undefined;
     const answer = async (work: Promise<string>) => {
       try {
         return { content: [{ type: 'text' as const, text: await work }] };
@@ -1277,11 +1404,12 @@ export class Tab {
     ];
   }
 
-  private missionServer(local = false) {
+  private missionServer() {
+    const p = this.place;
     return createSdkMcpServer({
       name: 'phosphor',
       alwaysLoad: true,
-      instructions: MISSION_HELP,
+      instructions: p ? MISSION_ONLY : MISSION_HELP,
       tools: [
         tool(
           'update_mission',
@@ -1296,7 +1424,7 @@ export class Tab {
             return { content: [{ type: 'text', text: 'Mission panel updated.' }] };
           },
         ),
-        tool(
+        ...(p ? [this.oldNotesTool()] : [tool(
           'show_canvas',
           SHOW_CANVAS_DESC,
           {
@@ -1312,13 +1440,29 @@ export class Tab {
               return { content: [{ type: 'text', text: `Not shown: ${e instanceof Error ? e.message : String(e)}` }], isError: true };
             }
           },
-        ),
-        ...(brainDir ? this.noteTools(local) : []),
-        ...this.projectTools(),
+        )]),
+        ...(brainDir ? this.noteTools() : []),
+        ...(p ? [] : this.projectTools()),
         ...(this.delegates ? [this.askLocal()] : []),
-        ...(jobsOff() ? [] : [this.jobsTool()]),
+        ...(p || jobsOff() ? [] : [this.jobsTool()]),
       ],
     });
+  }
+
+  // Old shared notes that look private: the owner decides in a PRIVATE chat what moves (server/privatechat.ts).
+  private oldNotesTool() {
+    return tool(
+      'old_private_notes',
+      'Old notes in the shared second brain that look private. list: show the list. move: these go to the private notes. keep: these stay shared. Move or keep only what the user names.',
+      { action: z.enum(['list', 'move', 'keep']), which: z.string().optional().describe('For move and keep: numbers from the list ("1 4"), "all", or "all except 3 5"') },
+      async (args) => {
+        try {
+          return { content: [{ type: 'text' as const, text: await oldPrivateNotes(args.action, args.which ?? '') }] };
+        } catch (e) {
+          return { content: [{ type: 'text' as const, text: e instanceof Error ? e.message : String(e) }], isError: true };
+        }
+      },
+    );
   }
 
   // JOBS (server/jobs.ts): plan work for later, run in a closed box with nobody watching.
@@ -1344,7 +1488,7 @@ export class Tab {
         maxUsd: z.number().optional().describe('Default 1'),
       },
       async (args) => {
-        const r = jobs().act(args, { by: this.state.meta.sessionId, private: !!this.state.info.private });
+        const r = jobs().act(args, { by: this.state.meta.sessionId, private: !!this.place });
         return { content: [{ type: 'text' as const, text: r.text }], ...(r.isError ? { isError: true } : {}) };
       },
     );
@@ -1506,15 +1650,18 @@ export class Tab {
       const effort = (m as { effort?: string | null }).effort;
       // Keep the tab's own folder: init reports the shell's current folder, which moves when a command cd's
       // into a subfolder (saving that moved chats out of the workspace).
-      this.state.info = { cwd: this.state.info.cwd, model: m.model, permissionMode: this.shownMode(m.permissionMode), effort: effort ?? this.pendingEffort ?? this.state.info.effort, auto: this.auto, ...(this.state.info.private ? { private: true } : {}) };
-      Tab.lastModel = m.model;
+      // A local model keeps its value in the picker: Claude Code only knows its name on the server.
+      const local = localChoice(this.pendingModel);
+      this.state.info = { cwd: this.state.info.cwd, model: local?.value ?? m.model, permissionMode: this.shownMode(m.permissionMode), effort: effort ?? this.pendingEffort ?? this.state.info.effort, auto: this.auto, ...(this.state.info.private ? { private: true } : {}) };
+      if (!local) Tab.lastModel = m.model;
       if (m.terminal_slash_commands) Tab.terminalCommands = new Set(m.terminal_slash_commands);
       this.patch('info');
       this.state.stats.connectors = mergeConnectors(this.state.stats.connectors ?? [], m.mcp_servers ?? []);
       this.patch('stats');
       if (this.state.meta.sessionId !== m.session_id) {
         this.state.meta.sessionId = m.session_id;
-        if (localChoice(this.pendingModel)) Tab.marks.set(m.session_id, this.state.info.private ? 'private' : 'local');
+        if (localChoice(this.pendingModel)) Tab.marks.set(m.session_id, this.place ? 'private' : 'local');
+        if (this.place) linkTranscripts(this.place, m.session_id);
         this.patch('meta');
         this.onPersist?.();
         this.saveSessionTitle();
@@ -1681,6 +1828,7 @@ export class Tab {
   // Show a file, folder or web address in this chat's canvas; it opens. The same thing again moves to the top and
   // reloads. Throws with a message for the agent (or the owner's toast).
   async showCanvas(input: string, by: CanvasItem['by'], title?: string): Promise<CanvasItem> {
+    if (this.place) throw new Error('A PRIVATE chat has no canvas: a page in it could reach the internet.');
     const t = await canvasTarget(input, this.state.info.cwd);
     const c = (this.state.canvas ??= emptyCanvas());
     const name = title?.trim().replace(/\s+/g, ' ').slice(0, 80);
@@ -1888,7 +2036,7 @@ function userContent(text: string, files: StoredUpload[]): SDKUserMessage['messa
     if (f.kind !== 'image' || f.size > INLINE_MAX) continue;
     blocks.push({ type: 'image', source: { type: 'base64', media_type: f.mediaType, data: readFileSync(f.path).toString('base64') } });
   }
-  const list = files.map((f) => `- ${f.path}`).join('\n');
+  const list = files.map((f) => `- ${join(UPLOADS_DIR, f.id, f.name)}`).join('\n'); // the same path for a PRIVATE chat: its box shows its files there
   blocks.push({ type: 'text', text: `${text}\n\n${ATTACH_HEADER}\n${list}`.trim() });
   return blocks as SDKUserMessage['message']['content'];
 }

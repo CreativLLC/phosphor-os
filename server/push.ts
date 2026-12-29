@@ -323,9 +323,10 @@ export function watchForPush(ev: ServerEvent): void {
     if (ev.t !== 'patch' || ev.key !== 'meta') return;
     const m = ev.value;
     const prev = seen.get(m.id);
-    seen.set(m.id, { busy: m.busy, attention: m.attention, title: m.title });
+    const title = m.private ? 'PRIVATE chat' : m.title; // its name stays in the app: alerts go through the maker of the phone
+    seen.set(m.id, { busy: m.busy, attention: m.attention, title });
     if (!m.attention) held.drop(m.id);
-    if (m.attention && !prev?.attention) notify(m.id, 'needs', m.title);
+    if (m.attention && !prev?.attention) notify(m.id, 'needs', title);
     if (prev?.busy && !m.busy) {
       clearTimeout(doneTimers.get(m.id));
       doneTimers.set(

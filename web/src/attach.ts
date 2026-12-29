@@ -84,6 +84,16 @@ export function takeAttachments(tab: string): string[] | null {
   return ids;
 }
 
+// The upload ids that wait in this tab, left where they are; null while one is still uploading.
+export function waitingAttachments(tab: string): string[] | null {
+  const list = pending.get(tab) ?? [];
+  if (list.some((p) => !p.att && !p.failed)) {
+    toast('Still uploading. Try again in a moment.');
+    return null;
+  }
+  return list.flatMap((p) => (p.att ? [p.att.id] : []));
+}
+
 async function addFiles(files: File[]): Promise<void> {
   const tab = store.active;
   if (!tab || !files.length) return;
@@ -102,7 +112,8 @@ async function addFiles(files: File[]): Promise<void> {
       render();
       try {
         const file = image ? await shrink(raw, name) : raw;
-        const r = await fetch(`/api/upload?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
+        const r = await fetch(`/api/upload?name=${encodeURIComponent(file.name)}&tab=${encodeURIComponent(tab)}`, // tab: a PRIVATE chat keeps its files apart
+          { method: 'POST', body: file });
         const data = (await r.json().catch(() => ({}))) as Attachment & { error?: string };
         if (!r.ok) throw new Error(r.status === 404 ? 'The server update for attachments has not loaded yet. Reload in a minute.' : (data.error ?? 'Upload failed.'));
         p.att = data;

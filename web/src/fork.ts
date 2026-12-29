@@ -84,7 +84,8 @@ function onPreview(r: UndoResult): void {
   clearTimeout(w.timer);
   waiting = undefined;
   // No checkpoint (an old message) or nothing changed: no choice to make.
-  if (!r.ok || !r.files.length) return copy(w.tab, w.id, false, w.text);
+  // A PRIVATE chat: the copy has a folder of its own, and its files stay as they are now.
+  if (!r.ok || !r.files.length || store.tabs.get(w.tab)?.meta.private) return copy(w.tab, w.id, false, w.text);
   const list = el('ul', 'undo-files');
   for (const f of r.files) list.append(el('li', '', shortPath(f, store.tabs.get(w.tab)?.info.cwd ?? '')));
   const pick = (label: string, back: boolean, cls = '') =>

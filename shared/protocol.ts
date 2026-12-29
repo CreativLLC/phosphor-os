@@ -6,7 +6,7 @@
 // agent: who the chat is with when it is not Claude: 'gemini' (server/geminitab.ts), 'hermes' (server/hermestab.ts) or
 // 'gpt' (server/gpttab.ts). The page hides what only Claude has.
 export type ChatAgent = 'gemini' | 'hermes' | 'gpt';
-// private: this chat opened a private note (server/brain.ts): local models only, web and outside tools off.
+// private: a PRIVATE chat (server/privatechat.ts): local models only, in a closed box, the private notes open to it.
 export type Info = { cwd: string; model: string; permissionMode: string; effort: string; auto?: boolean; agent?: ChatAgent; private?: boolean };
 
 // A page of the user's notes that went along with a message (server/brain.ts).
@@ -134,6 +134,7 @@ export type TabMeta = {
   project?: ProjectRef; // the project this chat belongs to, if any
   suggestion?: string; // Claude Code's guess at the owner's next message (prompt suggestions); Tab in the empty box puts it in
   fork?: ForkInfo; // this chat is a copy (FORK), or was copied
+  private?: true; // a PRIVATE chat (server/privatechat.ts)
 };
 
 // FORK (server/forks.ts): the copies of one chat share `family`; each has its own version of the files. other: how
@@ -222,7 +223,9 @@ export type ClientEvent =
   | { t: 'mode'; tab: string; mode: Mode }
   | { t: 'model'; tab: string; model: string }
   | { t: 'effort'; tab: string; effort: Effort }
-  | { t: 'new_tab'; cwd?: string; req?: string }
+  | { t: 'new_tab'; cwd?: string; private?: boolean; req?: string } // private: a PRIVATE chat, in a folder of its own
+  // MAKE PRIVATE: a chat with no message yet, or one that only ran on a local model. attachments: files not sent yet.
+  | { t: 'make_private'; tab: string; attachments?: string[] }
   | { t: 'new_project'; name: string; req?: string }
   | { t: 'new_project_chat'; project: string; title?: string; req?: string } // + CHAT: one more chat in a project
   | { t: 'open_project'; project: string; req?: string } // PROJECTS: reopen its closed chats (none: a new lead)
@@ -306,7 +309,7 @@ export const isHermesModel = (v?: string): boolean => !!v?.startsWith('hermes:')
 // CLI (server/gpttab.ts).
 export const isGptModel = (v?: string): boolean => !!v?.startsWith('gpt:');
 export type ModelChoice = { value: string; label: string; description: string; resolved?: string; efforts: Effort[] };
-export type ModelsResponse = { models: ModelChoice[] };
+export type ModelsResponse = { models: ModelChoice[]; canPrivate?: boolean }; // canPrivate: this PC can run a PRIVATE chat
 
 // GET /api/folders
 export type FoldersResponse = { root: string; folders: { name: string; path: string }[] };

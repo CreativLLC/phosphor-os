@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { isHermesModel, type Item, type ModelChoice, type PatchKey, type TabState } from '../shared/protocol.ts';
 import { DATA_DIR, localModel } from './config.ts';
+import { covered, passSignals } from './cover.ts';
 import { painter } from './imagegen.ts';
 import type { StoredUpload } from './uploads.ts';
 
@@ -309,7 +310,7 @@ export class HermesChat {
   private session(): Promise<string> {
     if (this.ready && this.acp && !this.acp.exited) return this.ready;
     const cwd = this.host.state.info.cwd;
-    const child = spawn(HermesChat.bin, ['acp'], { cwd, stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = passSignals(spawn(...covered('hermes', HermesChat.bin, ['acp'], { cwd }), { cwd, stdio: ['pipe', 'pipe', 'pipe'] })); // server/cover.ts
     const acp = (this.acp = new Acp(child, (m, p) => this.update(acp, m, p), (m, p) => this.request(m, p)));
     this.onModel = undefined;
     this.ready = (async () => {

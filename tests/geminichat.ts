@@ -116,14 +116,14 @@ const conv = '698555f5-d6e6-48b4-ae34-0ab407023a76';
   check('no empty reply', replies(denied).length === 0);
 
   // Without bubblewrap, ASK FIRST and PLAN ONLY stop at the first file write (agy's default and plan modes both write).
-  GeminiChat.bwrap = '';
+  GeminiChat.bwrap = false;
   const asked = newTab();
   await play(asked, 'followup', 'Create a file named moon.txt.');
   check('ASK FIRST, no bubblewrap: a file written anyway stops the run there, and the chat names the file', notes(asked).length === 1 && notes(asked)[0].startsWith(`Gemini changed ${join(cwd, 'moon.txt')}, which ASK FIRST does not allow`) && !asked.state.meta.busy && asked.state.stats.filesChanged.length === 1, JSON.stringify(notes(asked)));
   const goAhead = newTab({ mode: 'plan' });
   await play(goAhead, 'followup', 'The plan is approved. Go ahead.');
   check('PLAN ONLY, no bubblewrap: the same tripwire (plan mode writes once told to go ahead)', notes(goAhead).length === 1 && notes(goAhead)[0].startsWith(`Gemini changed ${join(cwd, 'moon.txt')}, which PLAN ONLY does not allow`), JSON.stringify(notes(goAhead)));
-  GeminiChat.bwrap = 'bwrap';
+  GeminiChat.bwrap = true;
 
   const quota = newTab();
   await play(quota, 'quota', '/quota');

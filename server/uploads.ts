@@ -37,24 +37,30 @@ function describe(id: string, path: string, name: string): StoredUpload {
   return { id, name, path, size: statSync(path).size, kind: mediaType.startsWith('image/') ? 'image' : 'file', mediaType };
 }
 
+// PRIVATE chats keep their files in their own folder (server/privatechat.ts).
+const PRIVATE_CHATS = join(DATA_DIR, 'private', 'chats');
+const folders = (): string[] => [UPLOADS_DIR, ...(existsSync(PRIVATE_CHATS) ? readdirSync(PRIVATE_CHATS).map((k) => join(PRIVATE_CHATS, k, 'uploads')) : [])];
+
 export function getUpload(id: string): StoredUpload | undefined {
   if (!ID.test(id)) return undefined;
-  const dir = join(UPLOADS_DIR, id);
-  if (!existsSync(dir)) return undefined;
+  const dir = folders().map((d) => join(d, id)).find((d) => existsSync(d));
+  if (!dir) return undefined;
   const name = readdirSync(dir)[0];
   return name ? describe(id, join(dir, name), name) : undefined;
 }
 
-// POST /api/upload?name=<file name>, raw bytes as the body.
-export async function receiveUpload(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
+// POST /api/upload?name=<file name>&tab=<tab id>, raw bytes as the body. folder: where a PRIVATE chat keeps its files.
+export async function receiveUpload(req: IncomingMessage, res: ServerResponse, url: URL, folder = UPLOADS_DIR): Promise<void> {
   const json = (data: unknown, status = 200): void => {
     res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(data));
   };
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
+  // A page from before PRIVATE chats does not say for which chat the file is: it could be for a PRIVATE one.
+  if (!url.searchParams.has('tab')) return json({ error: 'This page is older than the app. Reload it, then attach the file again.' }, 400);
   const name = safeName(url.searchParams.get('name') ?? '');
   const id = randomUUID();
-  const dir = join(UPLOADS_DIR, id);
-  mkdirSync(dir);
+  const dir = join(folder, id);
+  mkdirSync(dir, { recursive: true });
   const path = join(dir, name);
   let bytes = 0;
   const limit = new Transform({

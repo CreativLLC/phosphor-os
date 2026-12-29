@@ -134,6 +134,7 @@ for (const state of ['sleeping', 'unloaded', 'loading']) {
 check('local: a server that is not a router (no status) counts as ready', (await readyLocal(cfg, router({ qwen: undefined }).f)) !== null);
 check('local: the default model missing from the list is not ready', (await readyLocal(cfg, router({ other: 'loaded' }).f)) === null);
 check('local: only the default model, even when another is loaded', (await readyLocal(cfg, router({ qwen: 'unloaded', other: 'loaded' }).f)) === null);
+check('local: for a chat that stays on this PC, any model in memory', cfg.models.length < 2 || (await readyLocal(cfg, router({ [cfg.models[0].name]: 'unloaded', [cfg.models[1].name]: 'loaded' }).f, true)) !== null);
 check('local: an unreachable server is not ready (no throw)', (await readyLocal(cfg, router({}, undefined, true).f)) === null);
 check('local: nothing configured is not ready', (await readyLocal(null, router({}).f)) === null && (await readyLocal({ ...cfg, models: [] }, router({}).f)) === null);
 {

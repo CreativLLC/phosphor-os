@@ -13,7 +13,8 @@ import { sameKey } from './canvas.ts';
 import { listFiles } from './projectfiles.ts';
 import { Forks } from './forks.ts';
 import { cleanDefaults, joinRef, ProjectBook } from './projects.ts';
-import { projectDir, projectMemory, Tab, type TabInit } from './tab.ts';
+import { copyPlace, halfMoved, isLink, loadTab, moveIn, newPlace, openDoor, placeOf, placeOfSession, privateRefused, privateTitle, saveTab, savedPrivateChats, tidyPrivate, type Place } from './privatechat.ts';
+import { PRIVATE_NOTE, projectDir, projectMemory, Tab, type TabInit } from './tab.ts';
 import { APP_ENTRYPOINT, entrypointOf, matchAt, queryWords, snippet, textOf, transcriptPaths } from './transcripts.ts';
 
 const SHOWN_MODELS = ['opus', 'sonnet', 'haiku', 'fable']; // fable: the alias follows the newest Fable (5.2 on 2026-11-10)
@@ -22,6 +23,13 @@ const SHOWN_MODELS = ['opus', 'sonnet', 'haiku', 'fable']; // fable: the alias f
 // "local" and fail.
 const modelGone = (model?: string): boolean =>
   !!model && (((model === LOCAL_MODEL || model.startsWith(`${LOCAL_MODEL}:`)) && !localChoice(model)) || (model === IMAGE_MODEL && !imageModel) || (model === VIDEO_MODEL && !Tab.videos) || (isImageModel(model) && model !== IMAGE_MODEL && model !== VIDEO_MODEL && !Tab.gemini.has(model)));
+
+// A chat that must stay on this PC, whose model is gone: another local model, never AUTO. None left: it opens and says why
+// it cannot send.
+const onLocal = (init: TabInit): TabInit => {
+  const same = localChoice(init.model);
+  return same ? { ...init, model: same.value, auto: false } : { ...init, model: localModel?.models[0]?.value ?? LOCAL_MODEL, effort: undefined, auto: false };
+};
 
 const TABS_FILE = join(DATA_DIR, 'tabs.json');
 
@@ -56,8 +64,16 @@ export class Tabs {
     } catch {
       saved = [];
     }
-    for (const init of saved) {
-      const tab = this.make(modelGone(init.model) ? { ...init, model: undefined, effort: undefined, auto: true } : init);
+    try {
+      tidyPrivate(Tab.marks.privates(), (sid) => Tab.marks.set(sid, 'private'));
+    } catch (e) {
+      console.warn('PRIVATE: could not look after the private chats:', e); // the app starts all the same
+    }
+    await openDoor().catch((e) => console.warn('PRIVATE: no way to the local model:', e));
+    for (const was of saved) {
+      const init = this.known(was);
+      const stays = init.private || (Tab.marks.get(init.sessionId) && modelGone(init.model));
+      const tab = this.make(stays ? onLocal(init) : modelGone(init.model) ? { ...init, model: undefined, effort: undefined, auto: true } : init);
       await tab.loadHistory().catch((e) => console.warn(`Could not load history for tab ${init.title}:`, e));
     }
     if (this.tabs.size === 0) this.make({ cwd: config.cwd, auto: true });
@@ -65,6 +81,20 @@ export class Tabs {
     await Promise.all([...this.tabs.values()].map((t) => t.prefillInfo()));
     for (const t of this.tabs.values()) void t.syncSessionTitle();
     this.save();
+  }
+
+  // A saved tab as it was. tabs.json has only the key of a PRIVATE one, the rest is in its own folder. One that was private
+  // before there were folders gets its key from its session.
+  private known(was: TabInit): TabInit {
+    const key = was.private ?? (Tab.marks.get(was.sessionId) === 'private' ? placeOfSession(was.sessionId)?.key : undefined);
+    if (!key) return was;
+    try {
+      const p = placeOf(key);
+      return { ...was, title: was.private ? undefined : privateTitle(new Date(was.createdAt ?? Date.now())), ...loadTab<TabInit>(p), canvas: undefined, id: was.id, cwd: p.desk, private: key };
+    } catch (e) {
+      console.warn('PRIVATE: a tab with no place:', e);
+      return was;
+    }
   }
 
   get(id: string): Tab | undefined {
@@ -77,7 +107,7 @@ export class Tabs {
 
   // A Claude process that is already running in any tab, for account questions (usage meter).
   liveQuery(): Query | undefined {
-    for (const t of this.tabs.values()) if (t.query) return t.query;
+    for (const t of this.tabs.values()) if (t.query && !t.onLocalModel) return t.query;
     return undefined;
   }
 
@@ -86,6 +116,26 @@ export class Tabs {
     this.save();
     this.emit({ t: 'tab', tab: tab.state, req });
     void tab.prefillInfo();
+  }
+
+  // + PRIVATE CHAT: in its closed box from the first message on (server/privatechat.ts).
+  createPrivate(req?: string): void {
+    const no = privateRefused();
+    if (no) return this.emit({ t: 'toast', text: no });
+    const tab = this.make(onLocal({ cwd: '', private: newPlace().key }));
+    this.save();
+    this.emit({ t: 'tab', tab: tab.state, req });
+    tab.say(PRIVATE_NOTE);
+    void tab.prefillInfo();
+  }
+
+  async makePrivate(tabId: string, waiting: string[]): Promise<void> {
+    const tab = this.tabs.get(tabId);
+    if (!tab) return;
+    const why = await tab.makePrivate(waiting);
+    this.save(); // at once: a restart must find it private
+    if (why) return this.emit({ t: 'toast', text: why });
+    this.emit({ t: 'tab', tab: tab.state });
   }
 
   // A new project: its lead chat in the workspace folder, and its shared memory file.
@@ -200,6 +250,18 @@ export class Tabs {
       this.emit({ t: 'tab', tab: existing.state, req });
       return;
     }
+    // A PRIVATE chat, also one that was private before there were folders for them.
+    let place = placeOfSession(sessionId);
+    if (place ? halfMoved(place, sessionId) : Tab.marks.get(sessionId) === 'private') moveIn((place ??= newPlace()), sessionId); // also one that stopped half-way
+    if (place) {
+      Tab.marks.set(sessionId, 'private');
+      const tab = this.make(onLocal({ title: privateTitle(), ...loadTab<TabInit>(place), id: undefined, cwd: place.desk, private: place.key, sessionId }));
+      await tab.loadHistory().catch((e) => this.emit({ t: 'toast', text: `Could not read that chat: ${e instanceof Error ? e.message : e}` }));
+      this.save();
+      this.emit({ t: 'tab', tab: tab.state, req });
+      void tab.prefillInfo();
+      return;
+    }
     // Always the workspace folder (PHOSPHOR_CWD), so Claude keeps the workspace's CLAUDE.md and memory.
     // `cwd` is where the chat last ran a command, often a project subfolder; resuming by id works from here.
     void cwd;
@@ -212,8 +274,8 @@ export class Tabs {
     const own = kept && cleanDefaults(kept); // project.json can be edited by hand: known values only
     const settings = kept && own && (own.model || kept.auto) && !modelGone(own.model) ? { ...own, auto: kept.auto === true } : project ? this.startWith(project.id) : {};
     // A chat that ran on a local model comes back on it, not on AUTO: that would send the whole chat to Claude.
-    const stay = !!localModel && !!Tab.marks.get(sessionId) && !(settings.model && localChoice(settings.model));
-    const tab = this.make({ cwd: config.cwd, title: title.slice(0, 60) || 'Old chat', ...(gemini ? { gemini } : hermes ? { hermes } : gpt ? { gpt } : { sessionId, auto: true, ...settings, ...(stay ? { auto: false, model: LOCAL_MODEL } : {}) }), ...(project ? { project } : {}) });
+    const stay = !!Tab.marks.get(sessionId) && !(settings.model && localChoice(settings.model));
+    const tab = this.make({ cwd: config.cwd, title: title.slice(0, 60) || 'Old chat', ...(gemini ? { gemini } : hermes ? { hermes } : gpt ? { gpt } : { sessionId, auto: true, ...settings, ...(stay ? { auto: false, model: localModel?.models[0]?.value ?? LOCAL_MODEL } : {}) }), ...(project ? { project } : {}) });
     try {
       await tab.loadHistory();
     } catch (e) {
@@ -247,6 +309,8 @@ export class Tabs {
     const base = from.state.meta.title.replace(mark, '').slice(0, 48);
     const n = [...this.tabs.values()].filter((t) => mark.test(t.state.meta.title) && t.state.meta.title.replace(mark, '') === base).length;
     const title = `FORK${n ? ` ${n + 1}` : ''}: ${base}`;
+    const place = from.privatePlace;
+    let own: Place | undefined;
     try {
       let msgs = await getSessionMessages(sid, { dir: cwd });
       if (!msgs.length) msgs = await getSessionMessages(sid);
@@ -255,12 +319,24 @@ export class Tabs {
       if (cut === 0) return say('That is the first message of the chat, so there is nothing to copy. Press + for a new chat.');
       if (msg) changed = await from.changedSince(msg);
       child = (await forkSession(sid, { ...(msg ? { upToMessageId: msgs[cut - 1].uuid } : {}), title })).sessionId;
+      if (place) {
+        // The copy of a PRIVATE chat gets a folder of its own, with a copy of the desk and the attachments. Its files do not go back.
+        Tab.marks.set(child, 'private');
+        own = copyPlace(place, child);
+      }
       // The copy's messages have new ids; pictures made in the chat hang on them.
       const copied = await getSessionMessages(child);
       const ids = new Map(copied.length === cut ? copied.map((m, i) => [msgs[i].uuid as string, m.uuid as string]) : []);
       images = from.images.flatMap((e) => (e.after === null ? [e] : ids.has(e.after) ? [{ ...e, after: ids.get(e.after)! }] : []));
     } catch (e) {
       return say(`Could not copy the chat: ${e instanceof Error ? e.message : e}`);
+    }
+    if (own) {
+      const tab = this.make(onLocal({ cwd: own.desk, title, sessionId: child, private: own.key, model: from.model, effort: from.effort, mode: from.mode }));
+      await tab.loadHistory().catch((e) => say(`Could not read the copy: ${e instanceof Error ? e.message : e}`));
+      if (changed.length) tab.tellNext(`[Note from the Phosphor-OS app: this chat is a copy that starts at an earlier point. Files in the working folder and private notes may have changed after that point; read them again before you use them.]`);
+      this.place(tab, from.id, req);
+      return;
     }
     const rewind = !!msg && back && changed.length > 0;
     try {
@@ -275,8 +351,13 @@ export class Tabs {
     const tab = this.make({ cwd, title, sessionId: child, model: from.model, effort: from.effort, mode: from.mode, auto: from.autoModel, images, ...(p ? { project: joinRef(p.id, p.name, lead, { main: false, own: true }) } : {}) });
     await tab.loadHistory().catch((e) => say(`Could not read the copy: ${e instanceof Error ? e.message : e}`));
     if (changed.length && !rewind) tab.tellNext(`[Note from the Phosphor-OS app: this chat is a copy that starts at an earlier point. These files were changed after that point and may differ from what you know; read them again before you use them:\n${changed.slice(0, 40).join('\n')}]`);
+    this.place(tab, from.id, req);
+  }
+
+  // A copy goes right behind the chat it was made from.
+  private place(tab: Tab, from: string, req?: string): void {
     const order = [...this.tabs.keys()].filter((k) => k !== tab.id);
-    order.splice(order.indexOf(from.id) + 1, 0, tab.id);
+    order.splice(order.indexOf(from) + 1, 0, tab.id);
     this.showForks();
     this.emit({ t: 'tab', tab: tab.state, req });
     this.reorder(order);
@@ -290,7 +371,7 @@ export class Tabs {
     const family = this.forks.family(sid);
     const away = this.forks.differs(sid).length > 0;
     return [...this.tabs.values()].find(
-      (t) => t !== tab && this.forks.family(t.state.meta.sessionId) === family && (t.state.meta.busy || (away && t.state.agents.some((a) => a.status === 'running'))),
+      (t) => t !== tab && !t.privatePlace && this.forks.family(t.state.meta.sessionId) === family && (t.state.meta.busy || (away && t.state.agents.some((a) => a.status === 'running'))),
     );
   }
 
@@ -315,6 +396,7 @@ export class Tabs {
     if (!tab) return;
     const say = (text: string) => this.emit({ t: 'toast', text });
     if (tab.state.meta.busy || tab.state.meta.attention) return say('This chat is working or waiting for you. Try again when it is done.');
+    if (tab.privatePlace) return say('A PRIVATE chat cannot be in a project: the other chats of the project could read it.');
     const was = tab.project;
     if (was?.main && this.members(was.id).length > 1) return say(`This is the lead of "${was.name}" and other chats hang on it. Move or close them first.`);
     if (project === null) return was ? tab.setProject(undefined) : undefined;
@@ -445,6 +527,7 @@ export class Tabs {
         .map(async (s) => {
           const tab = open.get(s.sessionId);
           const path = paths.get(s.sessionId);
+          if (path && isLink(path)) return null; // a PRIVATE chat: listed below
           if (!all && !tab && s.cwd!.startsWith(join(DATA_DIR, 'jobs') + sep)) return null; // a job's run: on the JOBS screen
           if (!all && !tab && !(path && (await entrypointOf(path)) === APP_ENTRYPOINT)) return null;
           return {
@@ -471,7 +554,11 @@ export class Tabs {
       const tab = [...this.tabs.values()].find((t) => t.gptId === c.thread);
       return { sessionId: `gpt:${c.thread}`, title: tab?.state.meta.title ?? c.title, cwd: c.cwd, lastModified: c.updatedAt, openTab: tab?.id, agent: 'gpt' as const, text: gptText(c) };
     });
-    return [...rows.filter((r) => r !== null), ...gemini, ...hermes, ...gpt].sort((a, b) => b.lastModified - a.lastModified);
+    const sealed = savedPrivateChats().map((c) => {
+      const tab = open.get(c.sessionId);
+      return { sessionId: c.sessionId, title: tab?.state.meta.title ?? c.title, cwd: c.cwd, lastModified: c.updatedAt, openTab: tab?.id, path: c.path };
+    });
+    return [...rows.filter((r) => r !== null), ...sealed, ...gemini, ...hermes, ...gpt].sort((a, b) => b.lastModified - a.lastModified);
   }
 
   // Models this account can use. Asked once from a short-lived Claude process (no prompt is sent).
@@ -546,7 +633,8 @@ export class Tabs {
   }
 
   private save(): void {
-    const data: TabInit[] = [...this.tabs.values()].map((t) => ({
+    const data = [...this.tabs.values()].map((t): TabInit => {
+      const init: TabInit = {
       id: t.id,
       cwd: t.state.info.cwd,
       title: t.state.meta.title,
@@ -564,7 +652,12 @@ export class Tabs {
       hermes: t.hermesId,
       gpt: t.gptId,
       canvas: t.canvas,
-    }));
+      };
+      const p = t.privatePlace;
+      if (!p) return init;
+      saveTab(p, init); // in its own folder; other chats can read tabs.json
+      return { id: t.id, cwd: '', private: p.key };
+    });
     writeFileSync(TABS_FILE, JSON.stringify(data, null, 2));
   }
 }

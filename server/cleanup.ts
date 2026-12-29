@@ -44,12 +44,17 @@ async function ownLoaded(url: string, f: Fetch): Promise<boolean> {
   }
 }
 
-// The default local model as a clean-up model, or null (see the top of the file). m and f are for tests/cleanup.ts.
-export async function readyLocal(m: Local | null | undefined = localModel, f: Fetch = fetch): Promise<CleanupModel | null> {
-  const first = m?.models[0]; // the picker's default model ("local")
-  if (!m || !first) return null;
-  const own = m.urls[first.name];
-  if (own ? !(await ownLoaded(own, f)) : !(await inMemory(m, first.name, f))) return null;
+// The default local model as a clean-up model, or null (see the top of the file). any: the first one in memory, for a chat
+// whose words stay on this PC (it may run on another local model). m and f are for tests/cleanup.ts.
+export async function readyLocal(m: Local | null | undefined = localModel, f: Fetch = fetch, any = false): Promise<CleanupModel | null> {
+  for (const one of m?.models.slice(0, any ? undefined : 1) ?? []) {
+    const own = m!.urls[one.name];
+    if (own ? await ownLoaded(own, f) : await inMemory(m!, one.name, f)) return cleanupBy(m!, one, own, f);
+  }
+  return null;
+}
+
+function cleanupBy(m: Local, first: Local['models'][number], own: string | undefined, f: Fetch): CleanupModel {
   const ask: Ask = async (a) => {
     // autoload=false: a model unloaded since the check above (a picture job or a Strata model freeing the GPU) is not
     // loaded back for this; the router answers "model is not loaded" and Haiku takes over.
@@ -104,6 +109,7 @@ const askHaiku: Ask = async (a) => {
 // PHOSPHOR_CLEANUP_LOCAL=off: Haiku only (the local model's one slot stays free for local chats).
 export const cleanupModels: CleanupModels = {
   local: async () => (process.env.PHOSPHOR_CLEANUP_LOCAL === 'off' ? null : readyLocal()),
+  anyLocal: () => readyLocal(localModel, fetch, true),
   haiku: { by: 'Haiku', ask: askHaiku },
 };
 
@@ -157,8 +163,9 @@ export async function handleCleanup(req: IncomingMessage, res: ServerResponse, m
   try {
     // The words are for a chat on a local model: they stay on this PC.
     const here = typeof ask.tab === 'string' && staysHere(ask.tab);
-    const own: CleanupModels = here ? { local: models.local, haiku: { by: 'Haiku', ask: async () => Promise.reject(new Error('this chat stays on this PC')) } } : models;
-    if (here && !(await models.local())) return reply(res, 503, { error: 'The local model is not loaded, and words for a local chat are not sent to Claude. Send a message first, then try again.' });
+    const local = here ? (models.anyLocal ?? models.local) : models.local;
+    const own: CleanupModels = here ? { local, haiku: { by: 'Haiku', ask: async () => Promise.reject(new Error('this chat stays on this PC')) } } : models;
+    if (here && !(await local())) return reply(res, 503, { error: 'The local model is not loaded, and words for a local chat are not sent to Claude. Send a message first, then try again.' });
     reply(res, 200, await runCleanup(ask.text, style as CleanupStyle, own));
   } catch (e) {
     if (e instanceof CleanupError) reply(res, e.status, { error: e.message });

@@ -6,7 +6,7 @@ Work a model does later, or again and again, with nobody watching.
 
 - Tell a chat: "every Monday at 8, check X". It plans the job with its `jobs` tool. In ASK FIRST mode you see the whole plan and say OK. Every new job, and every change of its prompt, schedule, folders or model, also sends an alert.
 - MENU > WORK > JOBS shows each job: schedule, next run, state, model, cost, last result. Buttons: RUN NOW / STOP, PAUSE / RESUME, DELETE (tap twice). Open a card for the prompt, limits, past runs and OPEN CHAT.
-- A chat that opened private notes cannot use the tool. Helpers (subagents) cannot either.
+- A PRIVATE chat cannot use the tool. Helpers (subagents) cannot either.
 
 ## What a run can do
 

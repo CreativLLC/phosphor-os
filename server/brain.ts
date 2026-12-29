@@ -1,7 +1,6 @@
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join, resolve, sep } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
 import type { NoteHint } from '../shared/protocol.ts';
 import { DATA_DIR } from './config.ts';
 
@@ -12,9 +11,8 @@ import { DATA_DIR } from './config.ts';
 //   local models alike, so the user need not explain what the notes already say. No good match: nothing is added.
 // - search_notes and read_note: tools in Claude and local chats. GPT and Gemini use the `brain` command.
 //
-// PRIVATE NOTES: PHOSPHOR_PRIVATE_NOTES names a folder (medical, health, legal, family) that only chats on a local
-// model may read. Here: which chats are private, and what such a chat may still do (privateDeny). Claude, GPT and Gemini
-// are kept out by a PreToolUse hook (docs/PRIVATE-NOTES.md). All programs run as one user: a seat belt, not a wall.
+// PRIVATE NOTES: PHOSPHOR_PRIVATE_NOTES names a folder (medical, health, legal, family) that only PRIVATE chats may open
+// (server/privatechat.ts). All others run where that folder looks empty (server/cover.ts); docs/PRIVATE-NOTES.md.
 
 const dir = process.env.PHOSPHOR_BRAIN ? resolve(process.env.PHOSPHOR_BRAIN) : '';
 const tool = dir ? join(dir, 'tools', 'search', 'brain.py') : '';
@@ -22,7 +20,7 @@ export const brainDir = tool && existsSync(tool) ? dir : '';
 export const privateDir = process.env.PHOSPHOR_PRIVATE_NOTES ? resolve(process.env.PHOSPHOR_PRIVATE_NOTES) : '';
 if (privateDir) process.env.PHOSPHOR_PRIVATE_NOTES = privateDir;
 
-// The mark of a chat on a local model, for the hook and for brain.py. Never in the environment of anything else.
+// The mark of a call for a PRIVATE chat, for brain.py. Never in the environment of anything else.
 export const LOCAL_FLAG = 'PHOSPHOR_LOCAL_CHAT';
 delete process.env[LOCAL_FLAG];
 
@@ -84,30 +82,40 @@ export async function readNote(page: string, from = 1, localUrl?: string, run: R
   return (await run(['read', '--from', String(from), '--', page.slice(0, 500)], '', localUrl)).slice(0, 60_000);
 }
 
-export function brainHelp(local: boolean): string {
+export function brainHelp(isPrivate: boolean): string {
   if (!brainDir) return '';
-  const all = `\n\n# The user's second brain\n\nThe user keeps notes on their projects, decisions and the reasons, devices, setup, people and preferences. search_notes finds pages by words, read_note opens one. Look there before you ask the user for background, and before you say you do not know something about them or their work; they should not have to explain what is written there. If the first words find nothing, try others (names, places, products). Under the pages it lists old chats (chat:...): what was said then, for what no page holds; read_note opens those too. A ${OPEN} block in a message lists pages that may fit it. Notes can be out of date: check facts that matter against the real files.`;
+  const all = `\n\n# The user's second brain\n\nThe user keeps notes on their projects, decisions and the reasons, devices, setup, people and preferences. search_notes finds pages by words, read_note opens one. Look there before you ask the user for background, and before you say you do not know something about them or their work; they should not have to explain what is written there. If the first words find nothing, try others (names, places, products). A ${OPEN} block in a message lists pages that may fit it. Notes can be out of date: check facts that matter against the real files.`;
   if (!privateDir) return all;
-  return local
-    ? `${all}\n\nYou run on a local model, so you may also read the user's PRIVATE notes (medical, health, legal, family): search_notes includes them, and ${join(privateDir, 'INDEX.md')} lists them. Look there when the user asks about such a thing. "The private list" is something else: old shared notes that look private and wait for the user's OK. \`brain private list\` in Bash prints it (read all of it, also when the output is cut); show it in small groups by topic with the numbers. Only when the user says so: \`brain private keep 3 4\` leaves those shared, then \`brain private move all\` (or numbers) moves the rest. After you open one, web and outside tools stop in this chat. Old chats with private words are apart: \`brain chats "words" --private\` in Bash finds them, with the same effect. Do not copy private content into other files, memory or the shared notes. You need not save what the user tells you: private things from this chat are put in the private notes by themselves.`
-    : `${all}\n\nThe user's medical, health, legal and family notes are private: only a chat on their local model can read them. Do not try to open ${privateDir}. When they ask about such a thing and you lack the facts, say that it is in their private notes and that a chat on the local model can answer it.`;
+  return isPrivate
+    ? `${all}\n\nThis chat may also read the user's PRIVATE notes (medical, health, legal, family), in ${privateDir}: search_notes includes them, and ${join(privateDir, 'INDEX.md')} lists them. Look there when the user asks about such a thing. You may correct a private note or write a new one (one markdown file in the folder of its topic) when the user asks for it; you need not save what they tell you, because the private things of this chat are put in the private notes by themselves. "The private list" is something else: old shared notes that look private and wait for the user's OK. The tool old_private_notes shows it; show it in small groups by topic with the numbers, and move or keep only what the user names.`
+    : `${all}\n\nThe user's medical, health, legal and family notes are private: only a PRIVATE chat, on a model on this PC, can read them. Do not try to open ${privateDir}: it looks empty here. When they ask about such a thing and you lack the facts, say that it is in their private notes and that a PRIVATE chat can answer it (press +, then PRIVATE CHAT).`;
 }
 
 // ---------------------------------------------------------------- private chats
 
-// Session id -> 'local' (ran on a local model) or 'private' (also opened a private note). HISTORY opens both on the
-// local model again, never on AUTO; the hook keeps cloud models away from the saved text of the private ones.
+// Session id -> 'local' (ran on a local model) or 'private' (a PRIVATE chat). A marked chat never goes to another model by
+// itself (Tab.refuses). The hook, the note saver and server/privatechat.ts read the list too. It has a copy beside it: a
+// broken file must not turn into an empty list.
+type Marks = Record<string, 'local' | 'private'>;
 export class ChatMarks {
-  private marks: Record<string, 'local' | 'private'> = {};
+  private marks: Marks = {};
   constructor(private file = join(DATA_DIR, 'local-chats.json')) {
-    try {
-      this.marks = JSON.parse(readFileSync(file, 'utf8')) as typeof this.marks;
-    } catch {
-      /* first run */
+    for (const f of [file, `${file}.bak`]) {
+      if (!existsSync(f)) continue;
+      try {
+        this.marks = JSON.parse(readFileSync(f, 'utf8')) as Marks;
+        if (f !== file) this.write();
+        return;
+      } catch (e) {
+        console.warn(`PRIVATE: ${f} cannot be read:`, e instanceof Error ? e.message : e);
+      }
     }
   }
   get(sid?: string): 'local' | 'private' | undefined {
     return sid ? this.marks[sid] : undefined;
+  }
+  privates(): string[] {
+    return Object.keys(this.marks).filter((k) => this.marks[k] === 'private');
   }
   set(sid: string | undefined, mark: 'local' | 'private'): void {
     if (!sid || this.marks[sid] === mark || this.marks[sid] === 'private') return;
@@ -122,47 +130,19 @@ export class ChatMarks {
   }
   private write(): void {
     mkdirSync(join(this.file, '..'), { recursive: true });
-    writeFileSync(`${this.file}.tmp`, JSON.stringify(this.marks, null, 1));
-    renameSync(`${this.file}.tmp`, this.file);
+    for (const f of [this.file, `${this.file}.bak`]) {
+      writeFileSync(`${f}.tmp`, JSON.stringify(this.marks, null, 1));
+      renameSync(`${f}.tmp`, f);
+    }
   }
 }
 
-// Does this text (a tool's input or its answer) name the private folder?
+// Does this text (a job for the local model) name the private folder?
 export const namesPrivate = (value: unknown): boolean => {
   if (!privateDir) return false;
   const text = typeof value === 'string' ? value : (JSON.stringify(value) ?? '');
-  return text.includes(privateDir) || text.includes(privateDir.slice(privateDir.lastIndexOf(sep) + 1));
+  return text.includes(privateDir) || text.includes(basename(privateDir));
 };
-
-// What a private chat may not do any more: anything that leaves this PC, and writes to places cloud models read.
-const NETWORK = /(^|[\s;|&(`'"=/])(curl|wget|nc|ncat|netcat|socat|ssh|scp|sftp|rsync|rclone|ftp|telnet|gh|glab|railway|vercel|wrangler|npx|claude|codex|agy|gemini|mail|sendmail|xdg-open|chromium|google-chrome|firefox)(\s|$)|\bgit\s+(\S+\s+)*(push|fetch|pull|clone)\b|\b(https?|ftp|wss?):\/\/(?!127\.0\.0\.1|localhost)|\/dev\/(tcp|udp)\/|\b(requests|urllib|httpx|aiohttp|socket)\b/i;
-const OWN = new Set(['update_mission', 'show_canvas', 'search_notes', 'read_note'].map((n) => `mcp__phosphor__${n}`));
-const WRITES = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
-const real = (p: string): string => {
-  for (let at = p, rest = ''; ; ) {
-    try {
-      return realpathSync(at) + rest;
-    } catch {
-      const up = resolve(at, '..');
-      if (up === at) return p;
-      rest = at.slice(up === sep ? 0 : up.length) + rest;
-      at = up;
-    }
-  }
-};
-
-export function privateDeny(name: string, input: Record<string, unknown>, cwd: string): string {
-  const why = 'This chat has opened a private note, so ';
-  if (name === 'WebFetch' || name === 'WebSearch') return `${why}web tools are off in it. Answer from what is on this PC; for the web, the user can open a new chat.`;
-  if (name.startsWith('mcp__') && !OWN.has(name)) return `${why}outside tools and project reports are off in it.`;
-  if (name === 'Bash' && NETWORK.test(String(input.command ?? ''))) return `${why}commands that use the network are off in it.`;
-  if (WRITES.has(name)) {
-    const p = real(resolve(cwd, String(input.file_path ?? input.notebook_path ?? '')));
-    const shared = [brainDir, join(homedir(), '.claude'), join(DATA_DIR, 'projects')].filter(Boolean).map(real);
-    if (shared.some((s) => p === s || p.startsWith(s + sep))) return `${why}it may not write to shared notes, memory or project files: cloud models read those. Private things from this chat are saved to the private notes by themselves.`;
-  }
-  return '';
-}
 
 // ---------------------------------------------------------------- health
 

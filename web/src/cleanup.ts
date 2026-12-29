@@ -41,6 +41,10 @@ export function setDictating(on: boolean): void {
   for (const f of syncs) f();
 }
 
+// NEW PRIVATE CHAT is open (tabs.ts): its words are for a chat that is not there yet, and only a model on this PC may clean them.
+let privateDialog = false;
+export const setPrivateDialog = (on: boolean): void => void (privateDialog = on);
+
 // ---- Asking the server ----
 
 function serverError(status: number, msg?: string): string {
@@ -62,7 +66,7 @@ export async function cleanText(text: string, style: CleanupStyle = 'prompt', si
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       // tab: words for a chat on a local model stay on this PC (server/cleanup.ts).
-      body: JSON.stringify({ text, style, ...(store.active ? { tab: store.active } : {}) }),
+      body: JSON.stringify({ text, style, ...(privateDialog ? { tab: 'private' } : store.active ? { tab: store.active } : {}) }),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(FETCH_MS)]) : AbortSignal.timeout(FETCH_MS),
     });
   } catch (e) {
