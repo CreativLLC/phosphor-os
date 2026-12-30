@@ -12,13 +12,14 @@
 //    open it is re-decoded about every PARTIAL_MS -> { t: 'partial', sid, text }. When the pause comes,
 //    the whole phrase is decoded once -> { t: 'final', sid, text, end } (end = samples used so far).
 //    After 'end': the last phrase as a final, then { t: 'done', sid }.
+//  - { t: 'words', hotwords }: names to lean towards from the next decode on ("Claude/Claude Code"; '' for none).
 // pcm is always a Uint8Array of 16 kHz mono 16-bit little-endian samples.
 // Only one decode runs at a time (2 CPU threads; 4 were 30% faster but cost 2.5x the CPU, because
 // ONNX Runtime threads spin after each decode). Finals and one-shots go first, in order;
 // partials fill the gaps and are skipped when the CPU is behind.
 // Out at start: { t: 'ready', ms, live } | { t: 'error', message }
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
@@ -42,6 +43,9 @@ const PARTIAL_MIN_NEW = 0.25 * RATE; // only re-decode when this much new audio 
 // The seam is decoded again with a short gap: up to SEAM s from each side. Not a sentence end there -> joinPrev.
 const SEAM = 3 * RATE;
 const SEAM_GAP = new Float32Array(0.25 * RATE);
+// How hard the engine leans towards MY WORDS. Measured 2026-12-30 with 22 sentences full of names, three voices: 69% of
+// the names right without, 90% with 2 (then the text fixes in shared/words.ts), and "cloud", "clothes", "queen" stay.
+const HOTWORD_SCORE = 2;
 
 const dir = process.argv[2];
 const SETUP = process.platform === 'win32' ? 'scripts\\setup-voice.ps1' : 'scripts/setup-voice.sh';
@@ -50,6 +54,8 @@ const ADDON = `sherpa-onnx-${process.platform === 'win32' ? 'win' : process.plat
 let sherpa;
 let recognizer;
 let vadConfig = null;
+let hotwords = ''; // MY WORDS
+let biased = false; // this engine can lean towards them
 
 try {
   const started = performance.now();
@@ -59,6 +65,8 @@ try {
   if (!existsSync(join(dir, 'node_modules', ADDON))) throw new Error(`The engine for this PC (${ADDON}) is missing. Run ${SETUP}.`);
   sherpa = require('sherpa-onnx-node');
   const model = join(dir, install.modelDir);
+  // Engine 1.13.8 with hotwords made "we Claude Cloud Storage" of "we can use cloud storage"; 2.0.4 does not.
+  biased = Number.parseInt(install.engineVersion, 10) >= 2;
   recognizer = new sherpa.OfflineRecognizer({
     featConfig: { sampleRate: RATE, featureDim: 80 },
     modelConfig: {
@@ -72,8 +80,10 @@ try {
       provider: 'cpu',
       debug: 0,
       modelType: 'nemo_transducer',
+      ...(biased && { modelingUnit: 'bpe', bpeVocab: bpeVocab(model) }),
     },
-    decodingMethod: 'greedy_search',
+    // Hotwords need the beam search. It takes no longer here: nearly all the time goes to the encoder.
+    ...(biased ? { decodingMethod: 'modified_beam_search', maxActivePaths: 4, hotwordsScore: HOTWORD_SCORE } : { decodingMethod: 'greedy_search' }),
   });
   if (install.vad) {
     vadConfig = {
@@ -99,6 +109,17 @@ try {
 
 // The app server went away (closed, crashed or restarted): leave with it.
 process.on('disconnect', () => process.exit(0));
+
+// The engine cuts the hotwords into the model's word pieces with this file. The model comes without it, but its pieces
+// are in the order they were learned, and that order is all the scores say.
+function bpeVocab(model) {
+  const file = join(model, 'bpe.vocab');
+  if (!existsSync(file)) {
+    const pieces = readFileSync(join(model, 'tokens.txt'), 'utf8').split('\n').map((l) => l.split(' ')).filter(([p, id]) => id && p !== '<blk>');
+    writeFileSync(file, pieces.map(([p, id]) => `${p}\t${-id}\n`).join(''));
+  }
+  return file;
+}
 
 // ---- Decode queue: one decode at a time ----
 
@@ -130,7 +151,7 @@ function pump() {
 }
 
 async function decode(samples) {
-  const stream = recognizer.createStream();
+  const stream = biased && hotwords ? recognizer.createStream(hotwords) : recognizer.createStream();
   stream.acceptWaveform({ sampleRate: RATE, samples });
   const r = await recognizer.decodeAsync(stream);
   return (r.text ?? '').trim();
@@ -138,6 +159,10 @@ async function decode(samples) {
 
 process.on('message', (msg) => {
   if (!recognizer || !msg) return;
+  if (msg.t === 'words') {
+    hotwords = String(msg.hotwords ?? '');
+    return;
+  }
   if (msg.t === 'decode') {
     const id = msg.id;
     const samples = toFloat(msg.pcm);

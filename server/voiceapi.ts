@@ -4,6 +4,7 @@ import { promises as fsp } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { layOut } from '../shared/dictate.mjs';
 import { DATA_DIR } from './config.ts';
 import { transcribe, voiceInstalled, voiceQueueFull, warmVoice, wavPcm } from './voice.ts';
 
@@ -260,7 +261,8 @@ export async function handleVoiceApi(req: IncomingMessage, res: ServerResponse, 
     const pcm = await toPcm(file.data, deps);
     const seconds = pcm.length / 2 / RATE;
     if (seconds > MAX_SECONDS) throw new ApiError(413, `Too long: ${MAX_SECONDS / 60} minutes at most.`);
-    const { text, ms } = await deps.transcribe(pcm);
+    const { text: said, ms } = await deps.transcribe(pcm);
+    const text = layOut(said);
     console.log(`  Phone keyboard: ${seconds.toFixed(1)} s of audio, text in ${ms} ms.`);
     if (format === 'text') return send(res, 200, `${text}\n`, 'text/plain; charset=utf-8');
     if (format === 'verbose_json') return send(res, 200, { task: 'transcribe', language: 'english', duration: Math.round(seconds * 100) / 100, text, segments: [] });

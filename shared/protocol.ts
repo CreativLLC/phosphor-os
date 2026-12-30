@@ -343,6 +343,7 @@ export type FilesFindResponse = { root: string; results: { name: string; path: s
 // DICTATE (server/voice.ts). GET /api/voice -> VoiceStatusResponse. POST /api/voice/warm loads the model.
 // POST /api/transcribe, body: 16 kHz mono 16-bit PCM WAV (Content-Type: audio/wav), up to maxSeconds.
 export type VoiceStatusResponse = { installed: boolean; loaded: boolean; maxSeconds: number };
+export type VoiceWordsResponse = { text: string } | { error: string }; // MY WORDS (shared/words.ts)
 export type TranscribeResponse = { text: string; ms: number; seconds: number } | { error: string };
 // Live DICTATE, WebSocket /ws/voice: the page sends binary frames of 16 kHz mono 16-bit PCM while you talk,
 // then the text frame {"t":"end"}; closing the socket cancels. The server sends these as JSON.

@@ -69,6 +69,7 @@ Amber (or green, or LCARS) phosphor on black. Powered by [Claude Code](https://c
 - Undo from any of your messages (puts back the files the agent changed after it)
 - Projects: a lead chat splits big work into thread chats (one per job), starts and steers them, and gets their reports; they sit together in the tab bar and in THREADS, and share one memory file. + CHAT adds your own chat to a project; PROJECTS lists every project, open or closed, and opens one with its chats. Each project has a PANEL: rename it, see its chats and how each is doing, open its lead, and edit its INSTRUCTIONS (your own rules, like a CLAUDE.md, which every chat in it follows), its MEMORY (the shared memory file; it warns when a chat changed it while you edit) and its FILES (notes, PDFs, pictures, code every chat in the project can read), and set the model, THINK level and mode new chats in it start with
 - Dictation: talk instead of type; the speech engine runs on your PC. CLEAN UP turns messy speech or typing into a clear request (fillers and restarts out, spoken corrections applied; the local model or Haiku does it), with UNDO
+- MY WORDS (SETTINGS > VOICE): names the speech engine should get right, and what it hears instead ("Claude: clawed"). SPOKEN LISTS: "number one ... number two" or "one thing is ... another thing is" becomes a real list; only the layout changes, never the words.
 
 **Around the chat**
 - DOCS: a document editor over plain Markdown files
@@ -213,6 +214,7 @@ Talk into any app on the PC, free and with no word limit: the speech engine runs
 
 - **`Ctrl + Space`** in any app (desktop flavor): press, talk, press again. The words go in where the cursor is, in the window that has the keyboard when you stop (with Omarchy's focus-follows-mouse, the window the pointer last passed over). If the keyboard moves to another window before they are ready, they stay on the clipboard and a notification says so. In Phosphor-OS itself the key is the app's own DICTATE. The key is taken from other apps, so an editor's code completion on `Ctrl + Space` does not get it.
 - A box above the bar shows what you said while the take runs.
+- A list you count off ("number one ... number two", "first, ... second, ...", "bullet point ...") goes in as a list; "new line" and "new paragraph", said on their own, break the line.
 - **CLEAN UP** (SETTINGS > VOICE > CLEAN UP IN ANY APP, off by default) tidies the words first (filler words, false starts); without it, or if it fails, they go in as said.
 - The words are pasted (terminals get `Ctrl + Shift + V`, on one line) and your clipboard comes back afterwards. Needs wl-clipboard (`setup-linux.sh` offers it).
 

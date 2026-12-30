@@ -1,10 +1,11 @@
 import { fork, type ChildProcess } from 'node:child_process';
-import { appendFileSync, existsSync, renameSync, statSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
-import type { TranscribeResponse, VoiceLiveEvent, VoiceStatusResponse } from '../shared/protocol.ts';
+import type { TranscribeResponse, VoiceLiveEvent, VoiceStatusResponse, VoiceWordsResponse } from '../shared/protocol.ts';
+import { DEFAULT_WORDS, hotwords, parseWords, WORDS_MAX_CHARS, wordFixer } from '../shared/words.ts';
 import { DATA_DIR } from './config.ts';
 import { voiceDir, voiceSetupCommand } from './osdirs.ts';
 
@@ -22,6 +23,8 @@ import { voiceDir, voiceSetupCommand } from './osdirs.ts';
 //                             (the page uses it when the live socket can't connect or breaks)
 //   POST /api/voice/diag      JSON, a take's timing from the page -> one line in data/voice-diag.log
 //                             (with the engine's start and stop), to find what makes a start slow
+//   GET  /api/voice/words     MY WORDS (shared/words.ts) -> VoiceWordsResponse
+//   PUT  /api/voice/words     JSON { text } -> the same; the next phrase already uses it. An empty text: the defaults
 
 export const VOICE_DIR = voiceDir();
 const WORKER = fileURLToPath(new URL('./voice-worker.mjs', import.meta.url));
@@ -38,6 +41,24 @@ const MAX_LIVE_SECONDS = 10 * 60;
 
 const DIAG_LOG = join(DATA_DIR, 'voice-diag.log');
 const DIAG_MAX = 256 * 1024; // then it moves to voice-diag.log.old and starts over
+
+// MY WORDS: the owner's list, else the defaults. The engine gets the names, every answer goes through `fix`.
+const WORDS_FILE = join(DATA_DIR, 'voice-words.txt');
+const ownWords = (): string => {
+  try {
+    return readFileSync(WORDS_FILE, 'utf8');
+  } catch {
+    return '';
+  }
+};
+let wordsText = '';
+let fix = (text: string): string => text;
+function useWords(text: string): void {
+  wordsText = text.trim() ? text : DEFAULT_WORDS;
+  const words = parseWords(wordsText);
+  fix = wordFixer(words);
+  toWorker({ t: 'words', hotwords: hotwords(words) });
+}
 
 const NOT_INSTALLED = `The voice engine is not installed. On the PC run: ${voiceSetupCommand()}`;
 
@@ -104,6 +125,7 @@ function start(): Promise<void> {
     ...(process.platform === 'darwin' && { env: { ...process.env, DYLD_LIBRARY_PATH: [join(VOICE_DIR, 'node_modules', `sherpa-onnx-darwin-${process.arch}`), process.env.DYLD_LIBRARY_PATH].filter(Boolean).join(':') } }),
   });
   child = proc;
+  useWords(ownWords()); // first in the pipe, before any audio
   ready = new Promise<void>((resolve, reject) => {
     proc.on('message', (raw) => {
       const m = raw as WorkerMsg;
@@ -123,7 +145,7 @@ function start(): Promise<void> {
       if (!w) return;
       waiting.delete(m.id!);
       clearTimeout(w.timer);
-      if (m.t === 'result') w.resolve({ text: m.text ?? '', ms: m.ms ?? 0 });
+      if (m.t === 'result') w.resolve({ text: fix(m.text ?? ''), ms: m.ms ?? 0 });
       else w.reject(new Error(`The voice engine failed: ${m.message}`));
     });
     proc.on('error', (e) => reject(e));
@@ -239,8 +261,8 @@ function onLiveSocket(ws: WebSocket): void {
 function fromWorkerLive(m: WorkerMsg): void {
   const ws = live.get(m.sid!);
   if (!ws) return;
-  if (m.t === 'partial') sendLive(ws, { t: 'partial', text: m.text ?? '' });
-  else if (m.t === 'final') sendLive(ws, { t: 'final', text: m.text ?? '', end: m.end ?? 0, joinPrev: m.joinPrev });
+  if (m.t === 'partial') sendLive(ws, { t: 'partial', text: fix(m.text ?? '') });
+  else if (m.t === 'final') sendLive(ws, { t: 'final', text: fix(m.text ?? ''), end: m.end ?? 0, joinPrev: m.joinPrev });
   else if (m.t === 'done' || m.t === 'error') {
     sendLive(ws, m.t === 'done' ? { t: 'done', end: m.end ?? 0 } : { t: 'error', error: m.message ?? 'The voice engine failed.' });
     live.delete(m.sid!);
@@ -301,7 +323,7 @@ function readBuffer(req: IncomingMessage, max: number): Promise<Buffer | null> {
   });
 }
 
-function reply(res: ServerResponse, status: number, data: TranscribeResponse | VoiceStatusResponse | { ok: true }): void {
+function reply(res: ServerResponse, status: number, data: TranscribeResponse | VoiceStatusResponse | VoiceWordsResponse | { ok: true }): void {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(data));
 }
 
@@ -331,6 +353,21 @@ export async function handleVoice(req: IncomingMessage, res: ServerResponse, url
     if (!take || typeof take !== 'object' || Array.isArray(take)) return reply(res, 400, { error: 'Bad JSON.' });
     diag({ ua: String(req.headers['user-agent'] ?? '').slice(0, 160), ...take });
     return reply(res, 200, { ok: true });
+  }
+  if (url.pathname === '/api/voice/words' && (req.method === 'GET' || req.method === 'PUT')) {
+    if (req.method === 'PUT') {
+      const body = await readBuffer(req, WORDS_MAX_CHARS * 4);
+      let text: unknown;
+      try {
+        text = JSON.parse(body?.toString('utf8') ?? '').text;
+      } catch {
+        /* not a text: 400 below */
+      }
+      if (typeof text !== 'string' || text.length > WORDS_MAX_CHARS) return reply(res, 400, { error: `Send JSON { "text": "..." }, at most ${WORDS_MAX_CHARS} characters.` });
+      writeFileSync(WORDS_FILE, text);
+      useWords(text);
+    } else if (!wordsText) useWords(ownWords());
+    return reply(res, 200, { text: wordsText });
   }
   if (url.pathname === '/api/transcribe' && req.method === 'POST') {
     if (!voiceInstalled()) {

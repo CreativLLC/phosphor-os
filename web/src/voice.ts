@@ -1,7 +1,9 @@
+import { mayHoldList } from '../../shared/cleanup.ts';
+import { layOut } from '../../shared/dictate.mjs';
 import type { TranscribeResponse, VoiceLiveEvent } from '../../shared/protocol.ts';
 import { keepAwake } from './awake.ts';
 import { addToDraft } from './chat.ts';
-import { autoCleanOn, cleanText, offerUndo, setDictating } from './cleanup.ts';
+import { autoCleanOn, cleanedBy, cleanText, listsOn, offerUndo, setDictating } from './cleanup.ts';
 import { store } from './store.ts';
 import { toast } from './ui.ts';
 import { shellApi } from './shellapi.ts';
@@ -55,6 +57,8 @@ type Take = {
   inserted: boolean; // some text went into the message box (or was held back to be cleaned)
   hold: boolean; // CLEAN UP AFTER DICTATING is on for this take: the phrases wait in `held` until it ends
   held: string; // the phrases so far, as spoken
+  from: number; // where its words start in the box, and those words; null once anything else touched them (no list then)
+  words: string | null;
   tab: string | null; // the chat whose message box it was dictated into (null: another box); its held words go there
   ready: boolean; // the PC's voice engine is loaded (audio sent before that waits on the PC)
   waking: boolean; // the preview line says the engine is loading
@@ -258,7 +262,7 @@ function begin(ev?: Event): void {
     return;
   }
   const t: Take = {
-    id, chunks: [], samples: 0, sent: 0, ws: null, live: null, finalEnd: 0, stopped: false, done: false, doneTimer: 0, inserted: false, hold: cleanable && autoCleanOn(), held: '',
+    id, chunks: [], samples: 0, sent: 0, ws: null, live: null, finalEnd: 0, stopped: false, done: false, doneTimer: 0, inserted: false, hold: cleanable && autoCleanOn(), held: '', from: -1, words: '',
     tab: input === mainTarget.input ? store.active : null,
     ready: false, waking: false, why: '', t0, marks: {}, lag: 0, lagTimer: 0, reported: false,
     info: {
@@ -545,11 +549,37 @@ function endTake(): void {
 }
 
 function finishTake(): void {
-  const focus = take?.inserted && matchMedia('(pointer: fine)').matches;
+  const t = take;
+  const focus = t?.inserted && matchMedia('(pointer: fine)').matches;
+  if (t?.words && !t.hold && cleanable && listsOn()) void makeList(input, t.from, t.words);
   dropTake();
   setState('idle');
   // Desktop: back to the message box to edit or send. (A phone would pop up its keyboard over the chat.)
   if (focus) input.focus();
+}
+
+// SPOKEN LISTS: the take's words (at `from` in the box) as a list, when they hold one.
+async function makeList(box: HTMLTextAreaElement, from: number, words: string): Promise<void> {
+  const before = box.value;
+  const tab = store.active;
+  if (before.slice(from, from + words.length) !== words) return;
+  let list = layOut(words);
+  if (list === words) {
+    if (!mayHoldList(words)) return;
+    try {
+      list = (await cleanText(words, 'list')).text;
+    } catch {
+      return; // the words stay as spoken
+    }
+    if (list === words.trim() || box.value !== before || store.active !== tab || !box.isConnected || state !== 'idle') return;
+  }
+  // Other text on the same line, before or after the list.
+  const point = /^(?:-|\d+\.) /;
+  if (point.test(list) && /[^\n]$/.test(before.slice(0, from).trimEnd()) && !/\n\s*$/.test(before.slice(0, from))) list = `\n\n${list}`;
+  if (point.test(list.split('\n').at(-1)!) && /^[^\n]*\S/.test(before.slice(from + words.length))) list += '\n\n';
+  box.setRangeText(list, from, from + words.length, 'end');
+  box.dispatchEvent(new Event('input', { bubbles: true }));
+  offerUndo(box, before, box.value, 'MADE A LIST');
 }
 
 function dropTake(): void {
@@ -587,6 +617,8 @@ function insert(raw: string, joinPrev = false): [number, number] | null {
   if (!text) return null;
   let start = input.selectionStart ?? input.value.length;
   let end = input.selectionEnd ?? start;
+  const t = take;
+  if (t?.words && input.value.slice(t.from, start).trimEnd() !== t.words) t.words = null; // typed or moved since the last phrase
   if (joinPrev && start === end) {
     const dot = input.value.slice(0, start).search(/[^.]\.\s*$/);
     if (dot >= 0) {
@@ -601,7 +633,11 @@ function insert(raw: string, joinPrev = false): [number, number] | null {
   const post = after && !/^\s/.test(after) ? ' ' : '';
   input.setRangeText(pre + text + post, start, end, 'end');
   input.dispatchEvent(new Event('input', { bubbles: true })); // chat.ts saves the draft and resizes the box
-  if (take) take.inserted = true;
+  if (t) {
+    t.inserted = true;
+    if (t.from < 0) t.from = start + pre.length;
+    if (t.words !== null) t.words = input.value.slice(t.from, start + pre.length + text.length);
+  }
   return [start + pre.length, start + pre.length + text.length];
 }
 
@@ -649,7 +685,7 @@ async function landClean(t: Take): Promise<void> {
     const spoken = input.value;
     input.setRangeText(cleaned.text, span[0], span[1], 'end');
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    offerUndo(input, spoken, input.value, cleaned.by);
+    offerUndo(input, spoken, input.value, cleanedBy(cleaned.by));
   }
   cleaning = false;
   abort = null;

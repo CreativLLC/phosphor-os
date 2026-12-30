@@ -55,11 +55,54 @@ export function joinPhrase(text, raw, joinPrev = false) {
   return text ? `${text.replace(/\s*$/, '')} ${t}` : t;
 }
 
-// The finished words as they go into the other program: a space after a sentence end, so the next take does not
-// run into this one.
+// The finished words as they go into the other program: spoken lists laid out, and a space after a sentence end, so the
+// next take does not run into this one.
 export function finalText(text) {
-  const t = String(text ?? '').trim();
+  const t = layOut(String(text ?? '').trim());
   return /[.!?]["')\]]?$/.test(t) ? `${t} ` : t;
+}
+
+// ---- Spoken lists ----
+
+const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+// Where a point may start: the start of the text or after a sentence, comma or colon, with "and" or "then" before it. So
+// "for number two, yes" is no list.
+const LEAD = String.raw`(?:^|(?<=[.!?,;:]\s*))(?:and\s+|then\s+|and\s+then\s+)?`;
+const NUMBERED = new RegExp(`${LEAD}number\\s+(${NUMBERS.join('|')}|10|[1-9])\\b(?!\\s+(?:is|was|on|in|of|and|or)\\b)[\\s,.:]*`, 'gi');
+const ORDERED = new RegExp(`${LEAD}(${ORDINALS.join('|')})(?:ly)?(?:\\s+of\\s+all)?[,:]\\s*`, 'gi');
+const BULLET = /[\s,.:;]*\b(?:and\s+)?(?:next\s+)?bullet(?:\s+point)?\b(?!\s+(?:list|points?|is|was|in|on|for|that|here|there)\b)[\s,.:]*/gi;
+const NEW_LINE = /(^|[.!?,])\s*new (line|paragraph)(?:[.!?,]\s*|$)/gi;
+
+const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+// "Number one, X. Number two, Y." and "First, X. Second, Y." become a numbered list, "bullet point X, bullet point Y" a
+// list with dashes, and "new line" or "new paragraph" said on its own a line break. No model: only a list that is counted
+// off in order, from one, with at least two points. Anything else comes back as it was.
+export function layOut(text) {
+  const breaks = String(text ?? '').replace(NEW_LINE, (_, end, what) => `${end === ',' ? '.' : end}${what.toLowerCase() === 'line' ? '\n' : '\n\n'}`);
+  const t = breaks === text ? text : breaks.trim().replace(/\n[a-z]/g, (m) => m.toUpperCase());
+  const place = (names) => (m) => names.indexOf(m[1].toLowerCase()) + 1 || Number(m[1]);
+  return listOf(t, NUMBERED, place(NUMBERS)) ?? listOf(t, ORDERED, place(ORDINALS)) ?? listOf(t, BULLET, null) ?? t;
+}
+
+function listOf(text, marker, place) {
+  const marks = [];
+  for (const m of text.matchAll(marker)) if (!place || place(m) === marks.length + 1) marks.push(m);
+  if (marks.length < 2) return null;
+  const points = marks.map((m, i) => text.slice(m.index + m[0].length, marks[i + 1]?.index).trim());
+  if (points.some((p) => !/[\p{L}\p{N}]/u.test(p))) return null;
+  // One sentence a point: what comes after the last point's first sentence is not part of the list.
+  let after = '';
+  const end = points.at(-1).search(/[.!?]\s+\S/);
+  if (end >= 0 && points.slice(0, -1).every((p) => !/[.!?]\s+\S/.test(p))) {
+    after = points.at(-1).slice(end + 1).trim();
+    points[points.length - 1] = points.at(-1).slice(0, end + 1);
+  }
+  if (!points.slice(0, -1).some((p) => /[.!?]$/.test(p))) points[points.length - 1] = points.at(-1).replace(/\.$/, ''); // "eggs, milk, bread."
+  const before = text.slice(0, marks[0].index).trim().replace(/,?$/, (end, at, all) => (/[.!?:;]$/.test(all) ? end : ':')).replace(/^:$/, '');
+  const lines = points.map((p, i) => `${place ? `${i + 1}.` : '-'} ${capital(p.replace(/,$/, ''))}`);
+  return [before, lines.join('\n'), after].filter(Boolean).join('\n\n');
 }
 
 export const CLEANUP_TIMEOUT_MS = 15_000;

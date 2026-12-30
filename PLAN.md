@@ -260,10 +260,16 @@ This file is the build record: what exists and how it works. Install and use: `R
   WAIT…). Nothing is sent. **Esc** cancels and drops the phrase not yet in the box. Up to 10 minutes per
   take. Works on the phone over the ts.net HTTPS address (the mic needs https or localhost).
 - **Engine:** NVIDIA Parakeet TDT 0.6B v2 (int8, English, adds punctuation and capitals) on
-  sherpa-onnx 1.13.8, on the CPU, plus Silero VAD to find the pauses. Chosen over Whisper because the first PC
+  sherpa-onnx 2.0.4, on the CPU, plus Silero VAD to find the pauses. Chosen over Whisper because the first PC
   had an AMD GPU (no CUDA) and whisper.cpp ships no Vulkan build for Windows: Whisper large-v3-turbo on
   the CPU took 6.3 s for an 11 s clip; Parakeet takes 0.45 s, with the same or better accuracy.
   No prompt hints: this model has no prompt, and its hotword mode needs files the model doesn't ship.
+- **MY WORDS and SPOKEN LISTS** (2026-12-30): `shared/words.ts` (the list, `data/voice-words.txt`) goes to the engine as
+  hotwords (modified beam search, needs sherpa-onnx 2: 1.13.8 swapped "cloud") and fixes what still comes out wrong, for
+  every way in (app, any app, phone keyboard). Measured with 34 sentences in three test voices: 102 of 147 names right
+  before, 140 after; on 121 LibriSpeech clips 1.28% wrong words before, 1.32% after. Tried and not taken: Parakeet Ultra
+  (101 of 147, 116 with hotwords) and Parakeet Unified (105). Lists: `layOut` (`shared/dictate.mjs`, counted off, no
+  model), else CLEAN UP's style "list" in the app when `mayHoldList` says so; `checkList` turns down any changed word.
 - **Installed in** `%LOCALAPPDATA%\PhosphorOS\voice` (0.65 GB, outside any synced folder): `node_modules/`
   (sherpa-onnx-node + sherpa-onnx-win-x64 from npm), `models/parakeet-tdt-0.6b-v2-int8/`,
   `models/silero_vad.onnx`, `install.json`. Install or repair: `powershell -ExecutionPolicy Bypass -File

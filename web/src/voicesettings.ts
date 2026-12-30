@@ -1,3 +1,4 @@
+import { DEFAULT_WORDS } from '../../shared/words.ts';
 import './voicesettings.css';
 import { shellApi, type DictateInfo } from './shellapi.ts';
 import { store } from './store.ts';
@@ -7,6 +8,8 @@ import { button, confirmBox, el, elc, elsay, foldLabel, toast } from './ui.ts';
 // - CLEAN UP for DICTATE in any app (Ctrl+Space; the desktop app on Linux only): the words are tidied before they go
 //   into the other app. The setting is the Omarchy pack's file, read and written through the desktop app
 //   (shell/dictate.mjs), and read again each time SETTINGS opens.
+// - MY WORDS (every device; kept on the PC): names the speech engine should get right, and what it hears instead. Rules:
+//   shared/words.ts. API: /api/voice/words (server/voice.ts).
 // - PHONE KEYBOARD (every device, so the phone can copy its key): this PC's speech engine for a phone keyboard such as
 //   Dictate Keyboard: the base URL, the API key (COPY, NEW TOKEN), the model, the steps. API: server/voiceapi.ts.
 
@@ -18,7 +21,7 @@ const DEMO_KEYBOARD: Keyboard = { token: 'phos_demo00000000000000000000000000000
 export function voiceSection(): HTMLElement {
   const box = el('div', 'set-voice');
   const anywhere = el('div');
-  box.append(elc('div', 'set-label', 'VOICE'), anywhere, phoneKeyboard());
+  box.append(elc('div', 'set-label', 'VOICE'), anywhere, myWords(), phoneKeyboard());
   let info: DictateInfo | null = null;
 
   const seg = (choices: [string, boolean][], pick: (i: number) => void) => {
@@ -56,18 +59,51 @@ export function voiceSection(): HTMLElement {
   return box;
 }
 
-function phoneKeyboard(): HTMLElement {
+// A button that folds its part open and shut; `load` runs each time it opens.
+function fold(name: string, title: string, load: () => void): { wrap: HTMLElement; body: HTMLElement } {
   const wrap = el('div', 'voice-phone');
   const body = el('div', 'voice-phone-body');
   body.hidden = true;
   const head = button('', () => {
     body.hidden = !body.hidden;
-    foldLabel(head, 'PHONE KEYBOARD', !body.hidden);
-    if (!body.hidden) void load();
+    foldLabel(head, name, !body.hidden);
+    if (!body.hidden) load();
   }, 'voice-phone-btn');
-  foldLabel(head, 'PHONE KEYBOARD', false);
-  head.title = "Use this PC's speech engine from a phone keyboard (Dictate Keyboard on Android)";
+  foldLabel(head, name, false);
+  head.title = title;
   wrap.append(head, body);
+  return { wrap, body };
+}
+
+function myWords(): HTMLElement {
+  const { wrap, body } = fold('MY WORDS', 'Names and words DICTATE should get right', () => void load());
+  const box = el('textarea', 'voice-words');
+  box.spellcheck = false;
+  box.rows = 12;
+  box.setAttribute('aria-label', 'My words');
+  const ask = async (text?: string): Promise<boolean> => {
+    if (store.demo) return ((box.value = text || DEFAULT_WORDS), true);
+    const r = await fetch('/api/voice/words', text === undefined ? {} : { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) }).catch(() => null);
+    const data = (await r?.json().catch(() => null)) as { text?: string; error?: string } | null;
+    if (typeof data?.text === 'string') box.value = data.text;
+    else toast(r?.status === 404 ? 'The server update for MY WORDS has not loaded yet. Restart the server first.' : (data?.error ?? 'Could not reach the PC.'), 5000);
+    return typeof data?.text === 'string';
+  };
+  const load = async () => {
+    save.disabled = true; // never save an empty box over the list
+    if (await ask()) save.disabled = false;
+  };
+  const save = button('SAVE', async () => {
+    if (await ask(box.value)) toast('Saved. Your next dictation uses it.', 2500);
+  });
+  const row = el('div', 'voice-row');
+  row.append(save);
+  body.append(el('div', 'voice-note', 'One word or name a line. After a colon: what it comes out as when it goes wrong. Example: Claude: clawed, claud'), box, row);
+  return wrap;
+}
+
+function phoneKeyboard(): HTMLElement {
+  const { wrap, body } = fold('PHONE KEYBOARD', "Use this PC's speech engine from a phone keyboard (Dictate Keyboard on Android)", () => void load());
 
   const copy = (value: string, what: string) =>
     button('COPY', () =>

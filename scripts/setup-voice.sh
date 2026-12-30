@@ -2,7 +2,7 @@
 # Installs the DICTATE speech engine for Phosphor-OS on Linux or a Mac (local, private, free).
 # The Linux and Mac twin of scripts/setup-voice.ps1: same engine, model and VAD, same pinned hashes.
 #
-#   Engine: sherpa-onnx 1.13.8 (k2-fsa), Node addon from npm (sherpa-onnx-node + sherpa-onnx-linux-x64 or
+#   Engine: sherpa-onnx 2.0.4 (k2-fsa), Node addon from npm (sherpa-onnx-node + sherpa-onnx-linux-x64 or
 #           sherpa-onnx-darwin-arm64 on an Apple Silicon Mac)
 #   Model:  NVIDIA Parakeet TDT 0.6B v2, int8 (English, with punctuation and capitals)
 #   VAD:    Silero VAD (finds the pauses that end a phrase, for live dictation)
@@ -36,20 +36,20 @@ for arg in "$@"; do
   esac
 done
 
-VERSION=1.13.8
+VERSION=2.0.4
 MODEL_NAME=parakeet-tdt-0.6b-v2-int8
 
 # Pinned downloads. npm: the registry's sha512 "integrity" value. GitHub: the release's sha256 digest.
 # The addon package is the one for this OS (the name server/voice-worker.mjs loads: sherpa-onnx-<os>-<arch>).
-ENGINE_SHA512='MsDMBdhLFTZ1GwvcGSSQhnS7g/EA8OMH6IYysCVUOM7j8Icty9KRc0E6YT1A5fWBsZwRfKOeh88QC95aRvS8ag=='
+ENGINE_SHA512='VAwp1vsgjFH7k9OyLiAldKujzEGW7fUqXxBLgYfxIA4nQoJL5sHbpuMA+xfT0bo6XIIlOMPQUMTHaVR96++BhA=='
 case "$(uname -s)/$(uname -m)" in
   Linux/x86_64)
     ADDON=sherpa-onnx-linux-x64
-    ADDON_SHA512='6plnhjagsSeTntCgnlag86hWbs/uZE9Crms1LgOb68/1nKsIQjMd+WG519m+aPwT6TrsBOiEMzrx41t8sL5L5g=='
+    ADDON_SHA512='jN2ZD8zg7WNLJtE9+qBytyQ6okyppEEfnjOZYE2dRQL1fLlfCwpA94y2W1RoF99dI6KxYHanvWILIqs0jsRSBQ=='
     ;;
   Darwin/arm64)
     ADDON=sherpa-onnx-darwin-arm64
-    ADDON_SHA512='FPNgJMgnWVl/KhRTIhG3KL3A4Om63Rn4YKXc9/uHY7SzLcvqLJLc/h7UBWJwduXvv7K18t5NpxHR6XgXn4sjWw=='
+    ADDON_SHA512='s4NckU2HXB+cdWVELMnSGcTEzPUXB4lHGipESIuCWnUdsLWE68YmGuxczykgaWqci5uHFp2Szd19YRcjsSAv4Q=='
     ;;
   *)
     echo "STOP: Only x86-64 Linux and Apple Silicon Macs are supported here. On Windows run scripts/setup-voice.ps1." >&2
@@ -59,9 +59,10 @@ esac
 PKG_NAMES=(sherpa-onnx-node "$ADDON")
 PKG_SHA512=("$ENGINE_SHA512" "$ADDON_SHA512")
 MODEL_URL='https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2'
-MODEL_SHA256='157c157bc51155e03e37d2466522a3a737dd9c72bb25f36eb18912964161e1ad'
+MODEL_SHA256='32138e576b4f074155bb3c51f3a7c242c741948b5fce2c6e670cfbf43ccd4775'
 MODEL_FOLDER='sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8'
 MODEL_FILES=(encoder.int8.onnx decoder.int8.onnx joiner.int8.onnx tokens.txt)
+MODEL_MORE=(encoder.int8.weights ort.config bpe.vocab) # the package has these since 2026-12-25; a model from before works without them
 VAD_URL='https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx'
 VAD_SHA256='9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6'
 VAD_FILE=silero_vad.onnx
@@ -187,7 +188,7 @@ else
   done
 fi
 
-# 2. Speech model: keep only the four files the recognizer needs (drop the sample wavs).
+# 2. Speech model: keep only the files the recognizer needs (drop the sample wavs).
 if ((model_ok)); then
   say "Model $MODEL_NAME already installed."
 else
@@ -199,7 +200,7 @@ else
   tar -xjf "$file" -C "$x" || die "Unpack failed: $file"
   rm -rf "$model_dir"
   mkdir -p "$model_dir"
-  for f in "${MODEL_FILES[@]}"; do mv "$x/$MODEL_FOLDER/$f" "$model_dir/$f"; done
+  for f in "${MODEL_FILES[@]}" "${MODEL_MORE[@]}"; do mv "$x/$MODEL_FOLDER/$f" "$model_dir/$f"; done
 fi
 
 # 3. Silero VAD: a single small file.

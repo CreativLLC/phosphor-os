@@ -185,7 +185,8 @@ menu.addEventListener('click', (e) => {
   setMenu(false);
 });
 document.addEventListener('click', (e) => {
-  if (!(e.target as HTMLElement).closest('.top-tools, #btn-menu, .settings-pop')) setMenu(false);
+  // The path, not the target: a fold button (MY WORDS) redraws its label, and the word that was tapped is gone by now.
+  if (!e.composedPath().some((n) => n instanceof Element && n.matches('.top-tools, #btn-menu, .settings-pop'))) setMenu(false);
 });
 // Esc closes the menu; with the SETTINGS box open, Esc closes the box first (settings.ts).
 document.addEventListener('keydown', (e) => {

@@ -1,6 +1,6 @@
 # Installs the DICTATE speech engine for Phosphor-OS (local, private, free).
 #
-#   Engine: sherpa-onnx 1.13.8 (k2-fsa), Node addon from npm
+#   Engine: sherpa-onnx 2.0.4 (k2-fsa), Node addon from npm
 #   Model:  NVIDIA Parakeet TDT 0.6B v2, int8 (English, with punctuation and capitals)
 #   VAD:    Silero VAD (finds the pauses that end a phrase, for live dictation)
 #   Where:  %LOCALAPPDATA%\PhosphorOS\voice   (outside any synced folder: about 0.7 GB)
@@ -25,20 +25,21 @@ $OldApp = Join-Path $env:LOCALAPPDATA 'RetroClaude'
 if (-not (Test-Path -LiteralPath $App) -and (Test-Path -LiteralPath $OldApp)) { $App = $OldApp }
 $Root = Join-Path $App 'voice'
 $ModelName = 'parakeet-tdt-0.6b-v2-int8'
-$Version = '1.13.8'
+$Version = '2.0.4'
 
 # Pinned downloads. npm: the registry's sha512 "integrity" value. GitHub: the release's sha256 digest.
 $Packages = @(
   @{ Name = 'sherpa-onnx-node'; Url = "https://registry.npmjs.org/sherpa-onnx-node/-/sherpa-onnx-node-$Version.tgz"
-     Sha512 = 'MsDMBdhLFTZ1GwvcGSSQhnS7g/EA8OMH6IYysCVUOM7j8Icty9KRc0E6YT1A5fWBsZwRfKOeh88QC95aRvS8ag==' },
+     Sha512 = 'VAwp1vsgjFH7k9OyLiAldKujzEGW7fUqXxBLgYfxIA4nQoJL5sHbpuMA+xfT0bo6XIIlOMPQUMTHaVR96++BhA==' },
   @{ Name = 'sherpa-onnx-win-x64'; Url = "https://registry.npmjs.org/sherpa-onnx-win-x64/-/sherpa-onnx-win-x64-$Version.tgz"
-     Sha512 = 'oZF1c9VPOKtMwn83Bboc5XSWL+76BRoyB3eUuVnCknBKxwSULZU2Foia9VHWzU+n4I12rPsP6z6H9Rp1hD9o8g==' }
+     Sha512 = 'Lf1A2KpglbuiGpGDZYmZsmCo52VzpKJD/3UU2ZGbva1vx2SdrOy6regSTJEJ5+qLS+eyJTYZ6O78gwWNFPR3g==' }
 )
 $Model = @{
   Url = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2'
-  Sha256 = '157c157bc51155e03e37d2466522a3a737dd9c72bb25f36eb18912964161e1ad'
+  Sha256 = '32138e576b4f074155bb3c51f3a7c242c741948b5fce2c6e670cfbf43ccd4775'
   Folder = 'sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8'
   Files = @('encoder.int8.onnx', 'decoder.int8.onnx', 'joiner.int8.onnx', 'tokens.txt')
+  More = @('encoder.int8.weights', 'ort.config', 'bpe.vocab') # the package has these since 2026-12-25; a model from before works without them
 }
 $Vad = @{
   Url = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx'
@@ -112,7 +113,7 @@ try {
     }
   }
 
-  # 2. Speech model: keep only the four files the recognizer needs (drop the sample wavs).
+  # 2. Speech model: keep only the files the recognizer needs (drop the sample wavs).
   if ($modelOk) { Write-Host "Model $ModelName already installed." }
   else {
     $file = Join-Path $dl 'model.tar.bz2'
@@ -124,7 +125,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Unpack failed: $file" }
     if (Test-Path $modelDir) { Remove-Item -Recurse -Force $modelDir }
     New-Item -ItemType Directory -Force $modelDir | Out-Null
-    foreach ($f in $Model.Files) { Move-Item (Join-Path $x "$($Model.Folder)\$f") (Join-Path $modelDir $f) }
+    foreach ($f in $Model.Files + $Model.More) { Move-Item (Join-Path $x "$($Model.Folder)\$f") (Join-Path $modelDir $f) }
   }
 
   # 3. Silero VAD: a single small file.
