@@ -2,6 +2,7 @@ import './settings.css';
 import { alertsSection } from './alerts.ts';
 import { cleanupSection } from './cleanup.ts';
 import { funSection } from './funsection.ts';
+import { newChatsSection } from './newchats.ts';
 import { securitySection } from './security.ts';
 import { artChoices, nextArt, onArt, refreshArt, setArtChoice, setOf } from './themeart.ts';
 import { THEMES, familyOf, savedTheme, themeOf, type Theme, type ThemeId } from './themes.ts';
@@ -234,6 +235,7 @@ export function mountSettings(root: HTMLElement): void {
     return r;
   };
 
+  const newChats = newChatsSection();
   pop.append(
     el('div', 'set-head', 'SETTINGS'),
     themeRow(),
@@ -272,6 +274,7 @@ export function mountSettings(root: HTMLElement): void {
       { label: 'ON', value: true, title: 'Pages of your second brain that fit your message go along with it' },
       { label: 'OFF', value: false, title: 'Messages go out as typed. The AI can still search your notes itself' },
     ]),
+    newChats.box,
     funSection(),
     cleanupSection(),
     securitySection(),
@@ -298,6 +301,7 @@ export function mountSettings(root: HTMLElement): void {
     open.setAttribute('aria-expanded', String(show));
     if (show) {
       void refreshArt(); // pictures added on the PC show up without a reload
+      void newChats.refresh();
       document.addEventListener('pointerdown', onOutside, true);
       document.addEventListener('keydown', onKey);
     } else {

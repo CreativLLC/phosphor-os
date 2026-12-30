@@ -1,10 +1,11 @@
-import { AUTO_MODEL, EFFORTS, isGeminiModel, isGptModel, isHermesModel, isImageModel, MODES, type ModelChoice, type ProjectDefaults, type ProjectsResponse, type ProjectSummary, type TabState } from '../../shared/protocol.ts';
+import { AUTO_MODEL, EFFORTS, isGeminiModel, isGptModel, isHermesModel, isImageModel, type Mode, MODES, type ModelChoice, type ProjectDefaults, type ProjectsResponse, type ProjectSummary, type TabState } from '../../shared/protocol.ts';
 import { demoProjects } from './demo.ts';
 import { newReq, send } from './net.ts';
 import { editInstructions, editMemory, loadDoc } from './projectedit.ts';
 import { editFiles, fmtSize, listFiles } from './projectfiles.ts';
 import { deleteProject, newProjectChat, projectTabs } from './projects.ts';
 import { MODE_LABELS } from './chat.ts';
+import { startMode } from './newchats.ts';
 import { store, working } from './store.ts';
 import { button, caps, el, elc, elsay, soft, timeAgo, toast } from './ui.ts';
 
@@ -139,6 +140,7 @@ export async function openPanel(start: { id: string; name: string }, leave?: () 
   saveDefs.disabled = true; // until a choice changes
   let models: ModelChoice[] = [];
   let shown: ProjectDefaults = {};
+  let appMode: Mode = 'default'; // SETTINGS > NEW CHATS START IN
   const option = (value: string, label: string) => {
     const o = el('option', '', label);
     o.value = value;
@@ -159,7 +161,8 @@ export async function openPanel(start: { id: string; name: string }, leave?: () 
     modelSel.value = d.model ?? AUTO_MODEL;
     effortSel.value = '';
     fillEffort();
-    modeSel.replaceChildren(option('', 'Ask first (app default)'), ...MODES.filter((m) => m !== 'default').map((m) => option(m, soft(MODE_LABELS[m] ?? m))));
+    const name = (m: Mode) => soft(MODE_LABELS[m] ?? m);
+    modeSel.replaceChildren(option('', `${name(appMode)} (app default)`), ...MODES.filter((m) => m !== appMode || m === d.mode).map((m) => option(m, name(m))));
     modeSel.value = d.mode ?? '';
     saveDefs.disabled = true;
   };
@@ -198,6 +201,7 @@ export async function openPanel(start: { id: string; name: string }, leave?: () 
   defaults.append(defTop, defRow);
   defaults.title = '+ CHAT, threads the lead starts without picking a worker, and a new lead start with these. Chats that exist keep their own.';
   const loadModels = async () => {
+    appMode = await startMode();
     try {
       models = ((await (await fetch('/api/models')).json()) as { models?: ModelChoice[] }).models ?? [];
     } catch {

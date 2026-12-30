@@ -23,6 +23,7 @@ const MODE_LABELS: Record<string, string> = {
   acceptEdits: 'AUTO-EDIT',
   plan: 'PLAN ONLY',
   auto: 'AUTO',
+  bypassPermissions: 'BYPASS',
 };
 
 type Progress = {

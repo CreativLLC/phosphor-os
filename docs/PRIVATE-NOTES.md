@@ -49,7 +49,7 @@ The box stays closed. The model gets two tools that run in the app, outside the 
 - Search words: 160 characters at most, and the model is told to use general words without names or facts from your notes.
 - Pages: only addresses that you wrote, or that came from a search or from an opened page, letter for letter. So a page cannot tell the model to open an address with your notes in it.
 - 30 looks for one message of yours. Only the public web: not this PC, not the home network.
-- You see each search and each page as a line in the chat. In ASK FIRST you say yes to each one. The app keeps no list of them outside the chat.
+- You see each search and each page as a line in the chat. In ASK FIRST you say yes to each one. A PRIVATE chat with INTERNET on starts in ASK FIRST, whatever SETTINGS > NEW CHATS START IN says; you can pick another mode for it. The app keeps no list of them outside the chat.
 
 Normal chats on a local model have the same two tools, without the first three limits.
 

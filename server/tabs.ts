@@ -13,6 +13,7 @@ import { hermesModels, hermesText, savedHermesChats } from './hermestab.ts';
 import { sameKey } from './canvas.ts';
 import { listFiles } from './projectfiles.ts';
 import { Forks } from './forks.ts';
+import { startMode, startModePrivate } from './newchats.ts';
 import { cleanDefaults, joinRef, ProjectBook } from './projects.ts';
 import { copyPlace, halfMoved, isLink, loadTab, moveIn, newPlace, openDoor, placeOf, placeOfSession, privateRefused, privateTitle, saveTab, savedPrivateChats, tidyPrivate, workRefused, type Place } from './privatechat.ts';
 import { projectDir, projectMemory, Tab, type TabInit } from './tab.ts';
@@ -116,7 +117,7 @@ export class Tabs {
   }
 
   create(cwd: string | undefined, req?: string): void {
-    const tab = this.make({ cwd: cwd && this.allowedFolder(cwd) ? cwd : config.cwd, auto: true });
+    const tab = this.make({ cwd: cwd && this.allowedFolder(cwd) ? cwd : config.cwd, auto: true, mode: startMode() });
     this.save();
     this.emit({ t: 'tab', tab: tab.state, req });
     void tab.prefillInfo();
@@ -128,7 +129,7 @@ export class Tabs {
     const cwd = o.cwd ?? '';
     const no = privateRefused() || (cwd && (this.allowedFolder(cwd) ? workRefused(cwd) : `${cwd} is not in the list of folders.`));
     if (no) return this.emit({ t: 'toast', text: no });
-    const tab = this.make(onLocal({ cwd, private: newPlace().key, model: o.model, web: o.web }));
+    const tab = this.make(onLocal({ cwd, private: newPlace().key, model: o.model, web: o.web, mode: startModePrivate(o.web === true) }));
     this.save();
     this.emit({ t: 'tab', tab: tab.state, req });
     tab.sayPrivate();
@@ -150,7 +151,7 @@ export class Tabs {
     mkdirSync(projectDir(id), { recursive: true });
     writeFileSync(projectMemory(id), `# ${name}\n\nShared memory of this Phosphor-OS project: the lead chat and every thread read it and keep it current.\n\n## Goal\n\n## Decisions\n\n## Threads\n\n## Open questions\n`);
     this.book.create(id, name);
-    const tab = this.make({ cwd: config.cwd, title: name, auto: true, project: { id, name, main: true } });
+    const tab = this.make({ cwd: config.cwd, title: name, auto: true, mode: startMode(), project: { id, name, main: true } });
     this.save();
     this.emit({ t: 'tab', tab: tab.state, req });
     void tab.prefillInfo();
@@ -158,11 +159,12 @@ export class Tabs {
 
   // A thread for a project's lead: the lead's folder and model settings, or the worker the lead chose (`run`,
   // server/delegate.ts); it starts on the brief at once.
-  // No worker chosen: the project's DEFAULTS if it has any, else the lead's settings.
+  // No worker chosen: the project's DEFAULTS if it has any, else the lead's settings. The mode is never the app's
+  // (NEW CHATS START IN): a lead that asks first must not get a thread that does not.
   private thread(lead: Tab, title: string, brief: string, run?: ThreadModel): Tab {
     const p = lead.project!;
     const d = this.book.read(p.id)?.defaults;
-    const start = run ? { mode: d?.mode ?? lead.mode, model: run.model, effort: run.effort, auto: run.auto } : d ? { mode: lead.mode, ...this.startWith(p.id) } : { mode: lead.mode, model: lead.model, effort: lead.effort, auto: lead.autoModel };
+    const start = run ? { mode: d?.mode ?? lead.mode, model: run.model, effort: run.effort, auto: run.auto } : d ? { ...this.startWith(p.id), mode: d.mode ?? lead.mode } : { mode: lead.mode, model: lead.model, effort: lead.effort, auto: lead.autoModel };
     const tab = this.make({ cwd: lead.state.info.cwd, title: title.trim().slice(0, 60) || 'Thread', ...start, project: { id: p.id, name: p.name, main: false, parent: lead.id } });
     this.save();
     this.emit({ t: 'tab', tab: tab.state });
@@ -222,7 +224,7 @@ export class Tabs {
   private startWith(id: string): Pick<TabInit, 'model' | 'effort' | 'auto' | 'mode'> {
     const d = this.book.read(id)?.defaults ?? {};
     const model = d.model && !modelGone(d.model) ? d.model : undefined;
-    return { ...(model ? { model, effort: d.effort, auto: false } : { auto: true }), ...(d.mode ? { mode: d.mode } : {}) };
+    return { ...(model ? { model, effort: d.effort, auto: false } : { auto: true }), mode: d.mode ?? startMode() };
   }
 
   setProjectDefaults(id: string, d: unknown): { ok: true; defaults: ProjectDefaults } | { error: string } {
@@ -278,10 +280,10 @@ export class Tabs {
     // model is gone now, with the project's DEFAULTS.
     const kept = back?.chat.settings;
     const own = kept && cleanDefaults(kept); // project.json can be edited by hand: known values only
-    const settings = kept && own && (own.model || kept.auto) && !modelGone(own.model) ? { ...own, auto: kept.auto === true } : project ? this.startWith(project.id) : {};
+    const settings = kept && own && (own.model || kept.auto) && !modelGone(own.model) ? { ...own, mode: own.mode, auto: kept.auto === true } : project ? this.startWith(project.id) : {};
     // A chat that ran on a local model comes back on it, not on AUTO: that would send the whole chat to Claude.
     const stay = !!Tab.marks.get(sessionId) && !(settings.model && localChoice(settings.model));
-    const tab = this.make({ cwd: config.cwd, title: title.slice(0, 60) || 'Old chat', ...(gemini ? { gemini } : hermes ? { hermes } : gpt ? { gpt } : { sessionId, auto: true, ...settings, ...(stay ? { auto: false, model: localModel?.models[0]?.value ?? LOCAL_MODEL } : {}) }), ...(project ? { project } : {}) });
+    const tab = this.make({ cwd: config.cwd, title: title.slice(0, 60) || 'Old chat', mode: startMode(), ...(gemini ? { gemini } : hermes ? { hermes } : gpt ? { gpt } : { sessionId, auto: true, ...settings, ...(stay ? { auto: false, model: localModel?.models[0]?.value ?? LOCAL_MODEL } : {}) }), ...(project ? { project } : {}) });
     try {
       await tab.loadHistory();
     } catch (e) {

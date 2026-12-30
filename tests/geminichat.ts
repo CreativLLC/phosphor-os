@@ -19,6 +19,8 @@ process.env.FAKE_AGY_BRAIN = join(tmp, 'brain');
 process.env.FAKE_AGY_LOG = join(tmp, 'argv.log');
 const { agyArgs, chatText, deniedNote, fitEffort, GeminiChat, geminiGuards, geminiModels, GUARDS_SCRIPT, hideModels, parseAgyModels, savedGeminiChats } = await import('../server/geminitab.ts');
 const { Tab } = await import('../server/tab.ts');
+const { newChats } = await import('../server/newchats.ts');
+newChats.mode = undefined; // not the owner's choice
 GeminiChat.bin = fake;
 GeminiChat.brain = join(tmp, 'brain');
 GeminiChat.dir = join(tmp, 'chats');
@@ -255,6 +257,14 @@ else {
   check("AUTO with the guards: accept-edits in agy's sandbox, commands run there without asking", flag(a, '--mode') === 'accept-edits' && a.includes('--sandbox') && flag(a, '--settings') === '{"toolPermission":"proceed-in-sandbox"}' && !a.includes('--dangerously-skip-permissions'), JSON.stringify(a));
   await auto.setMode('bypassPermissions');
   check('BYPASS with the guards: offered, no note', auto.mode === 'bypassPermissions' && auto.state.info.permissionMode === 'bypassPermissions' && notes(auto).length === 0, JSON.stringify(notes(auto)));
+  newChats.mode = 'bypassPermissions'; // SETTINGS > NEW CHATS START IN
+  const all = newTab({ mode: 'bypassPermissions' });
+  const slow = newTab({ mode: 'bypassPermissions' });
+  await slow.setMode('plan'); // picked while the guards are being looked at
+  await geminiGuards(cwd);
+  await new Promise((r) => setTimeout(r, 300));
+  check('new chats start in BYPASS, with the guards: a Gemini chat too; a mode picked meanwhile stays', all.mode === 'bypassPermissions' && notes(all).length === 0 && slow.mode === 'plan', JSON.stringify([all.mode, slow.mode, notes(all)]));
+  newChats.mode = undefined;
   await play(auto, 'chat', 'Again.');
   const b = lastArgs();
   check('BYPASS runs with --dangerously-skip-permissions (no mode, no sandbox)', b.includes('--dangerously-skip-permissions') && !b.includes('--mode') && !b.includes('--sandbox'), JSON.stringify(b));

@@ -27,6 +27,7 @@ import { handlePasskeys } from './passkeys.ts';
 import { handleStation, startStation } from './station.ts';
 import { handleUpdate, startUpdates, updateState } from './sdkupdate.ts';
 import { handleSystem } from './system.ts';
+import { setStartMode, shownStartMode } from './newchats.ts';
 import { handlePrompter } from './prompter.ts';
 import { privateRefused } from './privatechat.ts';
 import { alertOwner, askedAgain, askSource, handlePush, notePresence, watchForPush } from './push.ts';
@@ -270,6 +271,21 @@ const server = createServer(async (req, res) => {
     }
     if (url.pathname === '/api/history') return sendJson(res, await tabs.history(url.searchParams.has('all')));
     if (url.pathname === '/api/history/search') return sendJson(res, await tabs.searchHistory(url.searchParams.get('q') ?? '', url.searchParams.has('all')));
+    if (url.pathname === '/api/newchats') {
+      // SETTINGS > NEW CHATS START IN. JSON only: a form on another page cannot send it.
+      if (req.method === 'POST') {
+        if (!String(req.headers['content-type'] ?? '').includes('application/json')) return sendJson(res, { error: 'POST JSON only.' }, 405);
+        let mode: unknown;
+        try {
+          mode = JSON.parse(await readBody(req)).mode;
+        } catch {
+          return sendJson(res, { error: 'Bad JSON.' }, 400);
+        }
+        const no = setStartMode(mode);
+        if (no) return sendJson(res, { error: no }, 400);
+      }
+      return sendJson(res, { mode: await shownStartMode(config.cwd) });
+    }
     if (url.pathname === '/api/folders') return sendJson(res, tabs.folders());
     if (url.pathname === '/api/models') return sendJson(res, { ...(await tabs.models()), canPrivate: !privateRefused() });
     if (url.pathname === '/api/signin') return sendJson(res, await signinStatus());

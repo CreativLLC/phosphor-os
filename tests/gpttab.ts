@@ -21,6 +21,8 @@ process.env.PHOSPHOR_IMAGE_DIR = join(tmp, 'images');
 delete process.env.PHOSPHOR_GPT_MODELS;
 const { codexPolicy, fitGptEffort, gptChoices, GptChat, gptGuards, gptList, gptModels, hookFlags, newestGpt, problem, savedGptChats, toolLine } = await import('../server/gpttab.ts');
 const { Tab } = await import('../server/tab.ts');
+const { newChats } = await import('../server/newchats.ts');
+newChats.mode = undefined; // not the owner's choice
 GptChat.bin = fake;
 GptChat.home = join(tmp, 'codex-home');
 GptChat.dir = join(tmp, 'chats');
@@ -244,6 +246,19 @@ let thread = '';
   await fresh.setMode('bypassPermissions');
   check('BYPASS without the guards: AUTO, with a note', fresh.state.info.permissionMode === 'auto' && notes(fresh).at(-1)?.startsWith('BYPASS is not offered for this GPT chat') === true, notes(fresh).at(-1));
   fresh.close();
+
+  // SETTINGS > NEW CHATS START IN: BYPASS
+  newChats.mode = 'bypassPermissions';
+  const bare = new Tab((e) => events.push(e), { cwd, model: 'gpt:gpt-6.3-astra', mode: 'bypassPermissions' });
+  await new Promise((r) => setTimeout(r, 20));
+  check('new chats start in BYPASS, no guards: a GPT chat is in AUTO, with a note', bare.mode === 'auto' && notes(bare).at(-1)?.startsWith('BYPASS is not offered for this GPT chat') === true, notes(bare).at(-1));
+  bare.close();
+  writeFileSync(join(process.env.CLAUDE_CONFIG_DIR!, 'settings.json'), JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'true' }] }] } }));
+  const all = new Tab((e) => events.push(e), { cwd, model: 'claude-sonnet-5-5', mode: 'bypassPermissions' });
+  await all.setModel('gpt:gpt-6.3-astra');
+  await new Promise((r) => setTimeout(r, 20));
+  check('new chats start in BYPASS, with the guards: kept in a GPT chat', all.mode === 'bypassPermissions' && notes(all).length === 0, notes(all).at(-1));
+  all.close();
 }
 
 rmSync(tmp, { recursive: true, force: true });

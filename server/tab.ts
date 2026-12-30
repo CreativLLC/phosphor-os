@@ -1,6 +1,5 @@
 import {
   createSdkMcpServer,
-  filterEscalatingDefaultMode,
   getSessionInfo,
   getSessionMessages,
   query,
@@ -32,6 +31,7 @@ import type { Forks } from './forks.ts';
 import { jobs, jobsOff } from './jobs.ts';
 import { GeminiPainter } from './geminiimage.ts';
 import { fitEffort, GEMINI_MCP, GeminiChat, geminiGuards, noBypass } from './geminitab.ts';
+import { claudeMode, startMode, startModePrivate } from './newchats.ts';
 import { fitGptEffort, GPT_MCP, GptChat, gptGuards, noGptBypass } from './gpttab.ts';
 import { HERMES_MCP, HermesChat } from './hermestab.ts';
 import { painter, videoEngines, type PaintJob, type Painter, type VideoEngine, type VideoJob } from './imagegen.ts';
@@ -343,7 +343,27 @@ export class Tab {
     });
   }
 
-  // The tab becomes a Gemini chat. Its info says so (the page hides what only Claude has), and BYPASS turns into AUTO.
+  // A chat that becomes another maker's does not take BYPASS along: there it is only for who picked it, for this chat or
+  // for all new ones (SETTINGS > NEW CHATS START IN), and only under the command guards; without them AUTO, and why.
+  private async sideMode(): Promise<void> {
+    const bypass = () => (this.pendingMode ?? this.state.info.permissionMode) === 'bypassPermissions';
+    if (!bypass()) return;
+    if (startMode() === 'bypassPermissions') {
+      const why = await this.noBypassHere();
+      if (!why || !bypass()) return; // the owner may have picked another mode meanwhile
+      this.note(this.gptChat ? noGptBypass(why) : noBypass(why));
+    }
+    this.pendingMode = this.state.info.permissionMode = 'auto';
+    this.patch('info');
+    this.onPersist?.();
+  }
+
+  // Why BYPASS is not offered in a Gemini or GPT chat, or ''.
+  private async noBypassHere(): Promise<string> {
+    return this.gptChat ? gptGuards() : this.geminiChat ? geminiGuards(this.state.info.cwd) : '';
+  }
+
+  // The tab becomes a Gemini chat. Its info says so (the page hides what only Claude has).
   private useGemini(conversation?: string): void {
     this.geminiChat = new GeminiChat(
       {
@@ -360,7 +380,7 @@ export class Tab {
       conversation,
     );
     this.state.info.agent = 'gemini';
-    if ((this.pendingMode ?? this.state.info.permissionMode) === 'bypassPermissions') this.pendingMode = this.state.info.permissionMode = 'auto';
+    void this.sideMode();
   }
 
   // The tab becomes a Hermes chat. Hermes's OK requests show as the same cards as Claude's.
@@ -383,7 +403,7 @@ export class Tab {
     this.state.info.agent = 'hermes';
   }
 
-  // The tab becomes a GPT chat. Codex's OK requests show as the same cards as Claude's; BYPASS only when picked.
+  // The tab becomes a GPT chat. Codex's OK requests show as the same cards as Claude's.
   private useGpt(thread?: string): void {
     this.gptChat = new GptChat(
       {
@@ -401,7 +421,7 @@ export class Tab {
       thread,
     );
     this.state.info.agent = 'gpt';
-    if ((this.pendingMode ?? this.state.info.permissionMode) === 'bypassPermissions') this.pendingMode = this.state.info.permissionMode = 'auto';
+    void this.sideMode();
   }
 
   // A chat stays with the one it started with: Claude Code, agy, Hermes and Codex each keep their own conversation, and none
@@ -558,7 +578,7 @@ export class Tab {
     if (this.state.info.model && this.state.info.permissionMode && this.state.info.effort) return;
     try {
       const resolved = await resolveSettings({ cwd: this.state.info.cwd });
-      const mode = filterEscalatingDefaultMode(resolved).permissions?.defaultMode ?? 'default';
+      const mode = claudeMode(resolved);
       const model = resolved.effective.model ?? Tab.lastModel;
       const effort = resolved.effective.effortLevel ?? '';
       this.state.info = {
@@ -878,9 +898,9 @@ export class Tab {
   }
 
   async setMode(mode: Mode): Promise<void> {
-    if ((this.geminiChat || this.gptChat) && mode === 'bypassPermissions') {
+    if (this.side && mode === 'bypassPermissions') {
       // BYPASS for Gemini and GPT only under the command guards
-      const why = this.gptChat ? gptGuards() : await geminiGuards(this.state.info.cwd);
+      const why = await this.noBypassHere();
       if (why) {
         this.note(this.gptChat ? noGptBypass(why) : noBypass(why));
         mode = 'auto';
@@ -1156,13 +1176,22 @@ export class Tab {
     return out;
   }
 
+  // INTERNET comes on in a PRIVATE chat that has the mode all new chats start in: it asks first from here on
+  // (startModePrivate). A mode picked for this chat that is another one stays.
+  private askForWeb(): boolean {
+    if (!startMode() || this.pendingMode !== startMode() || this.pendingMode === 'default') return false;
+    void this.setMode(startModePrivate(true)!);
+    return true;
+  }
+
   // INTERNET of a PRIVATE chat, on or off. Off counts at once (webTools); the list of tools follows when it is idle.
   setWeb(on: boolean): void {
     if (!this.place || this.converting || !!this.state.info.web === on) return;
     this.state.info = { ...this.state.info, web: on };
+    const asks = on && this.askForWeb();
     this.patch('info');
     this.onPersist?.();
-    this.note(on ? `INTERNET is on: this chat can search the web (${searchName()}) and open pages. Its search words leave this PC.` : 'INTERNET is off: nothing of this chat leaves this PC.');
+    this.note(on ? `INTERNET is on: this chat can search the web (${searchName()}) and open pages. Its search words leave this PC.${asks ? ' It is in ASK FIRST now, so you see the words before they go. You can pick another mode.' : ''}` : 'INTERNET is off: nothing of this chat leaves this PC.');
     if (this.state.items.some((i) => i.kind === 'user')) this.tellNext(`[Note from the Phosphor-OS app: the user turned INTERNET ${on ? 'on for this chat: web_search and open_page work now' : 'off for this chat: there is no web now'}.]`);
     this.refreshPrompt();
   }
@@ -1201,6 +1230,7 @@ export class Tab {
       const { agent: _a, ...info } = this.state.info;
       const kept = workRefused(info.cwd) ? p.desk : info.cwd;
       this.state.info = { ...info, cwd: kept, private: true, web: !!o.web, auto: false, model: this.pendingModel!, effort: this.pendingEffort ?? '' };
+      if (o.web) this.askForWeb();
       this.state.stats.contextWindow = localWindow(this.pendingModel) ?? 0;
       this.state.meta.private = true;
       this.state.meta.title = privateTitle();
