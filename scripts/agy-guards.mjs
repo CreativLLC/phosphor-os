@@ -98,7 +98,10 @@ export function runHook(hook, input, cwd) {
       if (code !== 0) return done({ block: `a guard failed (exit ${code}): ${err.trim().slice(0, 300)}` });
       try {
         const j = out.trim() ? JSON.parse(out) : {};
-        if (j.decision === 'block' || j.hookSpecificOutput?.permissionDecision === 'deny') return done({ block: j.reason || j.hookSpecificOutput?.permissionDecisionReason || 'blocked by a guard' });
+        const say = j.hookSpecificOutput?.permissionDecision;
+        if (j.decision === 'block' || say === 'deny') return done({ block: j.reason || j.hookSpecificOutput?.permissionDecisionReason || 'blocked by a guard' });
+        // Claude Code shows the owner a card for this; these agents cannot, so it is a no.
+        if (say === 'ask') return done({ block: `${j.hookSpecificOutput.permissionDecisionReason || 'A guard wants the owner to say yes first.'} (This agent cannot ask the owner here: tell them to do it themselves or in a Claude chat.)` });
       } catch {
         // Plain text on stdout: Claude Code shows it, it is no decision. Text that was meant as JSON but is broken
         // (a guard that died half-way) could have been a deny: block.

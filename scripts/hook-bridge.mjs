@@ -23,7 +23,7 @@ const strings = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object'
 
 // What to look at for tamper: a command in full, a file tool's path (not what it writes: a page about hooks is fine).
 // Codex's apply_patch holds the paths inside its patch text, so it is read in full.
-const WHOLE = new Set(['Bash', 'PowerShell', 'apply_patch']);
+const WHOLE = new Set(['Bash', 'PowerShell', 'Monitor', 'apply_patch']);
 const PATHS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 export function tampers(tool, input) {
   if (WHOLE.has(tool)) return TAMPER.test(strings(input).join('\n'));

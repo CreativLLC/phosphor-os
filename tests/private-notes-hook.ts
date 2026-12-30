@@ -56,6 +56,8 @@ const blocked: Case[] = [
   ['Grep in it', 'Grep', { pattern: 'x', path: dir }],
   ['Grep above it', 'Grep', { pattern: 'x', path: up }],
   ['cd to the home of saved chats, then a name', 'Bash', { command: 'cd ~/.claude && cat history.jsonl' }],
+  ['the same in Monitor, which runs commands too', 'Monitor', { command: 'cd ~/.claude && tail -f history.jsonl' }],
+  ['a note in Monitor', 'Monitor', { command: `cat ${join(dir, 'medical', 'a.md')}` }],
   ['cd, then a deep search in a folder by its name', 'Bash', { command: 'cd ~/.claude && grep -rn x projects' }],
   ['the same for Codex', 'Bash', { command: 'cd ~/.codex && rg --hidden x sessions' }],
   ['the same for the app data', 'Bash', { command: `cd ${data} && grep -r x private` }],

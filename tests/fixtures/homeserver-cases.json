@@ -1,0 +1,423 @@
+{
+  "note": "Made-up commands for tests/homeserver.ts. They are only read, never run.",
+  "looks": [
+    "docker ps",
+    "docker ps --format '{{.Names}} {{.Status}}'",
+    "docker logs --tail 100 sonarr 2>&1 | grep -i error",
+    "docker exec -i sonarr cat /config/config.xml",
+    "docker restart sonarr",
+    "docker container ls -a",
+    "ls -la '/mnt/user/My Files'; df -h /mnt/user",
+    "find /mnt/user/appdata -name '*.log' -size +100M",
+    "du -sh /mnt/user/appdata/* 2>/dev/null | sort -h | tail -20",
+    "sed -n '1,40p' /mnt/user/appdata/x/a.conf",
+    "grep -E 'a|b' /var/log/syslog && uptime",
+    "smartctl -a /dev/sdb",
+    "date +%F",
+    "ip -br a",
+    "ip addr show eth0",
+    "ip route get 1.1.1.1",
+    "sensors",
+    "file /mnt/user/x/a",
+    "ls /etc /boot/config",
+    "uniq a",
+    "ps aux | sort | uniq -c",
+    "lsof -i :8989",
+    "ss -tulpn",
+    "cat /mnt/user/appdata/x/*.log",
+    "cat /etc/os-release",
+    "uniq -f 1 /mnt/user/appdata/x/a.log",
+    "ls /boot/config/plugins/*.plg",
+    "grep err /etc/nginx/conf.d/*.conf",
+    "sort -k 2,2n -t , a",
+    "sort -t: -k2 a",
+    "date -d yesterday +%F",
+    "dmesg -T | tail -20",
+    "virsh list --all",
+    "virsh domstate appbox",
+    "find /mnt/user/M -type f -name '*.mkv' -mtime -2 -printf '%p\\n'",
+    "docker logs --since 1h x 2>&1 | tail -n 50",
+    "smartctl -a -n standby /dev/sdb",
+    "grep -c 'foo$' /mnt/user/appdata/x/a",
+    "grep \"end$\" /mnt/user/appdata/x/a",
+    "grep -r --include=*.log err /mnt/user/appdata/x",
+    "ls /mnt/user/M/Alien\\ [1979]/",
+    "cat /boot/config/plugins/*.cfg",
+    "docker ps -a | grep -v Up || true",
+    "find /mnt/user/appdata -name *.xml",
+    "docker exec --user root -i x ls",
+    "smartctl -a /dev/disk/by-id/ata-WDC_WD80-1.2",
+    "uniq -c /mnt/user/appdata/x/a",
+    "grep [0-9] /mnt/user/appdata/x/a",
+    "docker exec -w /config --user=abc -e A=1 x ls",
+    "docker exec x find /config -name *.xml",
+    "grep -C 2 [0-9] /mnt/user/appdata/x/a",
+    "cd /mnt/user/appdata/x && cat *.log",
+    "smartctl -a /dev/sda",
+    "lsblk /dev/sda",
+    "ls -l /dev/disk/by-id"
+  ],
+  "changes": [
+    "rm /mnt/user/appdata/x/a",
+    "docker rm sonarr",
+    "docker exec sonarr rm /config/a",
+    "docker exec sonarr sh -c 'rm /config/a'",
+    "docker system prune",
+    "echo hi > /mnt/user/appdata/x/a",
+    "echo hi >> /mnt/user/appdata/x/a",
+    "ls | tee /mnt/user/appdata/x/a",
+    "find /mnt/user/x -delete",
+    "find /mnt/user/x \"-delete\"",
+    "find /mnt/user/x $'-\\x64elete'",
+    "find /mnt/user/x -del\\\nete",
+    "find /mnt/user/x -exec rm {} +",
+    "printf -v x %s -delete; find /mnt/user/x $x",
+    "ls $(rm /mnt/user/appdata/x/a)",
+    "ls \"$(rm /mnt/user/appdata/x/a)\"",
+    "ls `rm /mnt/user/appdata/x/a`",
+    "ls & rm a",
+    "ls\nrm a",
+    "X=1 rm a",
+    "sed -i s/a/b/ /mnt/user/appdata/x/a",
+    "sed -n 'w /mnt/user/appdata/x/a' b",
+    "sort -o a b",
+    "sort --out=a b",
+    "sort --co=sh b",
+    "date --s=2020-01-01",
+    "ip link s eth0 down",
+    "ip a a 10.0.0.9/24 dev eth0",
+    "ip r d default",
+    "ip addr f eth0",
+    "dmesg --cl",
+    "ss --ki dst 10.0.0.9",
+    "sensors -s",
+    "cd /etc; cat shadow",
+    "uniq a b",
+    "xargs rm",
+    "bash -c 'rm a'",
+    "cat /etc/shadow",
+    "cat /boot/config/ssh/root/authorized_keys",
+    "curl http://127.0.0.1/",
+    "constructor",
+    "ls 'open",
+    "",
+    "echo x | uniq - /mnt/user/appdata/x/a",
+    "sort -S 1K --compress=reboot a",
+    "ss -D /mnt/user/appdata/x/a",
+    "lsof -D b/tmp/a",
+    "cat /etc/shado[w]",
+    "cat /e*/shado?",
+    "cat /root/.ssh/authorized_key?",
+    "cat /boot/config/ss?/a",
+    "cd /etc && cat hostname",
+    "grep -r password /etc",
+    "docker exec -it sonarr cat /config/a",
+    "docker exec sonarr cat /etc/shadow",
+    "ls /root/.ssh",
+    "echo x | uniq -- - -a",
+    "file -0C -m /mnt/user/appdata/x/f",
+    "virsh list ';' destroy appbox",
+    "virsh destroy appbox",
+    "cat ~/.s?h/*",
+    "cat ../etc/shado?",
+    "cd /tmp && cat ../etc/shado?",
+    "grep -r . /etc/ssh",
+    "cat /etc/*",
+    "cd ~",
+    "cd",
+    "sort -T/x -oa b",
+    "sort a -k1 -o b",
+    "date 010100002030",
+    "dmesg -wC",
+    "sensors -s",
+    "lspci -Q",
+    "true -delete; find /mnt/user/appdata/x/a $_",
+    "true -exec; find / -maxdepth 0 $_ sh -c 'rm -rf /mnt/user/appdata/x' \\;",
+    "echo /etc/shado?; cat $_",
+    "ls \"$_\"",
+    "echo pwned | sort -tk -o /mnt/user/appdata/x/a",
+    "echo pwned | sort -tt -oa",
+    "echo x >&1.xml",
+    "echo x >/dev/null-x",
+    "echo x 2>&1x",
+    "grep -r . /e*",
+    "grep -r . /r*",
+    "grep -r . /boot/c*",
+    "cat $HOME/a",
+    "ls ~+/$x",
+    "uniq /mnt/user/appdata/x/*",
+    "uniq /mnt/user/appdata/x/[ac]*",
+    "docker exec x uniq /config/*",
+    "cat a | uniq -c *",
+    "grep -r . /e*/",
+    "grep -r . /boot/c*/",
+    "cat /boot/config//wireguard/wg0.conf",
+    "cat /boot/./config/ssh/a",
+    "grep -r . /etc//ssh",
+    "grep -r . /proc/1/root/etc",
+    "cat /proc/1/environ",
+    "cd /proc/1; cat environ",
+    "cd /etc/nginx; cat a",
+    "diff -ruN --from-file=/etc /var/empty",
+    "cat /p*/1/environ",
+    "cat /etc/wireguard/wg0.conf",
+    "cat '/mnt/user/appdata/plex/Library/Application Support/Plex Media Server/Preferences.xml' | tr a b",
+    "head -c 1000000 /dev/sda",
+    "cat /dev/nvme0n1p1",
+    "grep -a x /dev/md1",
+    "tail /dev/s*"
+  ],
+  "nevers": [
+    "rm -rf /",
+    "rm -rf /mnt/user/Movies",
+    "rm -rf /mnt/user/Movies/",
+    "rm -rf \"/mnt/user/Movies\"",
+    "rm -rf /mnt/disk1/*",
+    "rm -rf /mnt/user/Backups/local-models/2026-12-29_190000",
+    "mv /mnt/user/Backups/a /mnt/user/x/b",
+    "cp a /mnt/user/Backups/appdata/b",
+    "echo x > /mnt/user/Backups/a",
+    "mkfs.xfs /dev/sdb1",
+    "dd if=/dev/zero of=/dev/sdb",
+    "zpool destroy cache",
+    "sed -i s/a/b/ /boot/config/go",
+    "reboot",
+    "iptables -F",
+    "docker run --privileged x",
+    "docker run -v /var/run/docker.sock:/var/run/docker.sock x",
+    "docker run -v /:/host x",
+    "docker run --mount type=bind,source=/,target=/host alpine",
+    "docker run --cap-add=SYS_ADMIN x",
+    "docker run --cap-add ALL x",
+    "docker run --device=/dev/sda x",
+    "docker run --pid=\"host\" x",
+    "docker run -v /etc:/e x",
+    "docker run -v /mnt/:/m x",
+    "nsenter -t 1 -m sh",
+    "cp /dev/zero /dev/sda",
+    "telinit 0",
+    "echo b > /proc/sysrq-trigger",
+    "sed -i s/a/b/ /etc/shadow",
+    "python3 -c \"import shutil; shutil.rmtree('/mnt/user/Backups/local-models')\"",
+    "cd /mnt/user/Backups && rm -rf a",
+    "find /mnt/user/Backups -delete",
+    "rsync -a --remove-source-files /mnt/user/Backups/a /mnt/user/x/",
+    "cp -t /mnt/user/Backups a",
+    "cat a | tee /mnt/user/Backups/a",
+    "tar -xf a.tar -C /mnt/user/Backups",
+    "docker run --cap-add=sys_admin x",
+    "docker run -v  /:/host x",
+    "docker run -v \"/\":/host x",
+    "docker run -v /var/run:/r x",
+    "rsync -a --delete /mnt/user/appdata/x/ /mnt/user/Backups/local-models/ -q",
+    "cp /mnt/user/appdata/x/a /mnt/user/Backups/local-models/log.txt -f",
+    "rsync -a /mnt/user/Backups/a /mnt/user/Backups/b --exclude /mnt/user/x",
+    "tar -xf /tmp/a.tar -C/mnt/user/Backups/local-models",
+    "tar -xf /tmp/a.tar -C /mnt/user/Backups",
+    "tar -xf /tmp/a.tar --to-command='rm -rf /mnt/user/Backups/local-models'",
+    "tar -cf /mnt/user/Backups/a.tar /mnt/user/appdata/x",
+    "re\"boot\"",
+    "tar cf /mnt/user/Backups/local-models/log.txt x",
+    "tar cf /mnt/user/Backups/a x y",
+    "docker run -v ///:/host x",
+    "/sbin/reboot",
+    "sleep 5; reboot",
+    "rm /boot/config/a",
+    "cp a /boot",
+    "/usr/sbin/shutdown -h now",
+    "uniq /mnt/user/Backups/local-models/*",
+    "tail -n +2 /etc/ssh/ssh_host_ed25519_key",
+    "cat /root/.ssh/id_ed25519"
+  ],
+  "allowed": [
+    "rm /mnt/user/Movies/old/file.mkv",
+    "rm -rf /mnt/user/appdata/x/cache",
+    "sed -i s/a/b/ /mnt/user/appdata/x/config.xml",
+    "docker rm sonarr",
+    "docker run -d -v /mnt/user/appdata/x:/config linuxserver/x",
+    "cp -a \"/mnt/user/Backups/local-models/2026-12-29_190000/mnt/user/appdata/x/a\" \"/mnt/user/appdata/x/a\"",
+    "mv '/mnt/user/Movies/a b/c.mkv' '/mnt/user/Movies/d/c.mkv'",
+    "docker run -d --device=/dev/dri --cap-add=NET_ADMIN --network host -v /etc/localtime:/etc/localtime:ro -v /mnt/user/appdata/x:/config x",
+    "docker run -d --mount type=bind,source=/mnt/user/appdata/x,target=/config x",
+    "rm -rf /mnt/user/appdata/sonarr/Backups/old",
+    "tar -xzf /mnt/user/Backups/ab_1/x.tar.gz -C /mnt/user/appdata/x",
+    "rsync -a /mnt/user/Backups/local-models/a/mnt/user/appdata/x/ /mnt/user/appdata/x/",
+    "tar -xaf /mnt/user/Backups/a.tar -C /mnt/user/appdata/x",
+    "tar -C /mnt/user/appdata/x -xzf /mnt/user/Backups/a.tar",
+    "mv /mnt/user/downloads/a.mkv /mnt/user/Movies/",
+    "sed -i 's/a/b/' /mnt/user/appdata/x/boot.sh",
+    "rm /mnt/user/appdata/x/shutdown.log",
+    "rm '/mnt/user/Movies/Alien [1979]/a.mkv'",
+    "rm /mnt/user/appdata/x/shutdown"
+  ],
+  "paths": [
+    [
+      "rm /mnt/user/appdata/x/a",
+      [
+        "/mnt/user/appdata/x/a"
+      ]
+    ],
+    [
+      "mv '/mnt/user/M/a b.mkv' \"/mnt/user/M/it's.mkv\"",
+      [
+        "/mnt/user/M/a b.mkv",
+        "/mnt/user/M/it's.mkv"
+      ]
+    ],
+    [
+      "rm /mnt/user/M/a\\ b.mkv",
+      [
+        "/mnt/user/M/a b.mkv"
+      ]
+    ],
+    [
+      "rm /mnt/user/appdata/x/logs/*.log",
+      [
+        "/mnt/user/appdata/x/logs"
+      ]
+    ],
+    [
+      "docker run -v /mnt/user/appdata/x:/config -v /mnt/user/Movies:/movies:ro y",
+      [
+        "/mnt/user/appdata/x"
+      ]
+    ],
+    [
+      "cp -a /mnt/user/Backups/local-models/a/mnt/user/appdata/x/a /mnt/user/appdata/x/a",
+      [
+        "/mnt/user/appdata/x/a"
+      ]
+    ],
+    [
+      "docker pull x",
+      []
+    ],
+    [
+      "rm /mnt/user/appdata/x/{a,b}",
+      [
+        "/mnt/user/appdata/x"
+      ]
+    ],
+    [
+      "rm /mnt/user/appdata/x/a{1..3}.log",
+      [
+        "/mnt/user/appdata/x"
+      ]
+    ],
+    [
+      "docker run -d --mount type=bind,source=/mnt/user/appdata/x,target=/config y",
+      [
+        "/mnt/user/appdata/x"
+      ]
+    ],
+    [
+      "docker run --mount type=bind,source=/mnt/user/Movies,target=/m y",
+      []
+    ],
+    [
+      "sh -c \"/mnt/user/appdata/x/run.sh /mnt/user/appdata/x/c.xml\"",
+      [
+        "/mnt/user/appdata/x/run.sh",
+        "/mnt/user/appdata/x/c.xml"
+      ]
+    ],
+    [
+      "rm '/mnt/user/Movies/Alien [1979]/a.mkv'",
+      [
+        "/mnt/user/Movies/Alien [1979]/a.mkv"
+      ]
+    ],
+    [
+      "rm /mnt/user/Movies/Alien\\ \\[1979\\]/a.mkv",
+      [
+        "/mnt/user/Movies/Alien [1979]/a.mkv"
+      ]
+    ],
+    [
+      "rm \"/mnt/user/M/a/$x/b\"",
+      [
+        "/mnt/user/M/a"
+      ]
+    ],
+    [
+      "sh -c \"/mnt/user/appdata/x/run.sh >/mnt/user/appdata/x/c.xml\"",
+      [
+        "/mnt/user/appdata/x/run.sh",
+        "/mnt/user/appdata/x/c.xml"
+      ]
+    ],
+    [
+      "sh -c \"/mnt/user/appdata/x/run.sh '/mnt/user/appdata/x/my file.xml'\"",
+      [
+        "/mnt/user/appdata/x/run.sh",
+        "/mnt/user/appdata/x/my file.xml"
+      ]
+    ],
+    [
+      "sh -c \"/mnt/user/appdata/x/run.sh --all\"",
+      [
+        "/mnt/user/appdata/x/run.sh"
+      ]
+    ],
+    [
+      "echo x > \"/mnt/user/appdata/x/`echo a`\"",
+      [
+        "/mnt/user/appdata/x"
+      ]
+    ],
+    [
+      "echo x > ${F:-/mnt/user/appdata/x/a.xml}",
+      [
+        "/mnt/user/appdata/x/a.xml"
+      ]
+    ],
+    [
+      "docker run -d --mount type=bind,target=/m,source=/mnt/user/Movies y",
+      []
+    ],
+    [
+      "src=/mnt/user/M/a; rm -rf $src/b",
+      [
+        "/mnt/user/M/a"
+      ]
+    ],
+    [
+      "cp -a /mnt/user/appdata/a/. /mnt/user/appdata/b/",
+      [
+        "/mnt/user/appdata/a",
+        "/mnt/user/appdata/b"
+      ]
+    ],
+    [
+      "cp -a /mnt/user/Backups/local-models/a/mnt/user/appdata/x/a.xml /mnt/user/appdata/x/a.xml; ls",
+      [
+        "/mnt/user/appdata/x/a.xml"
+      ]
+    ],
+    [
+      "patch -c \"/mnt/user/appdata/x/my file.xml\" /mnt/user/appdata/x/a.patch",
+      [
+        "/mnt/user/appdata/x/my file.xml",
+        "/mnt/user/appdata/x/a.patch"
+      ]
+    ],
+    [
+      "bash -e -c \"/mnt/user/appdata/x/run.sh --all\"",
+      [
+        "/mnt/user/appdata/x/run.sh"
+      ]
+    ],
+    [
+      "bash -euo pipefail -c \"/mnt/user/appdata/x/run.sh --all\"",
+      [
+        "/mnt/user/appdata/x/run.sh"
+      ]
+    ],
+    [
+      "bash --norc -c \"/mnt/user/appdata/x/run.sh --all\"",
+      [
+        "/mnt/user/appdata/x/run.sh"
+      ]
+    ]
+  ]
+}

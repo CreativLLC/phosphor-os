@@ -118,7 +118,7 @@ export function verdict(call, folder = '', env = process.env, data = join(dirnam
     const above = under(app, start) && start !== app && ![dir, claude, ...others].some((d) => d && under(d, start) && !under(d, app) && filled(d));
     return wide(start) && !above ? NARROW(start) : '';
   }
-  if (tool === 'Bash' || tool === 'PowerShell') {
+  if (tool === 'Bash' || tool === 'PowerShell' || tool === 'Monitor') {
     const text = typeof input.command === 'string' ? input.command : strings(input).join('\n'); // not its description
     if (/PHOSPHOR_LOCAL_CHAT['"\]]*\s*[=:,]/i.test(text)) return REASON;
     if (name && new RegExp(`${esc(name)}(?![\\w-])`, 'i').test(text)) return REASON;
@@ -170,7 +170,7 @@ export function verdict(call, folder = '', env = process.env, data = join(dirnam
     const search = all.findIndex((t) => /^(z?grep|rg|ugrep|ag|ack)$/.test(basename(t)));
     let words = search >= 0 && !all.some((t) => /^(-e|-f|--regexp|--file)(=|$)/.test(t)); // the first one is what it looks for
     return all.filter((t, i) => {
-      if (i <= Math.max(search, 0) || t.startsWith('-') || /^(--(exclude|include|exclude-dir|glob|iglob|type|regexp|max-count)|-[gtTABCmef])$/.test(all[i - 1])) return false;
+      if (i <= Math.max(search, 0) || t.startsWith('-') || (search >= 0 && /^(--(exclude|include|exclude-dir|glob|iglob|type|regexp|max-count)|-[gtTABCmef])$/.test(all[i - 1]))) return false; // tail -f <file>: a file
       if (!words) return true;
       words = false;
       return false;

@@ -37,6 +37,7 @@ PRIVATE chats need a local model (`PHOSPHOR_LOCAL_MODELS`) and bubblewrap (`bwra
 - **INTERNET.** On: it can search the web and open pages (see below). Off: nothing of the chat leaves this PC. Change it later in the tab's menu (right-click; on a phone, hold the tab).
 - It sees nothing else: no home folder, no other projects, no other chats, no connectors, no canvas. Commands in it have no network.
 - It stays PRIVATE for good.
+- In its own private folder it can also work on your home server and in Plex, when you set that up: [HOME-SERVER.md](HOME-SERVER.md).
 - A chat can become PRIVATE while no cloud model has read it: a new one, or one that only ran on a local model. A chat in a project cannot.
 - Alerts say "PRIVATE chat" and never its name.
 
@@ -66,7 +67,7 @@ Put the hook in `~/.claude/settings.json` (leave the folder out when you have no
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|PowerShell|Read|Write|Edit|MultiEdit|NotebookEdit|Grep|Glob|apply_patch|mcp__.*",
+        "matcher": "Bash|PowerShell|Monitor|Read|Write|Edit|MultiEdit|NotebookEdit|Grep|Glob|apply_patch|mcp__.*",
         "hooks": [{ "type": "command", "command": "node \"/path/to/phosphor-os/scripts/private-notes-hook.mjs\" \"/path/to/private-notes\"" }]
       }
     ]

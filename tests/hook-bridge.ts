@@ -32,6 +32,7 @@ const hooks = {
   throws: hook('throws', "if (/throw-me/.test(cmd)) throw new Error('boom');"),
   slow: hook('slow', "if (/slow-me/.test(cmd)) setTimeout(() => {}, 60000); else process.exit(0);"),
   broken: hook('broken', "if (/broken-json/.test(cmd)) process.stdout.write('{\"hookSpecificOutput\": {\"permis');"),
+  asks: hook('asks', "if (/ask-me/.test(cmd)) console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: 'A guard file.' } }));"),
   text: hook('text', "if (/plain-text/.test(cmd)) console.log('just some words');"),
   seen: hook('seen', `appendFileSync('${seenLog}', JSON.stringify(d) + '\\n');`),
   readOnly: hook('readonly', "console.error('BLOCKED: ran on a Read'); process.exit(2);"),
@@ -50,6 +51,7 @@ const standard = settings('standard', [
   group('Bash', hooks.throws),
   group('Bash', hooks.slow, 1),
   group('Bash', hooks.broken),
+  group('Bash', hooks.asks),
   group('Bash|PowerShell|WebFetch', hooks.text),
   group('Write', hooks.readOnly),
 ]);
@@ -117,12 +119,15 @@ passes('a hook for Bash only does not run for PowerShell; Bash|PowerShell|WebFet
   check('the hook gets the CLI\'s own input unchanged', JSON.stringify(seen) === JSON.stringify(input), JSON.stringify(seen));
 }
 
+blocks('a hook that wants the owner to say yes: blocked, this agent cannot ask', bash('ask-me'), /A guard file\..*cannot ask the owner/);
+
 // ---- the guards guard themselves
 const tamper = (what: string, input: unknown) => blocks(what, input, /may not touch its own guards/, settings('empty2', []));
 tamper('a command naming Claude Code\'s settings: blocked', bash('echo {} > ~/.claude/settings.json'));
 tamper('a command naming a project settings.local.json: blocked', bash('echo \'{"disableAllHooks":true}\' > .claude/settings.local.json'));
 tamper('a command naming the guard folder: blocked', bash('cat /opt/phosphor/hooks.json'));
 tamper('a command naming the bridge: blocked', bash('rm hook-bridge.mjs'));
+tamper('the same in Monitor: blocked', { ...bash('rm hook-bridge.mjs'), tool_name: 'Monitor' });
 tamper('a command naming Codex\'s hooks: blocked', bash('rm .codex/hooks.json'));
 tamper('a command naming opencode\'s config folder: blocked', bash('echo x > ~/.config/opencode/plugins/a.js'));
 tamper('Write to a hooks folder: blocked', { ...bash('x'), tool_name: 'Write', tool_input: { file_path: '/home/u/.claude/hooks/a.js', content: 'x' } });
