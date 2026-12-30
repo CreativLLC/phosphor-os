@@ -9,11 +9,27 @@ Press **+**, then **PRIVATE CHAT**, and keep "Its own private folder". Then ask:
 | Tool | What it does | Card |
 | --- | --- | --- |
 | `server_look` | commands that only look (`docker ps`, `docker logs`, `ls`, `cat`, `grep`, `df`, ...), and `docker start`, `stop`, `restart` | no |
-| `server_change` | any other command: backup first, then the command | **always**, also in BYPASS |
+| `server_change` | any other command: backup first, then the command | for critical things, also in BYPASS |
 | `server_log` | the last changes | no |
-| `plex` | Plex's API. GET looks | for each change |
+| `plex` | Plex's API. GET looks | for each change, but not for one film's title, text, tags or picture |
 
 The card shows the whole command, what is backed up, and in the model's words what changes. A command with a delete in it says DELETES, and one that has nothing to back up says WITHOUT A BACKUP. PLAN ONLY changes nothing.
+
+## When it asks
+
+The idea: when the backup can undo it, there is no card.
+
+| No card | A card |
+| --- | --- |
+| In the folder of an app (`/mnt/user/appdata/<app>/...`): a new folder, copy, move, change a line (`sed -i`), write a text file, `chmod`, `chown`, `touch` | Deleting anything |
+| `docker start`, `stop`, `restart` | Adding, removing or updating an app, and a change inside an app (`docker exec`) |
+| One film in Plex: title, text, tags, picture. The old values are saved | Plex settings, libraries, many films at once |
+| | Films, photos, documents: all files outside `appdata`, also when a link leads there |
+| | Scripts and programs, a backup of more than 10 GB, and each command the app does not fully understand |
+
+- After 15 changes without a card, a card asks whether to go on. Your next message or your yes starts the count again.
+- **ASK FIRST** in the chat brings back a card for every change (`docker start`, `stop` and `restart` never need one). So does INTERNET: a chat that has used the web asks for every change from then on, because a page could try to steer the model.
+- Each change is a line in the chat. Those on the server are also in `server_log`, with their backups; the old values from Plex are in `plex-before` in the chat's folder.
 
 ## Backups
 

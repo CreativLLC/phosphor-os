@@ -21,13 +21,42 @@ const REPO = resolve(import.meta.dirname, '..');
 const read = (p: string) => (existsSync(p) ? readFileSync(p, 'utf8') : '');
 
 // ---------------------------------------------------------------- the rules, only read
-const { actsOnApp, changes, homeServerOf, never, noScreen, onlyLooks, pathsIn, planChange, planPlex, plexBefore, read: readCommand } = await import('../server/homeserver.ts');
-const cases = JSON.parse(readFileSync(join(REPO, 'tests/fixtures/homeserver-cases.json'), 'utf8')) as { looks: string[]; changes: string[]; nevers: string[]; allowed: string[]; paths: [string, string[]][] };
+const { actsOnApp, changes, homeServerOf, never, noScreen, onlyLooks, pathsIn, planChange, planPlex, plexBefore, read: readCommand, small, smallPlex } = await import('../server/homeserver.ts');
+const cases = JSON.parse(readFileSync(join(REPO, 'tests/fixtures/homeserver-cases.json'), 'utf8')) as { looks: string[]; changes: string[]; nevers: string[]; allowed: string[]; alone: string[]; card: string[]; paths: [string, string[]][] };
 for (const c of cases.looks) ok(`only looks: ${c}`, onlyLooks(c));
 for (const c of cases.changes) ok(`does not only look: ${c}`, !onlyLooks(c));
 for (const c of cases.nevers) ok(`never: ${c}`, !!never(c));
 for (const c of cases.allowed) ok(`may be asked: ${c}`, !never(c), never(c));
 for (const [c, want] of cases.paths) ok(`paths in: ${c}`, JSON.stringify(pathsIn(c)) === JSON.stringify(want), pathsIn(c));
+for (const c of cases.alone) ok(`no card: ${c}`, !!small(c) && !never(c));
+for (const c of cases.card) ok(`a card: ${c}`, !small(c), small(c));
+for (const [c, run, over, check] of [
+  ["cat > \"/mnt/user/appdata/x/a b\" <<'EOF'\na $HOME 'q'\nEOF", "printf %s 'a $HOME '\\''q'\\''\n' > '/mnt/user/appdata/x/a b'", ['o/mnt/user/appdata/x/a b'], []],
+  ['mv /mnt/user/appdata/x/a /mnt/user/appdata/x/b', "'mv' '/mnt/user/appdata/x/a' '/mnt/user/appdata/x/b'", ['f/mnt/user/appdata/x/b', 'o/mnt/user/appdata/x/b/a'], ['/mnt/user/appdata/x/a']],
+  ['mv /mnt/user/appdata/x/a /mnt/user/appdata/x/b; mv /mnt/user/appdata/x/c /mnt/user/appdata/x/b', "'mv' '/mnt/user/appdata/x/a' '/mnt/user/appdata/x/b' ; 'mv' '/mnt/user/appdata/x/c' '/mnt/user/appdata/x/b'", ['f/mnt/user/appdata/x/b', 'o/mnt/user/appdata/x/b/a', 'f/mnt/user/appdata/x/b', 'o/mnt/user/appdata/x/b/c', 'o/mnt/user/appdata/x/a', 'o/mnt/user/appdata/x/c'], []],
+  ['docker stop x && echo a>/mnt/user/appdata/x/a && docker start x', "'docker' 'stop' 'x' && 'echo' 'a' > '/mnt/user/appdata/x/a' && 'docker' 'start' 'x'", ['o/mnt/user/appdata/x/a'], []],
+  ['cp -r /mnt/user/appdata/y/a /mnt/user/appdata/x', "'cp' '-r' '/mnt/user/appdata/y/a' '/mnt/user/appdata/x'", ['f/mnt/user/appdata/x', 'r/mnt/user/appdata/x/a'], ['/mnt/user/appdata/y/a']],
+  ['echo "a > b" 2>&1 >> /mnt/user/appdata/x/a', "'echo' 'a > b' 2>&1 >> '/mnt/user/appdata/x/a'", ['o/mnt/user/appdata/x/a'], []],
+] as [string, string, string[], string[]][])
+  ok(`with no card it runs as: ${c}`, JSON.stringify(small(c)) === JSON.stringify({ run, over, check }), small(c));
+for (const [m, path, want] of [
+  ['PUT', '/library/sections/1/all?type=1&id=5&title.value=a&title.locked=1&genre[0].tag.tag=b&genre[].tag.tag-=c', true],
+  ['PUT', '/library/metadata/5?summary.value=a', true],
+  ['POST', '/library/metadata/5/posters', true],
+  ['PUT', '/library/metadata/5/poster?url=upload%3A%2F%2Fposters%2Fab12', true],
+  ['PUT', '/library/sections/1/all?type=1&title.value=a', false],
+  ['PUT', '/library/sections/1/all?type=1&id=5,6&title.value=a', false],
+  ['PUT', '/library/sections/1/all?type=1&id=5&id=6&title.value=a', false],
+  ['PUT', '/library/sections/1/all?type=1&id=5&title.value=a&x=1', false],
+  ['PUT', '/library/sections/1?name.value=a', false],
+  ['PUT', '/library/metadata/5/merge?ids=6', false],
+  ['PUT', '/library/metadata/5/refresh', false],
+  ['PUT', '/:/prefs?a.value=1', false],
+  ['POST', '/library/metadata/5/posters?url=http%3A%2F%2Fexample.com%2Fa', false],
+  ['PUT', '/library/metadata/5/poster?url=http%3A%2F%2Fexample.com%2Fa', false],
+  ['POST', '/library/metadata/5?title.value=a', false],
+] as [string, string, boolean][])
+  ok(`Plex, no card: ${m} ${path}: ${want}`, smallPlex(planPlex('http://10.0.0.9:32400', m, path).url, m) === want);
 ok('starts an app', actsOnApp('docker restart x') && actsOnApp('uptime; docker container stop x') && !actsOnApp('docker ps'));
 const refused = (f: () => unknown) => {
   try {
@@ -272,6 +301,7 @@ try {
 
     const p = await app.open({ t: 'new_tab', private: true });
     app.send({ t: 'mode', tab: p, mode: 'bypassPermissions' });
+    app.send({ t: 'private_web', tab: p, on: true }); // a chat with INTERNET asks for every change
     writeFileSync(join(xapp, 'config.xml'), 'old\n');
     const look = await app.say(p, does('server_look', { command: 'cat /mnt/user/appdata/x/config.xml | wc -l' }));
     ok('PRIVATE: has the tools, and looks with no card', HOME.every((t) => lastTools().includes(t)) && look.includes('GOT<<1') && !app.tab(p).items.some((i) => i.kind === 'perm'), look);
@@ -452,6 +482,71 @@ const odd = await withCard(p, does('server_change', { command: 'exit 255', what:
     const sent = asked.length;
     const steal = [await app.say(p, does('plex', { method: 'POST', path: '/library/metadata/5/posters', what: 'x', picture: 'out.png' })), await app.say(p, does('plex', { method: 'POST', path: '/library/metadata/5/posters', what: 'x', picture: `${home}/plex-key` }))];
     ok('Plex: no other file', steal.every((x) => /Not done/.test(x)) && asked.length === sent, steal);
+
+    // What needs no card: a chat with no INTERNET, in BYPASS.
+    writeFileSync(join(xapp, 'config.xml'), 'old\n');
+    const q = await app.open({ t: 'new_tab', private: true });
+    app.send({ t: 'mode', tab: q, mode: 'bypassPermissions' });
+    await wait(300);
+    const qCards = () => app.tab(q).items.filter((i) => i.kind === 'perm').length;
+    const change = (command: string, more: object = {}) => does('server_change', { command, what: 'x', ...more });
+    const small1 = await app.say(q, edit);
+    ok('no card: backup, then the change', qCards() === 0 && read(join(xapp, 'config.xml')) === 'new\n' && read(join(saves, saved(small1), 'mnt/user/appdata/x/config.xml')) === 'old\n' && /needed no card/.test(small1), small1);
+    ok('no card: the change is in the log', /DONE, exit 0 {2}'sed' '-i'/.test(await app.say(q, does('server_log', {}))));
+    const text = `a=$HOME \`id\` "b" 'c' \\\\n\n\n  <x>5</x>\n`;
+    const whole = await app.say(q, change(`cat > "/mnt/user/appdata/x/my file.conf" <<'EOF'\n${text}EOF`));
+    await app.say(q, change('echo last=1 >> "/mnt/user/appdata/x/my file.conf"'));
+    ok('no card: a text into a file, letter for letter', qCards() === 0 && read(join(xapp, 'my file.conf')) === `${text}last=1\n`, [whole, read(join(xapp, 'my file.conf'))]);
+    const around = await app.say(q, change('docker stop x9 && sed -i s/new/newer/ /mnt/user/appdata/x/config.xml && docker start x9'));
+    ok('no card: stop, change, start', qCards() === 0 && read(join(xapp, 'config.xml')) === 'newer\n' && /docker stop x9\ndocker start x9/.test(read(join(mnt, 'docker.log'))), around);
+    ok('no card: more files to back up', /Exit code 0/.test(await app.say(q, change('touch /mnt/user/appdata/x/t', { save: ['/mnt/user/Movies/film'] }))) && qCards() === 0);
+    ok('no card: a wrong path in save, nothing runs', /is not there/.test(await app.say(q, change('touch /mnt/user/appdata/x/t2', { save: ['/mnt/user/appdata/x/typo'] }))) && !existsSync(join(xapp, 't2')) && qCards() === 0);
+    const asks = async (name: string, command: string, still: () => boolean, detail = /./) => {
+      const c = await withCard(q, change(command), false);
+      ok(`a card: ${name}`, still() && detail.test(c.card.detail) && /said no/.test(c.said), c);
+    };
+    await asks('a delete', 'rm /mnt/user/appdata/x/config.xml', () => existsSync(join(xapp, 'config.xml')));
+    await asks('films', 'mv /mnt/user/Movies/film /mnt/user/Movies/film2', () => existsSync(join(mnt, 'user/Movies/film')));
+    symlinkSync('/mnt/user/Movies', join(xapp, 'films'));
+    await asks('films through a linked folder', 'mv /mnt/user/appdata/x/films/film /mnt/user/appdata/x/film', () => existsSync(join(mnt, 'user/Movies/film')), /leads to \/mnt\/user\/Movies\/film/);
+    symlinkSync('/etc/hostname', join(xapp, 'hostlink'));
+    await asks('a link to another file as the source of a copy', 'cp /mnt/user/appdata/x/hostlink /mnt/user/appdata/x/out.txt', () => !existsSync(join(xapp, 'out.txt')), /leads to \/etc\/hostname/);
+    mkdirSync(join(mnt, 'user/appdata/y/sub/media'), { recursive: true });
+    writeFileSync(join(mnt, 'user/appdata/y/sub/media/film'), 'over');
+    mkdirSync(join(xapp, 'sub'), { recursive: true });
+    symlinkSync('/mnt/user/Movies', join(xapp, 'sub/media'));
+    await asks('a copy into a folder with a link in it', 'cp -r /mnt/user/appdata/y/sub /mnt/user/appdata/x', () => read(join(mnt, 'user/Movies/film')) === 'new film', /A link in/);
+    await asks('writing through a linked folder', 'echo a > /mnt/user/appdata/x/films/film', () => read(join(mnt, 'user/Movies/film')) === 'new film', /leads to/);
+    writeFileSync(join(dir, 'limits'), 'export MAX_ALONE_MB=0');
+    await asks('a big backup', edit.includes('sed') ? "sed -i 's/newer/x/' /mnt/user/appdata/x/config.xml" : '', () => read(join(xapp, 'config.xml')) === 'newer\n', /backup of this is big/);
+    const big = await withCard(q, change("sed -i 's/newer/old/' /mnt/user/appdata/x/config.xml"), true);
+    ok('a big backup: ALLOW does it', read(join(xapp, 'config.xml')) === 'old\n' && /Exit code 0/.test(big.said), big.said);
+    rmSync(join(dir, 'limits'));
+    const q5 = qCards();
+    const title = await app.say(q, put);
+    ok('Plex, no card: one film, old values kept', qCards() === q5 && /old values are in plex-before/.test(title) && asked.at(-1)!.method === 'PUT', title);
+    await app.run(q, 'printf PNGDATA > poster.png');
+    await app.say(q, does('plex', { method: 'POST', path: '/library/metadata/5/posters', what: 'A new poster', picture: 'poster.png' }));
+    ok('Plex, no card: a poster', qCards() === q5 && asked.at(-1)!.body === 'PNGDATA');
+    await withCard(q, does('plex', { method: 'PUT', path: '/:/prefs?a=1', what: 'x' }), false);
+    ok('Plex: a setting shows a card', qCards() === q5 + 1 && !asked.at(-1)!.url.startsWith('/:/prefs?'));
+    app.send({ t: 'mode', tab: q, mode: 'default' });
+    await wait(300);
+    await asks('ASK FIRST asks for small ones too', "sed -i 's/old/new/' /mnt/user/appdata/x/config.xml", () => read(join(xapp, 'config.xml')) === 'old\n');
+    app.send({ t: 'mode', tab: q, mode: 'plan' });
+    await wait(300);
+    ok('PLAN ONLY: no small change', /PLAN ONLY/.test(await app.say(q, edit)) && read(join(xapp, 'config.xml')) === 'old\n');
+    app.send({ t: 'mode', tab: q, mode: 'bypassPermissions' });
+    app.send({ t: 'private_web', tab: q, on: true });
+    await wait(300);
+    await app.say(q, does('mcp__phosphor__web_search'.slice(15), { query: 'x', words: 'x' }));
+    app.send({ t: 'private_web', tab: q, on: false });
+    await wait(300);
+    await asks('a chat that has used the web, also when INTERNET is off again', "sed -i 's/old/new/' /mnt/user/appdata/x/config.xml", () => read(join(xapp, 'config.xml')) === 'old\n');
+    cpSync(join(REPO, 'tests/fixtures/homealone.ts'), resolve(app.data, '../tests/fixtures/homealone.ts'));
+    const row = spawnSync(process.execPath, [join(REPO, 'node_modules/tsx/dist/cli.mjs'), 'tests/fixtures/homealone.ts'], { cwd: resolve(app.data, '..'), encoding: 'utf8', env: { ...mine, PATH, KEEP_FREE_MB: '0', ...settings } });
+    const many = JSON.parse(row.stdout.trim().split('\n').at(-1) || '{}') as { before: number; after: number; end: number; no: boolean; yes: boolean; card: string; n: number };
+    ok('15 changes in a row, then a card asks; a yes begins again', many.before === 0 && many.after === 2 && many.end === 2 && many.no && many.yes && many.n === 1 && /made 15 changes/.test(many.card) && read(join(xapp, 'many')).endsWith('15\nyes\nmore\n'), [row.stdout, row.stderr.slice(-600)]);
 
     // A guard hook that says "ask" (as for the guard files): a card for an edit, also in BYPASS.
     const g = await app.open({ t: 'new_tab', cwd: app.work });

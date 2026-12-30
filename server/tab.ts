@@ -656,7 +656,10 @@ export class Tab {
     let forClaude = [this.undoNote, paintNote, text].filter(Boolean).join('\n\n');
     this.undoNote = undefined;
     this.paintNote = [];
-    if (!auto) this.web.heard(text);
+    if (!auto) {
+      this.web.heard(text);
+      this.homeAlone.n = 0;
+    }
     this.restartIfStale(); // new INSTRUCTIONS saved while it worked: this message starts a process with them
     this.setBusy(true);
     const deliver = () => {
@@ -1509,11 +1512,12 @@ export class Tab {
   }
 
   // The home server and Plex (server/homeserver.ts): only a PRIVATE chat in its own folder. Asked again at each call.
+  private homeAlone = { n: 0 }; // changes on the home server with no card since the last message or OK
   private homeServerTools() {
     const p = this.place;
     const closed = () => (p && this.place === p && !this.converting && localChoice(this.pendingModel) && this.state.info.cwd === p.desk ? '' : 'The home server and Plex are only for a PRIVATE chat that works in its own private folder');
     if (!p || closed()) return [];
-    return homeTools({ closed, plan: () => this.state.info.permissionMode === 'plan', roots: [p.desk, p.uploads], outside: (f) => (f.startsWith(`${UPLOADS_DIR}/`) ? p.uploads + f.slice(UPLOADS_DIR.length) : f), ask: (...a) => this.askCard(...a) });
+    return homeTools({ closed, plan: () => this.state.info.permissionMode === 'plan', asks: () => this.state.info.permissionMode === 'default' || !!this.state.info.web || this.state.items.some((i) => i.kind === 'tool' && /web_?search|open_page|web_?fetch/i.test(i.name)), alone: this.homeAlone, roots: [p.desk, p.uploads], outside: (f) => (f.startsWith(`${UPLOADS_DIR}/`) ? p.uploads + f.slice(UPLOADS_DIR.length) : f), ask: (...a) => this.askCard(...a) });
   }
 
   private missionServer() {
