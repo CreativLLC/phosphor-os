@@ -263,7 +263,7 @@ This file is the build record: what exists and how it works. Install and use: `R
   sherpa-onnx 2.0.4, on the CPU, plus Silero VAD to find the pauses. Chosen over Whisper because the first PC
   had an AMD GPU (no CUDA) and whisper.cpp ships no Vulkan build for Windows: Whisper large-v3-turbo on
   the CPU took 6.3 s for an 11 s clip; Parakeet takes 0.45 s, with the same or better accuracy.
-  No prompt hints: this model has no prompt, and its hotword mode needs files the model doesn't ship.
+  No prompt hints: this model has no prompt. Names go in as hotwords (MY WORDS, below).
 - **MY WORDS and SPOKEN LISTS** (2026-12-30): `shared/words.ts` (the list, `data/voice-words.txt`) goes to the engine as
   hotwords (modified beam search, needs sherpa-onnx 2: 1.13.8 swapped "cloud") and fixes what still comes out wrong, for
   every way in (app, any app, phone keyboard). Measured with 34 sentences in three test voices: 102 of 147 names right
@@ -275,7 +275,7 @@ This file is the build record: what exists and how it works. Install and use: `R
   `models/silero_vad.onnx`, `install.json`. Install or repair: `powershell -ExecutionPolicy Bypass -File
   scripts\setup-voice.ps1` (skips parts already there; `-Force` reinstalls all, close the app first).
   Every download is checked against a hash pinned in the script (npm sha512 integrity; GitHub release
-  sha256: model `157c157bc51155e03e37d2466522a3a737dd9c72bb25f36eb18912964161e1ad`, VAD
+  sha256: model `32138e576b4f074155bb3c51f3a7c242c741948b5fce2c6e670cfbf43ccd4775`, VAD
   `9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6`). Other folder: `PHOSPHOR_VOICE_DIR` in `.env`.
 - **How it runs:** the page's AudioWorklet resamples the mic to 16 kHz (own 97-tap low-pass) and streams
   100 ms blocks of 16-bit PCM (32 KB/s) over the WebSocket `/ws/voice` (same login and Origin checks as
