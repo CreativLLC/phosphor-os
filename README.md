@@ -180,7 +180,7 @@ powershell -ExecutionPolicy Bypass -File scripts\setup-shell.ps1
 ```
 
 `npm start` builds the page and serves http://localhost:7337. The last line adds the desktop app and its shortcut.
-Dictation on Windows: `scripts\setup-voice.ps1`.
+Dictation on Windows: `scripts\setup-voice.ps1`. The second brain there, and what needs Linux: [docs/WINDOWS.md](docs/WINDOWS.md).
 
 ## First run
 

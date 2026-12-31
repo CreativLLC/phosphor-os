@@ -24,11 +24,14 @@ if (privateDir) process.env.PHOSPHOR_PRIVATE_NOTES = privateDir;
 export const LOCAL_FLAG = 'PHOSPHOR_LOCAL_CHAT';
 delete process.env[LOCAL_FLAG];
 
+// PHOSPHOR_PYTHON: for Windows, where `python3` can be a link to the shop.
+const PYTHON = process.env.PHOSPHOR_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+
 export type Run = (args: string[], stdin: string, localUrl?: string) => Promise<string>;
 export const runTool: Run = (args, stdin, localUrl) =>
   new Promise((done, fail) => {
     const env = { ...process.env, ...(localUrl ? { [LOCAL_FLAG]: '1', ANTHROPIC_BASE_URL: localUrl } : {}) };
-    const child = execFile('python3', ['-I', tool, ...args], { env, timeout: args[0] === 'health' ? 60_000 : 4000, maxBuffer: 4 * 1024 * 1024 }, (e, out, err) => (e ? fail(new Error(err.trim() || e.message)) : done(out)));
+    const child = execFile(PYTHON, ['-I', tool, ...args], { env, windowsHide: true, timeout: args[0] === 'health' ? 60_000 : 4000, maxBuffer: 4 * 1024 * 1024 }, (e, out, err) => (e ? fail(new Error(err.trim() || e.message)) : done(out)));
     child.stdin?.on('error', () => {});
     child.stdin?.end(stdin);
   });
@@ -63,7 +66,7 @@ export function splitHints(text: string): { text: string; hints: NoteHint[] } {
   const at = text.lastIndexOf(`\n${OPEN}\n`);
   const end = text.indexOf(CLOSE, at);
   if (at < 0 || end < 0) return { text, hints: [] };
-  const hints = [...text.slice(at, end).matchAll(/^- (.+)\n {2}(\/.+)$/gm)].map((m) => {
+  const hints = [...text.slice(at, end).matchAll(/^- (.+)\n {2}((?:\/|[A-Za-z]:[\\/]).+)$/gm)].map((m) => {
     const cut = m[1].indexOf(': ');
     return { title: cut > 0 ? m[1].slice(0, cut) : m[1], path: m[2] };
   });
@@ -156,7 +159,7 @@ export function newProblems(found: Problem[], told: Record<string, number>, now 
 }
 
 export function startBrainHealth(alert: (title: string, body: string) => void, file = join(DATA_DIR, 'brain-health.json'), run: Run = runTool): void {
-  if (!brainDir) return;
+  if (!brainDir || process.platform === 'win32') return; // the note saver runs on Linux only
   const look = async () => {
     try {
       const found = JSON.parse(await run(['health', '--json'], '')) as Problem[];
