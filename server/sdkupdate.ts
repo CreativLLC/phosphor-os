@@ -122,6 +122,14 @@ export async function checkNow(): Promise<void> {
   }
 }
 
+// Windows has no `bash` on the PATH the server gets (2026-12-31: the UPDATE button failed at once, code -1). Git for
+// Windows brings one: bin\bash.exe also puts its own tools (cp, date) on the PATH. PHOSPHOR_BASH overrides.
+function bashPath(): string {
+  if (process.platform !== 'win32') return 'bash';
+  const roots = [process.env.PHOSPHOR_BASH, process.env.ProgramFiles && join(process.env.ProgramFiles, 'Git', 'bin', 'bash.exe'), process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA, 'Programs', 'Git', 'bin', 'bash.exe')];
+  return roots.find((p): p is string => !!p && existsSync(p)) ?? 'bash';
+}
+
 // Run scripts/update-sdk.sh. Refuses while a chat is busy or waiting, unless `force`.
 export async function start(force: boolean, why: string): Promise<{ ok?: true; error?: string; busy?: boolean }> {
   if (running) return { error: 'An update is already running.' };
@@ -132,7 +140,7 @@ export async function start(force: boolean, why: string): Promise<{ ok?: true; e
   running = true;
   log(`start ${version} (${why}${force ? ', forced' : ''})`);
   publish();
-  const p = spawn('bash', [join(ROOT, 'scripts', 'update-sdk.sh'), version], { cwd: ROOT, stdio: 'ignore', detached: true });
+  const p = spawn(bashPath(), [join(ROOT, 'scripts', 'update-sdk.sh'), version], { cwd: ROOT, stdio: 'ignore', detached: true, windowsHide: true });
   const done = (code: number | null) => {
     running = false;
     if (code === 0) mem.failed = '';

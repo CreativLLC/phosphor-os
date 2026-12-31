@@ -81,7 +81,11 @@ if [ "$RESTART" = 1 ] && [ -n "$UNIT_DIR" ] && [ "$UNIT_DIR" != "$ROOT" ]; then
   log "restart skipped: phosphor-os-server runs $UNIT_DIR, not this copy"
   exit 0
 fi
-if [ "$RESTART" = 1 ]; then
+if [ "$RESTART" = 1 ] && ! command -v systemd-run >/dev/null; then
+  # Windows (no systemd): ask the supervisor (scripts/serve.mjs) for a restart; it reads this file every second.
+  echo "Claude Code update to $VERSION" > "$ROOT/data/restart-request"
+  log "restart asked of the supervisor"
+elif [ "$RESTART" = 1 ]; then
   # A timer outside this unit: the server cannot restart itself from inside (that would kill this script).
   systemd-run --user -q --on-active=5 systemctl --user restart phosphor-os-server >> "$LOG" 2>&1 \
     || { log "could not schedule the restart; restart the server by hand"; say "Claude Code $VERSION installed" "Restart Phosphor-OS to use it."; exit 1; }
