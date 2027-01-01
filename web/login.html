@@ -23,6 +23,17 @@
             localStorage.setItem('phosphor.copied', '1');
           }
         } catch (e) {}
+        // First visit in this browser (nothing saved yet): start quiet, in MODERN (black or white, as the system) with both side
+        // panels hidden; MENU > VIEW brings them back. It is saved like a choice, so the default looks elsewhere stay as they are.
+        // Not in the demo, and not in the Linux desktop app, where the whole desktop is amber. Same block in index.html. Test: tests/firststart.ts.
+        try {
+          var used = Object.keys(localStorage).some(function (k) { return k.indexOf('phosphor.') === 0 && k !== 'phosphor.copied'; });
+          var shell = window.phosphorShell;
+          if (!used && !/[?&]demo\b/.test(location.search) && !(shell && shell.platform === 'linux')) {
+            localStorage.setItem('phosphor.settings', JSON.stringify({ theme: matchMedia('(prefers-color-scheme: light)').matches ? 'modern-white' : 'modern-black' }));
+            localStorage.setItem('phosphor.view', JSON.stringify({ left: true, right: true }));
+          }
+        } catch (e) {}
         try { s = JSON.parse(localStorage.getItem('phosphor.settings') || '{}') || {}; } catch (e) {}
         // Theme id (src/themes.ts); saved as 'phosphor' (amber | green) before there were other themes.
         var t = s.theme || s.phosphor;
